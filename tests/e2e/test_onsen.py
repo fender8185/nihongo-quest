@@ -1334,7 +1334,7 @@ def test_nakai_guest_reply_never_jidoushi_with_teoku(b):
       return JSON.stringify({ n: gs.length, bad: bad.slice(0, 6), win: [win.line[0], win.opts.find((o) => o[2])[0], win.opts.filter((o) => !o[2]).map((o) => o[0])], fall: fall.key, keys: NAKAI.GUESTS }); })()"""))
     assert r['n'] > 300 and r['bad'] == [] and len(r['keys']) >= 6, r
     w = r['win']
-    assert w[0] == 'あれ、{窓|まど}が {開|あ}いて いますね。' and w[1] == 'はい、あけて おきました。{閉|し}めましょうか。', r
+    assert w[0] == 'あれ、{窓|まど}が {開|あ}いて いますね。' and w[1] == 'はい、あけて おきました。お{閉|し}めしましょうか。', r
     assert any('あいて おきました' in x for x in w[2]) and any('{閉|し}めて おきました' in x for x in w[2]), r
     assert r['fall'] == 'tea', r   # the window shut after all: they remark on what is so (the tea set out)
 
@@ -1674,8 +1674,8 @@ def test_miyage_customers_come_as_the_spec_says(b):
     assert 100 < r['kaneda'] < 240 and r['kinds']['all'] == r['kaneda'], r   # 金田 in about half the shifts, once at most
     assert r['count'] == [['manju12'], ['manju12'], ['manju6']], r   # ten, eight: the twelve (the six is too few); the small one: the six
     assert r['elder'] == [['sake'], ['kokeshi'], ['sake']] and 'お{酒|さけ}が お{好|す}き' in r['elderLine'][0] and 'かざる' in r['elderLine'][1], r   # what the superior likes decides
-    assert r['wrap'][0] == 'はい、{包|つつ}みますね。' and any('{包|つつ}んで もらいます' in x for x in r['wrap'][1]) and any('{包|つつ}んで くれます' in x for x in r['wrap'][1]), r
-    assert r['bag'][0] == '{袋|ふくろ}に {入|い}れましょうか。' and any('{入|い}れて もらいましょうか' in x for x in r['bag'][1]), r
+    assert r['wrap'][0] == 'はい、お{包|つつ}みしますね。' and any('{包|つつ}んで いただきます' in x for x in r['wrap'][1]) and any('{包|つつ}んで くださいます' in x for x in r['wrap'][1]), r   # the shop's humble お〜する; its decoys the wrong way round (release review)
+    assert r['bag'][0] == '{袋|ふくろ}に お{入|い}れしましょうか。' and any('{入|い}れて いただきましょうか' in x for x in r['bag'][1]), r
     assert r['give'][0] == '{先生|せんせい}に さしあげるのでしたら、こちらの {地酒|じざけ|當地酒}は いかがでしょうか。', r   # the shop's register (M-5)
     assert r['give'][2] == '{先生|せんせい}に さしあげるのでしたら、こちらの こけしは いかがでしょうか。' and r['give'][3] == '{部長|ぶちょう}さんに さしあげるのでしたら、こちらの {地酒|じざけ|當地酒}は いかがでしょうか。', r
     assert sorted(x.split('、')[0] for x in r['give'][1]) == ['{先生|せんせい}に いただくのでしたら', '{先生|せんせい}に くださるのでしたら'], r
@@ -1764,11 +1764,11 @@ def test_miyage_reply_keeps_the_giving_the_right_way(b):
       const w = opt(false), wi = Number(w.dataset.o); said.length = 0; w.click(); await wait(400);
       out.word = said.filter((x) => x.startsWith('makoto:')); out.why = (document.querySelector('.wk-miyage .om-talk .wk-say span') || {}).textContent || ''; out.why0 = my().c.opts[wi][1]; out.dis = w.disabled;
       opt(true).click(); await watch(() => (WORK.today().score || {})[k] !== undefined, 6000); await wait(300);
-      out.score = WORK.today().score[k]; out.hero = said.includes('hero:はい、{包|つつ}みますね。');
+      out.score = WORK.today().score[k]; out.hero = said.includes('hero:はい、お{包|つつ}みしますね。');
       CLASS.close(); return JSON.stringify(out); })()"""))
     assert r['first'] == ['pick', 0] and r['then'] == [True, True, 1], r   # the pick first; then their favour, heard first
     assert r['again'][:3] == [r['again'][0], 0, 'pick'] and r['again'][3] == r['again'][0], r   # shut halfway: the same customer from the start, nothing counted
-    assert len(r['opts']) == 3 and any('つつみますね' in x for x in r['opts']), r
+    assert len(r['opts']) == 3 and any('つつみしますね' in x for x in r['opts']), r
     assert r['word'] == ['makoto:あれ？ だれが だれに するのか、よく {考|かんが}えて！'] and r['why'] == r['why0'] and r['dis'], r
     assert any(k in r['why'] for k in ('請別人', '別人幫')), r   # whose giving: the reason says so
     assert r['score'] == 2 and r['hero'], r   # a wrong pick and a wrong reply: two misses, one task
@@ -1788,8 +1788,8 @@ def test_miyage_a_bag_offered_and_a_gift_for_a_superior(b):
       out.elder = [my().c.opts.find((o) => o[2])[0], my().step]; opt(true).click(); await watch(() => (WORK.today().score || {})[k2] !== undefined, 6000); await wait(300);
       out.elderScore = WORK.today().score[k2]; out.elderSaid = said.filter((x) => x.startsWith('hero:')).slice(-1);
       CLASS.close(); return JSON.stringify(out); })()"""))
-    assert r['bags'] and r['offer'] == [True, '{袋|ふくろ}に {入|い}れましょうか。'], r
-    assert 'hero:{袋|ふくろ}に {入|い}れましょうか。' in r['offerSaid'], r
+    assert r['bags'] and r['offer'] == [True, '{袋|ふくろ}に お{入|い}れしましょうか。'], r
+    assert 'hero:{袋|ふくろ}に お{入|い}れしましょうか。' in r['offerSaid'], r
     assert r['elderMiss'] == 1 and r['elder'][0] == '{先生|せんせい}に さしあげるのでしたら、こちらの {地酒|じざけ|當地酒}は いかがでしょうか。' and r['elder'][1] == 1, r
     assert r['elderScore'] == 1 and r['elderSaid'] == ['hero:' + r['elder'][0]], r
 
@@ -1810,7 +1810,7 @@ def test_miyage_a_taste_then_the_box(b):
     assert r['want'] == ['manju12'] and r['score'] == 0 and r['hint'] == [False, True], r
 
 # spec §5.3 (好玩的), ruling 17: 金田 from the cruise — 「ここの おみやげ、ぜんぶ ください！」 — every one of the eight goods on the tray is
-# right, either まんじゅう box (or both) counting for the まんじゅう; seven is a miss (his 「ぜんぶですよ、ぜんぶ！」); in his own voice
+# right, either まんじゅう box (or both) counting for the まんじゅう; seven is a miss (his 「ぜんぶですよ！」); in his own voice
 def test_miyage_kaneda_takes_all_eight(b):
     r = json.loads(ev(b, "(async () => { " + BEGIN + CALM + WORK4 + MY + """ card(['S', 'S', 'S', 'S']); state.currentUnit = 'm11';
       const said = []; window.speakAs = (w, l) => { said.push(w + ':' + l); return Promise.resolve(); };
@@ -1822,7 +1822,7 @@ def test_miyage_kaneda_takes_all_eight(b):
       out.score = WORK.today().score[k]; out.after = said.filter((x) => x.startsWith('kaneda:')).slice(-1);
       CLASS.close(); return JSON.stringify(out); })()"""))
     assert r['who'] == 'kaneda' and r['voice'] and 'ぜんぶ ください' in r['line'], r
-    assert r['judge'] == [True, True, True, False] and r['short'] == ['kaneda:ぜんぶですよ、ぜんぶ！'], r
+    assert r['judge'] == [True, True, True, False] and r['short'] == ['kaneda:ぜんぶですよ！'], r
     assert r['tray'] == 8 and r['score'] == 1 and r['after'] and 'あげます' in r['after'][0], r
 
 # fix round 1, I-1: one どうぞ, one miss — a wrong tray handed twice at once (a double tap; the second while the word is still to be said)

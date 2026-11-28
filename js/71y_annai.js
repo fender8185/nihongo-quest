@@ -21,7 +21,7 @@ const ANNAI = (() => {
     yu: { hours: [[10, 21], [10, 22], [9, 20], [11, 23], [6, 22]], price: [500, 600, 700, 800], towel: [null, 200, 250] },
     shateki: { kids: [true, false] },
     kagetsu: { hours: [[13, 20], [14, 21], [11, 15], [15, 22], [13, 19]], price: [800, 1000, 1200, 1500], towel: [null, 200], kids: [true, false] },
-    yukata: { price: [1500, 2000, 2500, 3000], dog: [true, false] } };
+    yukata: { price: [1000, 1500, 2000, 2500], dog: [true, false] } };
   const FIXED = {
     ashiyu: { hours: [0, 24], price: 0, dog: true, kids: true, rent: false, night: false },
     yu: { dog: false, kids: true, rent: false, night: false },

@@ -412,13 +412,14 @@ def test_trip_four_bathes_by_the_rules_and_lunches_at_rairai(b):
     r = json.loads(ev(b, "(async () => { " + FRESH + RIGHT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       fast(); CRUISE.skipTo('t4'); await call(); const party = people(), t = trip('t4');
       // at らいらいけん after its talk: 水野, new today (his appetite the joke), sat at a table — tapped, a word for the meal (EAT), not chatter
-      let mz = null; const look = async (p) => { if (mz || p !== 'rairai' || document.querySelector('.talk-card') || (state.cruise.on || {}).stop !== 'bye') return;
+      let mz = null, op = null; const look = async (p) => { if (p === 'rairai' && op === null) op = CRUISE.opens('rairai'); if (mz || p !== 'rairai' || document.querySelector('.talk-card') || (state.cruise.on || {}).stop !== 'bye') return;
         const e = document.querySelector('#view .cr-mizuno'), realS = speakAs, heard = []; if (!e) return; speakAs = (w, l) => { heard.push(l); return Promise.resolve(); };
         e.click(); await wait(30); speakAs = realS; mz = { sat: e.matches('.bench'), heard }; };
       const d = await tour(() => !!state.cruise.done.t4, look), of = (k) => (TOWN.CRUISE[k].mizuno || []).map((l) => l[1]);
       return JSON.stringify(Object.assign(d, { party: party.length, last: CRUISE.party(t).slice(-1)[0], errs, res: state.cruise.res.t4, asks: asks(t).length, pts: asks(t).map((a) => a.pt),
-        seat: t.stops.filter((s) => s.seat).map((s) => s.at), stops: state.town.stops, mz, eat: of('EAT'), say: of('SAY') })); })()"""))
+        seat: t.stops.filter((s) => s.seat).map((s) => s.at), stops: state.town.stops, mz, eat: of('EAT'), say: of('SAY'), op: [op, CRUISE.opens('rairai')] })); })()"""))
     assert r.get('stuck') is None and r['errs'] == [], r
+    assert r['op'] == [True, False], r   # らいらいけん the tour's while it lunches there (WORK.can refuses 外場 then: release review), its own again after
     assert r['party'] == 12 and r['last'] == 'mizuno', r   # ひかる and 水野 aboard now
     assert r['seen'] == titles(b, 3)[1:] and r['order'] == ['harbor', 'sento', 'chinatown', 'chinadori', 'rairai', 'harbor'], r
     assert r['seat'] == ['rairai'] and r['sat']['rairai'] >= 9, r   # all らいらいけん's stools taken (nine), the rest standing by

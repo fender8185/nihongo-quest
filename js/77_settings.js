@@ -141,6 +141,7 @@ function applyImportedState(next, msg) {
   const keepTts = state.ttsConfig;
   state = normalizeState(next);
   LAST_BULK_MARK = null;   // the snapshot belongs to the state that was replaced
+  ['nq_ticket', 'nq_fare'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* nothing kept */ } });   // as at 重設: a ticket held and the day's fare go with the progress that paid them (release review)
   // restored data without keys (the old version's) should not wipe the keys already entered here
   if (keepTts && !(state.ttsConfig && TTS_SECRET_KEYS.some(k => state.ttsConfig[k]))) state.ttsConfig = Object.assign({}, state.ttsConfig || {}, Object.fromEntries(TTS_SECRET_KEYS.map(k => [k, keepTts[k] || ''])));
   saveState(); buildRegistry(); applyTheme(); applyFurigana();

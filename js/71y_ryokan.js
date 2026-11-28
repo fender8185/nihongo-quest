@@ -505,7 +505,7 @@ const RYOKAN = (() => {
     state.owned[INN_YUKATA] = { paid: 0, on: todayStr(), gift: 'kagetsu' };
     state.look = Object.assign({}, state.look, { topStyle: INN_YUKATA }); saveState();
     if (y && y.isConnected) yHeroRedraw(y);
-    SND.play('cloth'); toast('拿到旅館的浴衣！已經換上了（換回來：衣櫃）。', 4600);
+    SND.play('cloth'); toast('拿到旅館的浴衣！女將千代特別送你當紀念（一般旅館的浴衣只借不送），已經換上了（換回來：衣櫃）。', 4600);
   }
   function swap(y) {
     const p = y && y.querySelector('.rk-plate'); if (!p) return;

@@ -440,7 +440,8 @@ const YUDORI = (() => {
     // what came of it: in the card if it is still up, and always its toast (shut halfway, the 300 円 is not lost without a word)
     const end = () => { if (me !== shooting) return; shooting += 1; toast(zh, 4200); if (won === 'bear') SND.play('suzu'); else if (won !== 'hazure') SND.play('sparkle');
       if (c.isConnected) { const s2 = c.querySelector('.yd-said'), f2 = c.querySelector('.yd-foot'); if (s2) s2.innerHTML = ruby(ja); if (f2) f2.innerHTML = `<button type="button" class="btn yd-ok" data-cls="x" lang="ja"><span>また あした！</span></button>`; }
-      if (yard && yard.isConnected) { const el = yard.querySelector('.land [data-fx="shateki"]'); if (el) { el.classList.remove('pon'); void el.getBoundingClientRect(); el.classList.add('pon'); setTimeout(() => el.classList.remove('pon'), 1400); } } };
+      const now = document.querySelector('#view .yard') || yard;   // the street as drawn now (drawn anew meanwhile: its stall all the same)
+      if (now && now.isConnected) { const el = now.querySelector('.land [data-fx="shateki"]'); if (el) { el.classList.remove('pon'); void el.getBoundingClientRect(); el.classList.add('pon'); setTimeout(() => el.classList.remove('pon'), 1400); } } };
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { if (target) knock(c, aims[2], true); end(); return; }
     aims.forEach((i, n) => setTimeout(() => { if (me === shooting && c.isConnected) shot(c, i, n === 2 && Boolean(target)); }, 300 + n * 1100));
     setTimeout(end, 300 + 2 * 1100 + 900);
@@ -478,7 +479,8 @@ const YUDORI = (() => {
     speakAs('hero', BUY); yenSpend(YUKATA_YEN); SND.play('coins');
     state.owned[YUKATA] = { paid: 0, on: todayStr() }; state.look = Object.assign({}, state.look, { topStyle: YUKATA }); saveState();
     const f = c.querySelector('.yd-foot'); if (f) f.innerHTML = '<p class="yd-done">買好了，已經換上了！</p>';
-    if (yard && yard.isConnected) yHeroRedraw(yard);
+    const now = document.querySelector('#view .yard') || yard;   // the street as drawn now: it may have been drawn anew while the card was up (someone came or went)
+    if (now && now.isConnected) yHeroRedraw(now);
     toast('買了浴衣！已經換上了（想換顏色或換回來：到衣櫃）。', 4600);
   }
   return { H, Y0, FAR, HALF0, K, END, scale, half, top, clamp, SHOPS, shop, pAt, door, BLOCKS, passWay, passFade, open, isOpen, shutSay, hoursSay, sig, html, shateki, prize, PRIZES, PRICE, played, yukataya, YUKATA_YEN, BUY };

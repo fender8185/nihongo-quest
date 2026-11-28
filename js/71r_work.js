@@ -115,6 +115,8 @@ const WORK = (() => {
     if (t && t.place !== job && !free()) return { ok: false, why: `今天已經在「${named(t.place).name}」打過工了。一天只能在一個地方打工，明天再來吧。` };
     if (fin(t) && !free()) return { ok: false, why: '今天的班打完了，明天再來吧。' };
     if (t && t.place === job && (Number(t.done) || 0) >= nOf(job)) return { ok: true };   // all done but never paid (the card shut at the last moment, the app gone): paid whenever tapped, its keeper there or not (2026-11-22, the review)
+    // the tour's lunch at らいらいけん (t4) or on its way there: its tables are the group's, so no 外場 over them (release review, 2026-11-28)
+    if (job === 'waiter' && typeof CRUISE === 'object' && CRUISE.opens('rairai')) return { ok: false, why: '郵輪的團客正在らいらいけん用餐（或正要過去），桌子都是他們的。導覽離開後再來打工吧。' };
     if (!here(job)) return { ok: false, why: P.shut || (job === 'buns' ? '王老闆不在攤子（10 點到 20 點在）。' : job === 'waiter' ? 'らいらいけん 10 點到 20 點營業。' : '大通り的店 10 點到 19 點開門。') };
     return { ok: true };
   }
@@ -180,7 +182,7 @@ const WORK = (() => {
       how: ['跟女將千代一起準備三間客房：桜の間、菊の間、松の間。每間一開始，千代會先問房間現在的樣子（「お茶は 用意して ありますか」「電気は ついて いますか」）：看圖，從下面選你要回的那句。',
       '接著她會交代客人來之前要先做好的事（先用聽的，按喇叭可以再聽一次；做對或錯兩次才出現字）：「エアコンを つけて おいて ください」就點冷氣，「お布団を 二組 敷いて おいて ください」就在兩個地方鋪棉被。點錯東西算一次失誤，那樣東西會回到原樣。',
       '上面「お客様 到着まで」是客人到達前的倒數，千代說話、按喇叭重聽時會暫停；時間到了還沒做好的事算失敗。最後 10 秒會變紅。',
-      '客人進房會說一句話（「あれ、窓が 開いて いますね」），選你要回的那句：事先做好的是「開けて おきました」——自動詞（開く、つく）不能加「ておく」。',
+      '客人進房會說一句話（「あれ、窓が 開いて いますね」），選你要回的那句：事先做好的是「開けて おきました」——開く、つく這種東西自己變化的自動詞不能加「ておく」。',
       '睡在要鋪棉被的地方的貓，點牠就會走開，不算失誤。'],
       uses: ['自動詞・他動詞（開く／開ける、つく／つける…）', '〜て ある・〜て いる', '〜て おく', '數棉被「組」、坐墊「枚」'],
       n: () => { const rooms = 3, n = PLACES.nakai.n; return `一班 ${rooms} 間房：${n - 2 * rooms} 件要準備的事、${rooms} 次確認、${rooms} 位客人`; } },   // from n, as NAKAI.make (its three rooms: 桜・菊・松; fix round 2)

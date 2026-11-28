@@ -957,7 +957,7 @@ function castPreviewHtml() {
     return `<div class="list-item cast-row${k === '' ? '' : ' cast-try'}"><button type="button" class="btn btn-sm btn-ghost btn-icon" data-act="cast-preview" data-who="${id}" data-try="${k}" aria-label="試聽${esc(name)}"${CAST_PREVIEW.busy === key ? ' disabled' : ''}>${CAST_PREVIEW.busy === key ? '…' : icon('speaker')}</button>
       <div class="grow"><div><b>${esc(name)}</b> <span class="muted small">${esc(sub)}</span></div>${line ? `<div class="small muted jp">${esc(line)}</div>` : ''}${said ? `<div class="small ${said.bad ? 'bad' : 'muted'}">${esc(said.text)}</div>` : ''}</div></div>`; };
   return Object.keys(CAST_VOICE).map((id) => {
-    const p = id === 'hero' ? { name: '主角', role: '' } : id === 'ann' ? { name: '車內廣播', role: 'みなと線' } : NPCS[id] || TOWN.CAST[id] || CRUISE.person(id) || (TOWN.YATAI || {})[id] || (TOWN.GUESTS || {})[id] || { name: id, role: '' }, v = CAST_VOICE[id];   // the cruise's passengers, the 緣日's stall keepers, a job's guests too
+    const p = id === 'hero' ? { name: '主角', role: '' } : id === 'ann' ? { name: '車內廣播', role: 'みなと線・やまなみ線' } : NPCS[id] || TOWN.CAST[id] || CRUISE.person(id) || (TOWN.YATAI || {})[id] || (TOWN.GUESTS || {})[id] || { name: id, role: '' }, v = CAST_VOICE[id];   // the cruise's passengers, the 緣日's stall keepers, a job's guests too
     return row(id, '', p.name, `${p.role || ''}${p.role ? '・' : ''}${v[0]}${v[2] ? `（音調 +${v[2]}）` : ''}（${voiceGender(v) === 'f' ? '女聲' : '男聲'}）`, castLine(castSample(id)).replace(CAST_MARK, '$1'))
       + (CAST_TRY[id] || []).map((t, k) => row(id, String(k), `${p.name}候選 ${k + 1}`, t[3], '')).join('');
   }).join('');
