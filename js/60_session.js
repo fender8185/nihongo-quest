@@ -747,11 +747,12 @@ function renderPractice() {
   // as in a phone's result panel) comes under the options in the panel, nothing above them moving, and the tool row with 下一題 is a foot
   // held at the panel's bottom (.rp-foot); in a phone's result panel as for any question (a phone on its side too). No 發音 (Ruling 33: a
   // passage has no clip, it only ever toasted), so the page keeps no tool row of its own on a phone
+  // before the answer only a sound that gives nothing away (sayBefore); a listening question's own sound is its 再聽一次 up there
   const tools = `
     <div class="pr-actions">
       <div class="left">
-        ${q.custom === 'v-match' || read ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-act="replay" title="播放（R）">${icon('speaker')}<span>發音</span></button>`}
-        ${q.kind === 'v' && q.item && q.item.ex && q.fmt !== 'v-match' && (answered || q.fmt !== 'v-cloze') ? '<button type="button" class="btn btn-sm btn-ghost" data-act="speak-example" title="朗讀例句">例句</button>' : ''}
+        ${q.custom === 'v-match' || read || (!answered && q.audio) || !replayText(e) ? '' : `<button type="button" class="btn btn-sm btn-ghost" data-act="replay" title="播放（R）">${icon('speaker')}<span>發音</span></button>`}
+        ${q.kind === 'v' && q.item && q.item.ex && q.fmt !== 'v-match' && (answered || sayBefore(q) || q.fmt === 'v-listen') ? '<button type="button" class="btn btn-sm btn-ghost" data-act="speak-example" title="朗讀例句">例句</button>' : ''}
         ${answered ? answeredToolsHtml(e) : ''}
       </div>
       ${answered || q.custom ? '' : '<div class="right"><span class="tiny muted kbd-hint">按 1–4 作答</span></div>'}
@@ -759,12 +760,15 @@ function renderPractice() {
   const next = answered ? `<div class="pr-next"><button type="button" class="btn btn-primary" data-act="next" id="btnNext">${SESSION.idx + 1 < SESSION.entries.length ? '下一題' : '看結果'} <span class="kbd kbd-hint" style="background:transparent;border-color:currentColor;color:inherit">Enter</span></button></div>` : '';
   // a question that scrolls in its own box (short of room: a reading question's in its panel, any other on a phone, rpFit) says so: 還有
   // at its foot (.rp-qcue, shown by rp-more)
+  // answered on a wide screen (2026-11-30): what the answer reveals (a 看字就懂 word's kanji, a heard word, a listening transcript) comes in
+  // the result under the options, as in a phone's panel — above them it pushed them 101 px down under the finger on an iPad — and the
+  // tool row in the result's head line, so 手滑，不算 and AI 解析 are in sight under the options, not under the screen's foot
+  const headTools = answered && !sheet && !read;
   const ask = `
       ${stem ? `<div class="q-stem jp ${q.stemClass || ''}">${stem}</div><div class="rp-qcue" aria-hidden="true"><span>還有</span></div>` : ''}
-      ${answered && q.revealHtml && !sheet && !read ? q.revealHtml : ''}
       ${subParts.length && q.custom !== 'g-order' ? `<div class="q-sub">${subParts.join(' ')}</div>` : ''}
       ${custom || `<div class="opts${q.wide ? ' wide' : ''}${glyph ? ' glyph' : ''}">${opts}</div>`}
-      ${answered && !sheet ? feedbackHtml(e, false, read) : ''}`;
+      ${answered && !sheet ? feedbackHtml(e, false, true, '', headTools ? tools : '') : ''}`;
   // a reading question on a short phone shows no label row (fix round 1 of test.5's Task 2: its room goes to the passage), so its chips —
   // 新 (dots once answered), 錯題複習, 常錯 — come in the result panel (Ruling 36; shown only where the row is hidden: .pq-rp-chips)
   const rpChips = read && sheet ? `${e.srs && e.srs.isNew ? '<span class="chip chip-accent">新</span>' : ''}${ladder}${leech}` : '';
@@ -783,23 +787,41 @@ function renderPractice() {
     </div>
     ${sheet ? `${read ? '' : tools.replace('<div class="pr-actions">', '<div class="pr-actions pr-ghost" aria-hidden="true" inert>')}
     <div class="fb-sheet ${e.chosen === q.answer ? 'ok' : 'bad'}${just ? ' rise' : ''}" data-pq-kind="${esc(q.kind || '')}" role="region" aria-label="作答結果">
-      <div class="fb-sheet-body">${feedbackHtml(e, true, true, rpChips)}${tools}</div>
-      ${next}
-    </div>` : read ? '' : tools + next}`;
+      <div class="fb-sheet-body">${feedbackHtml(e, true, true, rpChips)}</div>
+      ${tools}${next}
+    </div>` : read ? '' : (headTools ? '' : tools) + next}`;
   pqRow(view, e, answered);
+  pqStemHold(view, e, answered, sheet);
   sheetFit(view);
   rpFit(view, e);
   // a tap-to-answer block (拼字, 排序, 配對) loses its bottom row once answered: on a phone it keeps the height it had, so the tiles stay put under the panel;
   // so does its line, where 我不會 puts the whole answer (test.5's Task 4, fix round 1: it pushed the pieces down 34–136 px) — the line scrolls
   // in its own box then, the result panel saying the answer in full
+  // (the line on a wide screen too, 2026-11-30: 我不會 filling 排序's line pushed its pieces 44 px down there)
   const block = view.querySelector('.q-card > :is(.spell, .order, .match)'), line = block && block.querySelector(':scope > :is(.spell-out, .order-out)');
   if (block && !answered) { e.blockH = block.offsetHeight; if (line) e.lineH = line.offsetHeight; }
-  else if (block && sheet && e.blockH) { block.style.minHeight = e.blockH + 'px'; if (line && e.lineH) { line.style.height = e.lineH + 'px'; line.style.overflowY = 'auto'; } }
+  else if (block && answered) { if (sheet && e.blockH) block.style.minHeight = e.blockH + 'px'; if (line && e.lineH) { line.style.height = e.lineH + 'px'; line.classList.add('pq-held'); } }   // the block's own height under a phone's panel only (beside the result on a wide screen it was an empty band)
   if (!answered && q.audio && !e.autoPlayed) { e.autoPlayed = true; setTimeout(() => (q.audioScript ? speakScript(q.audio) : speak(q.audio, speakOpts(q, q.audio))), 150); }
   if (!answered && q.audioOptions) prefetchSpeech(q.options.map(o => o.text));   // the same text the play button sends (bracket readings included, ttsText turns them into kana)
   if (answered) { const nb = document.getElementById('btnNext'); if (nb) nb.focus({ preventScroll: true }); }
 }
 
+// what 發音 (and R) may read before the answer (2026-11-30): only what the card already shows — the word asked for its meaning, a 漢字寫法's
+// reading, a 換句話說's word, a 句意拼貼's sentence; and 例句 only there (and under a heard word, whose meaning a sentence does not give).
+// Elsewhere the word is the answer — 讀音, 中翻日, 看圖選字, 例句填空, 拼字, a kana's sound, a kanji's reading: 發音 read it out — and stays
+// unheard till then, as a grammar sentence always did. A listening question's sound (q.audio) is played by its 再聽一次 and R
+const SAY_BEFORE = new Set(['v-meaning', 'v-kanji', 'v-para', 'g-zh']);
+function sayBefore(q) { return Boolean(q && SAY_BEFORE.has(q.fmt)); }
+// what 發音 and R read ('' nothing: no button, and R toasts): a listening question's sound; a new word's or kana's card (and 常錯's 再看
+// 一次) its word, as when the card opened — e.q is the question after it; before the answer what sayBefore lets through; answered, the
+// whole sentence, or the word (情境表達 and a notebook card without a blank have neither: no 發音 once answered either, it only toasted)
+function replayText(e) {
+  const q = e && e.q; if (!q) return '';
+  if (e.preview && !e.previewDone) return e.item && (e.item.kind === 'v' || e.item.kind === 'a') ? q.speakWord || jaPlain(e.item.w) : '';
+  if (q.audio) return q.audio;
+  if (e.done || q.fmt === 'g-zh') return q.fullJp || q.speakWord || '';
+  return sayBefore(q) ? q.speakWord || '' : '';
+}
 // 1.0.43: a phone (the CSS breakpoint) shows an answer's result in a panel from the bottom; crossing the line draws the card again
 const PHONE_MQ = window.matchMedia ? window.matchMedia('(max-width: 600px)') : null;
 function phoneLayout() { return Boolean(PHONE_MQ && PHONE_MQ.matches); }
@@ -845,9 +867,21 @@ function pqRow(view, e, answered) {
   const short = e.pqRowH - height();
   if (short > 0.5) row.style.marginBottom = `${parseFloat(getComputedStyle(row).marginBottom) + short}px`;
 }
+// answered on a wide screen (2026-11-30) the stem keeps its height of before the answer, as a phone's held card makes it do: a filled blank
+// that takes another line (待つ→ becoming 待って) gives way in place, scrolling with the fade and 還有 (rpFit), and the options under it stay
+// put (they went 54 px down). The whole sentence is in the result under them. e.pqStemH: [height, the width it was measured at]
+// (measured again as the fonts come in — a glyph arriving late can re-wrap the stem — and as the width changes: the resize listener below)
+function pqStemMeasure(e) { const st = !e.done && document.querySelector('#view > .q-card.pq-fit > .q-stem'); if (st) e.pqStemH = [st.getBoundingClientRect().height, window.innerWidth]; }
+function pqStemHold(view, e, answered, sheet) {
+  const st = view.querySelector('.q-card.pq-fit > .q-stem');
+  if (!st) return;
+  if (!answered) { pqStemMeasure(e); if (document.fonts && document.fonts.status === 'loading') document.fonts.ready.then(() => { if (currentEntry() === e) pqStemMeasure(e); }); return; }
+  if (sheet || !e.pqStemH || e.pqStemH[1] !== window.innerWidth || Math.abs(st.getBoundingClientRect().height - e.pqStemH[0]) <= 0.5) return;
+  st.style.height = `${e.pqStemH[0]}px`; st.classList.add('pq-held');
+}
 // a width changed inside a phone's range draws nothing again (a split screen, a window dragged): the row's height before the answer is
 // measured afresh, so the hold is the new width's (the fix round's re-review)
-window.addEventListener('resize', () => { const e = currentEntry(); if (!e || e.done) return; const row = document.querySelector('.pq-card:not(.rp-card) > .q-label'); if (row) e.pqRowH = row.getBoundingClientRect().height;
+window.addEventListener('resize', () => { const e = currentEntry(); if (!e || e.done) return; const row = document.querySelector('.pq-card:not(.rp-card) > .q-label'); if (row) e.pqRowH = row.getBoundingClientRect().height; pqStemMeasure(e);
   // pieces and words squeezed for the new width (a turn, a split screen); the height alone (a phone's address bar coming and going) only
   // where the card now runs over — a bar come back over a card squeezed for the taller screen (the fix round's re-review: options 4–58 px
   // under its foot) — so they never grow under a finger as the bar goes
@@ -1263,7 +1297,7 @@ function customInteractionHtml(e, answered) {
     return `<div class="order">
       <div class="order-out jp ${answered ? (e.chosen === q.answer ? 'ok' : 'bad') : ''}">${built}</div>
       <div class="order-tiles">${q.tiles.map((p, i) => `<button type="button" class="order-tile jp" data-act="order-tap" data-i="${i}" ${used.includes(i) || answered ? 'disabled' : `data-ti="${i}"`}>${furi(p)}</button>`).join('')}</div>
-      ${answered ? '' : tileRowHtml(e, '看答案')}
+      ${answered ? '' : tileRowHtml(e)}
     </div>`;
   }
   if (q.custom === 'g-zh') {   // 句意拼貼: a slot for each piece; answered wrong, a decoy on the line is red; the grammar's piece is marked
@@ -1366,15 +1400,16 @@ function twoLinesEm(text) {
 function keepTail(html) { return String(html || '').replace(/([ぁ-ゖァ-ヺー]{2}[。、？！」）]+)$/, '<span class="nowrap">$1</span>'); }
 
 // chips: the label row's chips for a reading question's panel on a short phone (Ruling 36, renderPractice's rpChips)
-function feedbackHtml(e, sheet = false, reveal = sheet, chips = '') {
+// tools: the tool row, set in the head's line at its right (a wide screen's result under the options, renderPractice)
+function feedbackHtml(e, sheet = false, reveal = sheet, chips = '', tools = '') {
   const q = e.q;
   const ok = e.chosen === q.answer;
   const right = q.options[q.answer];
   // in a phone's result panel the options are under it, so it lists them: the right one, the one picked, then the rest, each
   // wrong word with what it means where that is known (1.0.45). A right answer lists them only where the other options have
   // something to show (word questions, 1.0.46). What a listening item reveals (the transcript, the word heard) comes under
-  // the verdict there, not inside the card (1.0.43); a reading question's (its passage's 中文翻譯) there on a wide screen too
-  // (reveal: test.5, under its options in the panel beside the passage)
+  // the verdict there, not inside the card (1.0.43); on a wide screen in the result under the options too — a reading question's
+  // (its passage's 中文翻譯) since test.5, every other question's since 2026-11-30 (over the options it pushed them down)
   const order = q.options.map((o, i) => i).sort((a, b) => (b === q.answer) - (a === q.answer) || (b === e.chosen) - (a === e.chosen));
   const list = sheet && !q.custom && (!ok || q.options.some((o, i) => i !== q.answer && optAside(q, o)[0]));
   // a row: its mark, the option, what it is (the aside), and at its right end 你選的 and the word's speaker as one group (test.4's fix
@@ -1406,7 +1441,7 @@ function feedbackHtml(e, sheet = false, reveal = sheet, chips = '') {
     diff = `<div class="fb-diff jp">你的答案：${marked}</div>`;
   }
   return `
-    <div class="feedback ${ok ? 'ok' : 'bad'}">
+    <div class="feedback ${ok ? 'ok' : 'bad'}">${tools ? tools.replace('class="pr-actions"', 'class="pr-actions pq-htools"') : ''}
       <div class="fb-head ${ok ? 'ok' : 'bad'}">${ok ? icon('check') + '<span>答對了</span>' + (e.combo >= 3 ? `<span class="chip chip-accent combo${e.comboBig ? ' big' : ''}">連對 ${e.combo}</span>` : '') + (e.requeued ? '<span class="chip chip-ok fb-redo">這次記住了</span>' : '')
         : e.missed && e.missed.length ? icon('cross') + `<span>配錯了：<span class="jp">${esc(e.missed.map(x => x.label).join('、'))}</span></span>`   // 配對: the words paired wrong
         : icon('cross') + `<span>答錯了，正確答案是「<span class="jp">${q.kanaOptions ? `${esc(jaPlain(right.text))}（${esc(q.optKana[right.text])}）` : right.jp || q.picOptions ? optionHtml(q, right) : esc(right.text)}</span>」</span>`}</div>
@@ -1573,7 +1608,7 @@ function renderSummary(view) {
   const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div></div>`).join('');
   view.innerHTML = `
     <div class="pr-top pq-top"><button type="button" class="btn btn-ghost btn-icon" data-act="close-summary" aria-label="關閉">${icon('close')}</button><div class="grow"></div></div>
-    <div class="card">
+    <div class="card pq-sum">
       <div class="row between" style="align-items:flex-start">
         <div>
           <div class="page-title${allRight ? ' all-right' : ''}">${allRight ? '全對！' : n ? '完成了' : '已結束'}</div>
@@ -1582,8 +1617,8 @@ function renderSummary(view) {
         ${ringHtml(ringPct(prog) / 100, `<b>${ringPct(prog)}%</b>`, 96, s.ringFrom == null ? null : s.ringFrom / 100)}
       </div>
       <div class="grid grid-4 mt-4">
-        <div class="stat"><span class="stat-v">${s.stats.correct}</span><span class="stat-l">答對</span></div>
-        <div class="stat"><span class="stat-v">${s.stats.wrong}</span><span class="stat-l">答錯</span></div>
+        <div class="stat pq-st-ok"><span class="stat-v">${s.stats.correct}</span><span class="stat-l">答對</span></div>
+        <div class="stat pq-st-bad"><span class="stat-v">${s.stats.wrong}</span><span class="stat-l">答錯</span></div>
         <div class="stat"><span class="stat-v">${s.stats.newCount}</span><span class="stat-l">新學</span></div>
         <div class="stat"><span class="stat-v">${Math.max(1, Math.round((Date.now() - s.startedAt) / 60000))}</span><span class="stat-l">分鐘</span></div>
       </div>
@@ -1596,7 +1631,7 @@ function renderSummary(view) {
         <button type="button" class="btn btn-ghost" data-act="close-summary">回到首頁</button>
       </div>
     </div>
-    ${wrongKeys.size ? `<div class="card"><div class="card-head"><div class="card-title">這次答錯的題目</div><span class="chip">${wrongKeys.size}</span></div><div class="list">${wrongList}</div></div>` : ''}`;
+    ${wrongKeys.size ? `<div class="card pq-sum"><div class="card-head"><div class="card-title">這次答錯的題目</div><span class="chip">${wrongKeys.size}</span></div><div class="list">${wrongList}</div></div>` : ''}`;
   if (first) { playAnims(view); countUp(view); summaryReward(view, gain, allRight); }
 }
 // 這組的收穫 (2026-11-10, the user: the summary should show what was won, and move): what rose to 熟悉 or 已熟練 in this set (the

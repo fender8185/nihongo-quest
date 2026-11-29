@@ -237,7 +237,8 @@ TOUCH = r"""
   // a finger's start for a swipe (on the element, kept clear of the screen's edges) and the centre of a control (the tap that presses it)
   const point = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(Math.min(Math.max(r.top + Math.min(r.height / 2, 24), 70), innerHeight - 70))]; };
   const center = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(Math.min(Math.max(r.top + r.height / 2, 4), innerHeight - 4))]; };
-  const tools = () => { const tb = document.querySelector('#view > .pr-actions [data-act="replay"]'), r = tb && tb.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom)] : null; };
+  // the tool row under the card (since 2026-11-30 an empty one where no sound may be played before the answer: still the page's foot)
+  const tools = () => { const tb = document.querySelector('#view > .pr-actions'), r = tb && tb.getBoundingClientRect(); return r ? [Math.round(r.top), Math.round(r.bottom)] : null; };
   const panel = () => { const os = [...document.querySelectorAll('.q-card .opt, .q-card :is(.order-tile, .match-word, .match-meaning)')], sh = document.querySelector('.fb-sheet');
     return { last: Math.round(Math.max(...os.map((el) => el.getBoundingClientRect().bottom))), sheet: sh ? Math.round(sh.getBoundingClientRect().top) : null, y: Math.round(scrollY), max: Math.round(document.scrollingElement.scrollHeight - innerHeight), h: innerHeight }; };
   // a wrong option's centre (the tap that answers), on a freshly drawn card of the longest question of a format
@@ -319,7 +320,7 @@ def test_every_question_shows_all_its_options_from_its_first_frame_at_every_size
 
 def test_a_touch_swipe_on_the_card_scrolls_the_page_before_and_after_an_answer(b):
     # real touch scrolling (CDP synthesizeScrollGesture, the browser's own gesture): the card is a box that scrolls only as the last resort, so
-    # a swipe on it, on its label row, its stem or an option, is the page's — before the answer the tool row (發音) under the screen's foot
+    # a swipe on it, on its label row, its stem or an option, is the page's — before the answer the tool row (發音, or its empty place) under the screen's foot
     # comes up; after it the options come up above the result panel (1.0.43's room under the page). A phone in Chromium kept every swipe on the
     # card to itself when the card had overscroll-behavior: contain: only the 16 px gutters scrolled
     for w, h in [(430, 740), (375, 553)]:

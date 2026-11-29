@@ -2455,6 +2455,18 @@ body > .tile-drag { border-radius: 12px; background: var(--pq-card); }   /* a ti
 :is(.fb-sheet, .pq-card) .fb-diff mark { background: none; color: var(--bad); text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .fb-sheet > .fb-sheet-body { padding-top: 18px; }   /* as far from the panel's top as under its 2 px border before */
 .fb-sheet-body.pq-more:not(:focus-within) { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }   /* more below: the text fades out above 下一題 (sheetFit) */
+/* the tool row (發音, 例句, 手滑，不算, AI 解析; 2026-11-30): in a phone's panel pinned over 下一題, out of the part that scrolls — after a
+   miss it sat 51–121 px under the panel's fold on a 430×740 phone, up to 280 on an SE — and on a wide screen in the result's head line, at
+   its right (.pq-htools: floated, the head beside it), so it is in sight under the options and not under the screen's foot */
+.fb-sheet > .pr-actions { flex: none; margin: 0; padding: 2px 16px 0; }
+.fb-sheet > .pr-actions:not(:has(.btn)) { display: none; }
+.pq-htools { float: right; margin: -2px 0 6px 14px; }
+.pq-htools:not(:has(.btn)) { display: none; }
+.pq-htools ~ .fb-head ~ * { clear: both; }
+/* a stem or a pieces' line held at its height of before the answer (pqStemHold, renderPractice): it scrolls in place, without a desktop's
+   own scrollbar (a Windows bar re-wrapped the text inside it), the fade and 還有 saying there is more */
+.pq-held { overflow-y: auto; scrollbar-width: none; } .pq-held::-webkit-scrollbar { display: none; }   /* only the head beside it: a revealed word under it centred on the whole box */
+.pq-card .feedback > .q-stem.word { padding: 0; font-size: 40px; line-height: 1.55; }   /* a wide screen's revealed word, in the result now: a size under the stem's 52 */
 .pq-card .feedback { position: relative; border-color: var(--pq-page-line); border-radius: 14px; background: var(--pq-page); }
 .pq-card .feedback::before { top: -1px; left: -1px; right: -1px; }   /* over the box's border */
 :is(.fb-sheet, .pq-card) .fb-head { gap: 10px; } .fb-sheet .fb-head { margin-bottom: 8px; }
@@ -2468,6 +2480,49 @@ body > .tile-drag { border-radius: 12px; background: var(--pq-card); }   /* a ti
 .pq-card .blank { background: color-mix(in srgb, var(--accent) 5%, var(--pq-page)); }   /* its hint (飲む →) 4.5:1 */
 .pq-card .blank.filled { background: color-mix(in srgb, var(--ok) 6%, var(--pq-page)); }
 .pq-card .speak-big { background: none; }
+/* one accent on the practice screens (2026-11-30; the 模擬考, its own runner, keeps the app's indigo): a warm ink where the app has its
+   indigo — 再聽一次, 顯示中文, a blank and its hint, an underline, a piece set on the line, a 配對 word picked, the 新 and 升到熟悉 chips, the
+   ring — 6.0:1 on the page by day, 6.8:1 by night; and every main button (確定, 再練一組, …) the amber of 下一題 */
+body.practicing:has(#view > .pq-top) { --accent: #f2b27a; --accent-fg: #2e1c12; --accent-soft: rgba(242, 178, 122, .12); --accent-line: rgba(242, 178, 122, .5); }
+[data-theme="light"] body.practicing:has(#view > .pq-top) { --accent: #a0491b; --accent-fg: #ffffff; --accent-soft: rgba(160, 73, 27, .09); --accent-line: rgba(160, 73, 27, .42); }
+body.practicing #view:has(> .pq-top) .btn-primary { border-color: var(--pq-next); border-radius: 12px; background: var(--pq-next); color: var(--pq-next-fg); font-weight: 700; letter-spacing: .04em; }
+body.practicing #view:has(> .pq-top) .btn-primary:hover:not(:disabled) { border-color: var(--pq-next); background: color-mix(in srgb, var(--pq-next) 88%, #fff); }
+/* a wide screen's practice type a step up (2026-11-30): it read smaller than a phone's — the instruction 14 against 16, the label 12
+   against 13, a Chinese option 16 — on a screen held further off: the phone's scale for the Chinese (--fs-read／--fs-sec／--fs-label), a
+   Chinese option 17, the tool row 14. On a tall one (an iPad upright: the card filled the top 40 %) the card starts lower, toward the
+   middle — set by the screen alone, so neither an answer nor the next card moves it */
+@media (min-width: 601px) {
+  body.practicing #view:has(> .pq-top) { --fs-read: 16px; --fs-sec: 14px; --fs-label: 13px; }
+  .pq-card > .q-instr { font-size: var(--fs-read); }
+  .pq-card > .q-label { font-size: var(--fs-label); }
+  :is(.pq-card, .fb-sheet) .example .zh { font-size: var(--fs-sec); }
+  .pq-card .opt.zh { font-size: 17px; }
+  #view:has(> .pq-top) .pr-actions .btn-sm { font-size: 14px; }
+}
+@media (min-width: 601px) and (min-height: 900px) {
+  body.practicing #view > .q-card.pq-card:not(.rp-card) { margin-top: min(10vh, calc((100vh - 860px) / 2)); }
+}
+/* the summary in the practice screens' look (2026-11-30): the card's paper and edge, the four numbers each on a card of their own with a
+   small ✓／× circle by 答對 and 答錯 (as the result's head), the ring in the bar's colours (the day's progress; ok-green once done), the
+   harvest's box as an example's, 再練一組 amber (above) and every button a thumb's size on a phone */
+.pq-sum { border-color: var(--pq-page-line); border-radius: 14px; background: var(--pq-page); box-shadow: 0 3px 0 -1px var(--pq-page-edge), var(--shadow); }
+.pq-sum .stat { padding: 10px 12px; border: 1px solid var(--pq-card-edge); border-radius: 12px; background: var(--pq-card); }
+.pq-sum .stat-l { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-2); }
+.pq-sum :is(.pq-st-ok, .pq-st-bad) .stat-l::before { content: '✓'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: var(--pq-on-mark); font-size: 10px; font-weight: 700; line-height: 1; }
+.pq-sum .pq-st-bad .stat-l::before { content: '×'; background: var(--bad); font-size: 13px; }
+.pq-sum .pq-st-ok .stat-v { color: var(--ok); }
+.pq-sum .ring circle:first-of-type { stroke: var(--pq-track); }
+.pq-sum .ring .arc[stroke="var(--accent)"] { stroke: var(--pq-fill-b); }
+.pq-sum .harvest { border: 1px solid var(--pq-ex-line); background: var(--pq-ex); }
+.pq-sum .list-item { border-color: var(--pq-page-line); }
+@media (max-width: 600px) { .pq-sum .row-wrap > .btn { min-height: 44px; } .pq-sum .row-wrap > .btn-primary { flex: 1 1 auto; font-size: 16px; } }
+/* 確定 under the pieces (拼字, 排序, 句意拼貼, a spelled fill-in or drill; 2026-11-30): big at the row's right, where 下一題 comes up once it is
+   pressed — a thumb on one is on the other — no longer a 30-px button */
+.pq-card .tile-row { flex-wrap: nowrap; }
+.pq-card .tile-row > :not(.tile-ok) { flex: none; white-space: nowrap; }
+.pq-card .tile-row .tile-ok { flex: 0 1 60%; min-height: 48px; font-size: 16px; letter-spacing: .08em; }
+@media (min-width: 601px) { .pq-card .tile-row .tile-ok { flex: none; min-width: 140px; min-height: 42px; } }
+body.practicing #view:has(> .pq-top) .pq-card .tile-ok:disabled { opacity: 1; border-color: var(--pq-card-edge); background: var(--pq-num-bg); color: var(--fg-2); box-shadow: none; }   /* not yet: a quiet chip, not a dimmed amber (muddy by night) */
 :is(.pr-next, .pr-next-sticky) #btnNext { border-color: var(--pq-next); border-radius: 12px; background: var(--pq-next); color: var(--pq-next-fg); font-weight: 700; letter-spacing: .08em; box-shadow: 0 3px 10px -4px rgba(170, 85, 40, .55); }
 :is(.pr-next, .pr-next-sticky) #btnNext:hover { border-color: var(--pq-next); background: color-mix(in srgb, var(--pq-next) 88%, #fff); }
 /* a reading question's chips in its result panel where its label row is hidden (Ruling 36: an SE, a phone on its side — --pq-rp-chips is

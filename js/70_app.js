@@ -331,9 +331,8 @@ const ACTIONS = {
     const q = e.q;
     if (q.custom === 'v-match') return;   // 配對 has no 發音: each word is read as it is tapped
     if (q.passageHtml) return;   // nor a reading question (Ruling 33, test.5): a passage has no clip; R does nothing there, no toast
-    // before answering a grammar question the full sentence would give the answer away (句意拼貼 shows it: it can be heard)
-    const text = q.audio || (e.done || q.fmt === 'g-zh' ? (q.fullJp || q.speakWord) : (q.fmt && q.fmt.startsWith('g-') ? '' : q.speakWord)) || '';
-    if (!text) { toast('作答後可以聽整句。'); return; }
+    const text = replayText(e);   // before the answer only what the card shows (sayBefore); a preview its word or kana
+    if (!text) { toast(q.fmt && q.fmt.startsWith('g-') ? '作答後可以聽整句。' : '作答後可以聽發音。'); return; }
     if (text === q.speakWord && q.speakReading) { speak(text, { reading: q.speakReading }); return; }
     if (q.audioScript && text === q.audio) speakScript(text); else speak(text);
   },

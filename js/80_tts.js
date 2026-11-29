@@ -400,8 +400,9 @@ function unlockTtsPlayer() {
 }
 
 // 1.0.50: the answer's sound, synthesized (no clip to fetch, so it plays offline too). Right: two notes up, a semitone higher
-// for each answer of a run (up to five); three when the item reaches 熟悉 or 已熟練. Wrong: one quieter note sliding down.
-// Triangle waves: a phone speaker drops most of a pure low tone. Returns its length in ms, 0 when nothing played.
+// for each answer of a run (up to five); three when the item reaches 熟悉 or 已熟練. Wrong: one quieter note sliding down, a
+// triangle wave (a phone speaker drops most of a pure low tone; the bright ones are struck notes since 2026-11-30, below).
+// Returns its length in ms, 0 when nothing played.
 let sfxCtx = null;
 function audioCtx() {   // the one Web Audio context (answer sounds and 環境音), made and woken (inside a tap, a sound played later is let through on iOS)
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -417,27 +418,37 @@ function sfxReady() { return SFX.mute ? null : audioCtx(); }   // the answer sou
 function playSfx(kind, step = 0) {
   if (!sfxReady()) return 0;
   try {
+    // 2026-11-30: louder — a right answer's sat 14 dB under the word read after it (its loudest 50 ms −28 dB against −14), now about 8
+    // under; a 連對 10 and the fanfare 3 dB over a plain right answer (they were under it), a 言靈's 叮 and a tile's tick where a phone's
+    // speaker plays them — and softer of tone: the bright sounds a struck note (a sine, with a quieter one two octaves up that dies away
+    // first, as a 木琴's), the low ones (a miss, a 配對 that does not go, the stamp) the triangle a phone's speaker can still play
     const t0 = sfxCtx.currentTime + 0.02, k = Math.pow(2, clamp(step, 0, 5) / 12);
-    const notes = kind === 'bad' ? [[311, 0, 0.22, 0.09, 233]]   // [Hz, start s, length s, volume, slide to Hz]
-      : kind === 'coin' ? [[1319 * Math.pow(2, clamp(step, 0, 12) / 12), 0, 0.1, 0.06]]   // a 言靈 into its button (1.2.2): a short 叮, a semitone up each
-      : kind === 'fanfare' ? [[523, 0, 0.12, 0.09], [659, 0.1, 0.12, 0.09], [784, 0.2, 0.12, 0.09], [1047, 0.3, 0.45, 0.1]]   // 全對 or the day's list done (2026-11-10): do-mi-sol-do
+    const low = kind === 'bad' || kind === 'miss' || kind === 'stamp';
+    const notes = kind === 'bad' ? [[311, 0, 0.22, 0.18, 233]]   // [Hz, start s, length s, volume, slide to Hz]
+      : kind === 'coin' ? [[1319 * Math.pow(2, clamp(step, 0, 12) / 12), 0, 0.1, 0.16]]   // a 言靈 into its button (1.2.2): a short 叮, a semitone up each
+      : kind === 'fanfare' ? [[523, 0, 0.12, 0.26], [659, 0.1, 0.12, 0.26], [784, 0.2, 0.12, 0.26], [1047, 0.3, 0.45, 0.3]]   // 全對 or the day's list done (2026-11-10): do-mi-sol-do
       : kind === 'stamp' ? [[150, 0, 0.18, 0.32, 52], [95, 0.01, 0.22, 0.2, 45]]   // a stamp thumped down (the cruise's grade, 2026-11-13)
-      : kind === 'yum' ? [[880, 0, 0.09, 0.08], [1109, 0.07, 0.09, 0.08], [1319, 0.14, 0.09, 0.08], [1760, 0.21, 0.32, 0.09]]   // all eaten up (YEN, 2026-11-13): a quick happy run up
-      : kind === 'tap' ? [[1568, 0, 0.045, 0.03]]   // a tile set on the line (2026-11-22): a soft tick
-      : kind === 'pair' ? [[1047 * Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(step, 0, 5)] / 12), 0, 0.12, 0.06]]   // a 配對 pair found: a 叮 a step up the scale each
-      : kind === 'miss' ? [[262, 0, 0.14, 0.06, 220]]   // a 配對 pair that does not go together: a short low blip, softer than a wrong answer
-      : kind === 'streak' ? [[1047, 0, 0.08, 0.08], [1319, 0.06, 0.08, 0.08], [1568, 0.12, 0.08, 0.08], [2093, 0.18, 0.3, 0.09], [2637, 0.27, 0.32, 0.05]]   // 連對 10, 20 …: a bright run up
-      : (kind === 'up' ? [659, 831, 988] : [659, 988]).map((f, i, all) => [f * k, i * 0.075, i === all.length - 1 ? 0.28 : 0.12, 0.12]);
-    notes.forEach(([f, at, len, vol, to]) => {
+      : kind === 'yum' ? [[880, 0, 0.09, 0.22], [1109, 0.07, 0.09, 0.22], [1319, 0.14, 0.09, 0.22], [1760, 0.21, 0.32, 0.26]]   // all eaten up (YEN, 2026-11-13): a quick happy run up
+      : kind === 'tap' ? [[1568, 0, 0.045, 0.09]]   // a tile set on the line (2026-11-22): a soft tick
+      : kind === 'pair' ? [[1047 * Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(step, 0, 5)] / 12), 0, 0.12, 0.14]]   // a 配對 pair found: a 叮 a step up the scale each
+      : kind === 'miss' ? [[262, 0, 0.14, 0.12, 220]]   // a 配對 pair that does not go together: a short low blip, softer than a wrong answer
+      : kind === 'streak' ? [[1047, 0, 0.08, 0.24], [1319, 0.06, 0.08, 0.24], [1568, 0.12, 0.08, 0.24], [2093, 0.18, 0.3, 0.28], [2637, 0.27, 0.32, 0.16]]   // 連對 10, 20 …: a bright run up
+      : (kind === 'up' ? [659, 831, 988] : [659, 988]).map((f, i, all) => [f * k, i * 0.075, i === all.length - 1 ? 0.28 : 0.12, 0.2]);
+    const voice = (type, f, at, len, vol, to) => {
       const o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
-      o.type = 'triangle';
+      o.type = type;
       o.frequency.setValueAtTime(f, t0 + at);
       if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + at + len);
       g.gain.setValueAtTime(0.0001, t0 + at);
-      g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + at + (low ? 0.012 : 0.006));
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
       o.connect(g); g.connect(sfxCtx.destination);
       o.start(t0 + at); o.stop(t0 + at + len + 0.02);
+    };
+    notes.forEach(([f, at, len, vol, to]) => {
+      if (low) { voice('triangle', f, at, len, vol, to); return; }
+      voice('sine', f, at, len, vol);
+      voice('sine', f * 4, at, Math.min(len, 0.09), vol * 0.3);   // the overtone: the strike, gone before the note
     });
     const [, at, len] = notes[notes.length - 1];
     return Math.round((at + len) * 1000) + 40;

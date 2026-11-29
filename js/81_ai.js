@@ -116,6 +116,8 @@ function aiShowExplain(e, x) {
   const draft = box.querySelector('.aiq-in'); const kept = draft ? draft.value : '';
   box.innerHTML = aiBoxHtml(e);
   if (kept) box.querySelector('.aiq-in').value = kept;
+  // brought into sight: the button is pinned over 下一題 now (2026-11-30), the explanation comes in the panel's text above it
+  if (box.firstElementChild) sheetReveal(box.firstElementChild);
 }
 // 2026-11-26 (a tester: AI 不能自己加問問題了): under the explanation, a box for a question of one's own about this question, sent with
 // it (and with what was asked before) — each answer under its question, the next below the last; an error (the day's 50 used,

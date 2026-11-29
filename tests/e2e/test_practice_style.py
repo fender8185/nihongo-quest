@@ -245,10 +245,10 @@ def test_the_bead_and_the_circle_follow_reduced_motion(b):
 # nothing moves on the answer, right or wrong (fix round 1): the label row's top, the instruction, the question and the options stay put —
 # a new item (新 turning into dots), a review answered right and missed (錯題複習 comes), one missed into a leech (錯題複習 and 常錯 come), a
 # word on the ladder missed into a leech (常錯 comes to a row already two lines at 360: it goes on one line, holding its height), a leech, an
-# encore and a 再練一次 copy missed. Every chip is set into the row's line, so a row of chips is a line tall (20.8 px on a phone, 19.2 wide,
+# encore and a 再練一次 copy missed. Every chip is set into the row's line, so a row of chips is a line tall (20.8 px, a phone's and — since 2026-11-30 — a wide screen's,
 # BASE's height for a row with no chip), and before the answer no row wraps where BASE's did not (BASE: a chip's row 26.8, two lines 41.8).
-# At 360, 375, 390, 412 and 430 wide and 1280; words asked by their kanji (one asked by its reading shows its kanji over the options once answered
-# on a wide screen: 1.0.43), measured once the answer's pop is over
+# At 360, 375, 390, 412 and 430 wide and 1280; words asked by their kanji (one asked by its reading: test_wide_screens_keep_the_options_put),
+# measured once the answer's pop is over
 def test_nothing_moves_on_the_answer(b):
     js = "(async () => { " + KIT + """ const out = {}, t = todayStr(), v = word('勉強'), w2 = word('手紙');
       const rec = (o) => Object.assign({ b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), lapse: 0, intro: addDays(t, -20), f: {} }, o);
@@ -275,7 +275,7 @@ def test_nothing_moves_on_the_answer(b):
       done(); return JSON.stringify(out); })()"""
     for w, h in ((360, 640), (375, 553), (390, 664), (412, 780), (430, 740), WIDE):
         r = json.loads(page(b, w, h, js))
-        line = 20.8 if w <= 600 else 19.2
+        line = 20.8   # 13 px wide too since 2026-11-30 (the wide practice type a step up; 19.2 at its 12 before)
         cloze = r.pop('cloze')
         assert all(lab == '單字 · N5 · 例句填空' and h_ == line for lab, h_ in cloze.values()), (w, h, cloze)
         for k, x in r.items():
@@ -349,11 +349,13 @@ def test_every_text_on_the_practice_screens_reads_at_4_5_by_day_and_night(b):
         await check(th + ':resultChipsEnd', async () => { await chips(); const body = document.querySelector('.fb-sheet-body'); if (body) body.scrollTop = 1e6; else window.scrollTo(0, 1e6); });
         // a spelled conjugation missed: 你的答案 with its first wrong character marked
         await check(th + ':spelledMiss', async () => { state.settings.conjInput = 'tiles'; srsAnswer(cj.key, true); state.srs[cj.key].b = 1; const e = await ask(cj, makeGrammarQuestion(cj, {}));
-          finishCustom(e, false, answerKana(JConj.conjVerb(cj.v, cj.g, cj.f)).slice(0, -1) + 'た'); }); }
+          finishCustom(e, false, answerKana(JConj.conjVerb(cj.v, cj.g, cj.f)).slice(0, -1) + 'た'); });
+        // the summary in the same look (2026-11-30): a set with a miss (its list of misses under it)
+        await check(th + ':summary', async () => { const e = await ask(v, makeVocabQuestion(v, { forceFmt: 'v-meaning' })); answerCurrent((e.q.answer + 1) % 4); SESSION.idx = SESSION.entries.length; renderPractice(); }); }
       done(); return JSON.stringify(out); })()"""
     for w, h in (PHONE, WIDE):
         r = json.loads(page(b, w, h, js))
-        assert len(r) == 2 * 18, (w, h, sorted(r))
+        assert len(r) == 2 * 19, (w, h, sorted(r))
         bad = {k: x['bad'] for k, x in r.items() if x['bad']}
         assert not bad, (w, h, bad)
         assert all(x['n'] >= 8 for x in r.values()), (w, h, {k: x['n'] for k, x in r.items()})   # each screen's text was walked
@@ -361,6 +363,139 @@ def test_every_text_on_the_practice_screens_reads_at_4_5_by_day_and_night(b):
             seen = r[t + ':resultChips']['walked'] + r[t + ':resultChipsEnd']['walked']
             assert all(any(s.startswith(c) for s in seen) for c in ('連對 3', '這次記住了', '升到熟悉', '已移出錯題本')), (w, h, t, seen)
             assert any(s.startswith('mark:') for s in r[t + ':spelledMiss']['walked']), (w, h, t, r[t + ':spelledMiss']['walked'])
+
+# 2026-11-30 (the user: 「好全都改，有問題的照你的建議來」, the eleven points of the practice screen's review):
+# 1. before the answer 發音 and 例句 (and R) read only what the card shows — the word asked for its meaning, a 漢字寫法's reading, a 換句話說's
+#    word, a 句意拼貼's sentence; 讀音, 中翻日, 看圖選字, 例句填空, a kana's sound and a kanji's reading read their answer out. A listening
+#    question's 再聽一次 is its only play button before the answer (the 發音 under it did the same)
+def test_before_the_answer_no_sound_gives_it_away(b):
+    js = "(async () => { " + KIT + """ const out = {}, said = []; speak = (t) => { said.push(t); return Promise.resolve(); }; speakScript = () => { said.push('[script]'); return Promise.resolve(); }; toast = () => {};
+      const w = word('学校'), g = REG.grammar.find((x) => x.u === 'm3' && x.lv === 'N5' && (x.t || 'choice') === 'choice' && x.why), zh = REG.grammar.find((x) => x.zt && x.lv === 'N5');
+      const kj = REG.kanji.find((x) => x.lv === 'N5'), ka = REG.kana[3], l = REG.listen.find((x) => x.lv === 'N5' && x.t === 'dialog');
+      const cases = [['v-meaning', w, makeVocabQuestion(w, { forceFmt: 'v-meaning' })], ['v-reading', w, makeVocabQuestion(w, { forceFmt: 'v-reading' })], ['v-recall', w, makeVocabQuestion(w, { forceFmt: 'v-recall' })],
+        ['v-pic', w, makeVocabQuestion(w, { forceFmt: 'v-pic' })], ['v-cloze', w, makeVocabQuestion(w, { forceFmt: 'v-cloze' })], ['v-listen', w, makeVocabQuestion(w, { forceFmt: 'v-listen' })],
+        ['a-read', ka, makeQuestion(ka, { forceFmt: 'a-read' })], ['k-read', kj, makeQuestion(kj, { forceFmt: 'k-read' })], ['g-choice', g, makeQuestion(g, { forceFmt: 'g-choice' })],
+        ['g-zh', zh, makeQuestion(zh, { forceFmt: 'g-zh' })], ['l-dialog', l, null]];
+      const btns = () => ['replay', 'speak-example'].filter((a) => document.querySelector('#view > .pr-actions [data-act="' + a + '"]'));
+      for (const [k, it, q] of cases) { const e = await ask(it, q); said.length = 0; const before = btns(); ACTIONS.replay();
+        out[k] = { fmt: e.q.fmt, before, said: said.slice() }; }
+      const e = await ask(w, makeVocabQuestion(w, { forceFmt: 'v-reading' })); answerCurrent((e.q.answer + 1) % 4); await wait(30);
+      out.answered = [...document.querySelectorAll('.fb-sheet > .pr-actions .btn')].map((x) => x.dataset.act);
+      // a new word's, a new kana's and 常錯's 再看一次 card read their word with 發音 whatever question comes after them (e.q: a kana's is
+      // 怎麼讀, 再看一次's 中翻日 here) — the review's catch: they toasted
+      const card = async (it, q, relearn) => { const t = todayStr(); if (relearn) state.srs[it.key] = { b: 1, s: 1, d: 5, due: t, n: 6, ok: 2, ng: 4, st: 0, last: addDays(t, -1), lapse: 4, intro: addDays(t, -30), leech: true, rl: 0, f: {} };
+        startSession('items', { items: [it, it] }); route(); const x = currentEntry(); if (q) x.q = q; x.preview = true; x.previewDone = false; x.autoPlayedPreview = true; renderPractice(); await wait(30);
+        said.length = 0; const btn = document.querySelector('#view [data-act="replay"]'); if (btn) btn.click(); delete state.srs[it.key]; return [x.q.fmt, Boolean(btn), said.slice()]; };
+      out.previews = { word: await card(w), kana: await card(ka, makeQuestion(ka, { forceFmt: 'a-read' })), relearn: await card(w, makeVocabQuestion(w, { forceFmt: 'v-recall' }), true) };
+      done(); return JSON.stringify(out); })()"""
+    r = json.loads(page(b, 390, 664, js))
+    assert all(x['fmt'] == k for k, x in r.items() if k not in ('answered', 'l-dialog', 'previews')), r
+    assert r['v-meaning']['before'] == ['replay', 'speak-example'] and r['v-meaning']['said'] == ['学校'], r['v-meaning']   # the word the card shows
+    for k in ('v-reading', 'v-recall', 'v-pic', 'v-cloze', 'a-read', 'k-read', 'g-choice'):
+        assert r[k]['before'] == [] and r[k]['said'] == [], (k, r[k])   # nothing to tap, and R reads nothing
+    assert r['v-listen']['before'] == ['speak-example'] and r['v-listen']['said'] == ['学校'], r['v-listen']   # R and 再聽一次 play the word heard
+    assert r['g-zh']['before'] == ['replay'] and len(r['g-zh']['said']) == 1 and r['g-zh']['said'][0], r['g-zh']   # the sentence on the card
+    assert r['l-dialog']['before'] == [] and r['l-dialog']['said'] == ['[script]'], r['l-dialog']
+    assert r['answered'][:3] == ['replay', 'speak-example', 'slip'], r['answered']   # answered: all of them, pinned over 下一題
+    p = r['previews']
+    assert p['word'][1:] == [True, ['学校']] and p['kana'] == ['a-read', True, ['え']] and p['relearn'] == ['v-recall', True, ['学校']], p
+
+# 2. in a phone's result panel the tool row stays over 下一題, out of the part that scrolls: 手滑，不算 in sight and tapped where it shows after
+#    a miss of a word, a listening question and a grammar one, on an SE, a 390 and a 430 phone (it sat 51–280 px under the panel's fold)
+def test_the_result_panels_tool_row_stays_over_next(b):
+    js = "(async () => { " + KIT + """ const out = {}, w = word('学校'), g = REG.grammar.find((x) => x.u === 'm3' && x.lv === 'N5' && (x.t || 'choice') === 'choice' && x.why), l = REG.listen.find((x) => x.lv === 'N5' && x.t === 'dialog');
+      for (const [k, it, q] of [['word', w, makeVocabQuestion(w, { forceFmt: 'v-meaning' })], ['listen', l, null], ['grammar', g, makeQuestion(g, { forceFmt: 'g-choice' })]]) {
+        const e = await ask(it, q); answerCurrent((e.q.answer + 1) % e.q.options.length); await wait(60);
+        const slip = document.querySelector('.fb-sheet > .pr-actions [data-act="slip"]'), next = document.getElementById('btnNext'), body = document.querySelector('.fb-sheet-body');
+        const r = slip && box(slip), c = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        out[k] = { slip: Boolean(slip), above: r ? r.bottom <= box(next).top + 0.5 && r.top >= box(document.querySelector('.fb-sheet')).top : false, hit: Boolean(c && c.closest('[data-act="slip"]')), inBody: Boolean(body.querySelector('.pr-actions')) }; }
+      done(); return JSON.stringify(out); })()"""
+    for w, h in ((375, 553), (390, 664), (430, 740)):
+        r = json.loads(page(b, w, h, js, reduce=True))
+        assert all(x == {'slip': True, 'above': True, 'hit': True, 'inBody': False} for x in r.values()), (w, h, r)
+
+# 3. answered on a wide screen nothing over the options moves either: a word asked by its reading shows its kanji in the result under them (it
+#    pushed them 101 px down), a filled blank that takes another line gives way in the stem (54 px), 我不會 filling 排序's line keeps the line's
+#    height (44 px); and the tool row is in the result's head line, not after the card
+def test_wide_screens_keep_the_options_put(b):
+    js = "(async () => { " + KIT + """ const out = {}, w = word('学校');
+      const tops = () => [...document.querySelectorAll('.q-card .opt, .q-card :is(.order-tile, .spell-tile)')].map((el) => Math.round(box(el).top * 2) / 2);
+      const gs = ['g:gx_m15_19', 'g:m27-16'].map((k) => REG.byKey.get(k)), o = REG.byKey.get('g:m9-22');
+      const cases = [['word', w, makeVocabQuestion(w, { forceFmt: 'v-meaning' })]].concat(gs.map((g, i) => ['blank' + i, g, makeQuestion(g, { forceFmt: 'g-choice' })]), [['order', o, makeQuestion(o, { forceFmt: 'g-order' })]]);
+      const stemH = () => { const st = document.querySelector('.q-card > .q-stem'); return st ? box(st).height : 0; };   // 排序 has none: its sentence is its line
+      for (const [k, it, q] of cases) { const e = await ask(it, q); const t0 = tops(), h0 = stemH();
+        if (e.q.custom) document.querySelector('.q-card [data-act="custom-giveup"]').click(); else answerCurrent((e.q.answer + 1) % e.q.options.length); await wait(60);
+        out[k] = { fmt: e.q.fmt, moved: tops().map((t, i) => t - t0[i]).filter((d) => Math.abs(d) > 0.5), n: t0.length, stem: Math.round(stemH() - h0),
+          held: Boolean(document.querySelector('.q-card > .q-stem.pq-held')), reveal: Boolean(document.querySelector('.q-card .feedback > .q-stem.word')), tools: [...document.querySelectorAll('.q-card .feedback > .pq-htools .btn')].map((x) => x.dataset.act), after: Boolean(document.querySelector('#view > .pr-actions')) }; }
+      done(); return JSON.stringify(out); })()"""
+    for w, h in ((768, 1024), (1280, 800)):
+        r = json.loads(page(b, w, h, js, touch=w <= 1024, reduce=True))
+        assert all(x['moved'] == [] and x['n'] >= 4 and x['stem'] == 0 for x in r.values()), (w, h, r)
+        assert r['word']['fmt'] == 'v-meaning' and r['word']['reveal'] and r['order']['fmt'] == 'g-order', (w, h, r)
+        assert r['blank0']['held'] or r['blank1']['held'], (w, h, r)   # a filled blank did take another line here, and the stem held
+        assert all(x['tools'][:2] == ['replay', 'slip'] or x['tools'][:3] == ['replay', 'speak-example', 'slip'] for x in r.values()), (w, h, r)
+        assert not any(x['after'] for x in r.values()), (w, h, r)   # no tool row of its own after the card once answered
+
+# 4–8. one accent: 確定 under the pieces the amber of 下一題, 48 px tall at the row's right on a phone; 再聽一次 and a blank's hint in the warm ink
+#      (by day and by night), 排序's 我不會 worded as the others; the summary's 再練一組 the same amber, its card the practice card's paper. The
+#      wide type a step up (the instruction 16, the label 13)
+def test_one_accent_and_the_amber_main_buttons(b):
+    js = "(async () => { " + KIT + """ const out = {}, o = REG.grammar.find((x) => x.lv === 'N5' && (makeQuestion(x, { forceFmt: 'g-order' }) || {}).fmt === 'g-order'),
+        zh = REG.grammar.find((x) => x.zt && x.lv === 'N5'), l = REG.listen.find((x) => x.lv === 'N5' && x.t === 'dialog'), g = REG.grammar.find((x) => x.u === 'm3' && x.lv === 'N5' && (x.t || 'choice') === 'choice' && x.why);
+      const cs = (sel, p = 'color') => { const el = document.querySelector(sel); return el ? getComputedStyle(el)[p] : null; };
+      for (const th of ['night', 'day']) { theme(th); const t = out[th] = {};
+        await ask(zh, makeQuestion(zh, { forceFmt: 'g-zh' })); t.off = [document.querySelector('.tile-ok').disabled, cs('.tile-ok', 'opacity')];   // not yet: a quiet chip, whole (no dimmed amber)
+        for (let i = 0; i < 8 && document.querySelector('.tile-ok').disabled; i++) { const tile = document.querySelector('.q-card .order-tiles [data-act]:not(:disabled)'); if (!tile) break; tile.click(); }
+        t.ok = [cs('.tile-ok', 'backgroundColor'), Math.round(box(document.querySelector('.tile-ok')).height), document.querySelector('.tile-ok').textContent.trim(), document.querySelector('.tile-ok').disabled];
+        t.okRight = Math.round(box(document.querySelector('.q-card')).right - box(document.querySelector('.tile-ok')).right);
+        await ask(o, makeQuestion(o, { forceFmt: 'g-order' })); t.giveUp = document.querySelector('[data-act="custom-giveup"]').textContent.trim();
+        await ask(l); t.play = cs('.speak-big');
+        await ask(g, makeQuestion(g, { forceFmt: 'g-choice' })); t.blank = cs('.q-stem .blank'); t.instr = cs('.q-card > .q-instr', 'fontSize'); t.label = cs('.q-card > .q-label', 'fontSize');
+        const e = await ask(word('学校'), makeVocabQuestion(word('学校'), { forceFmt: 'v-meaning' })); answerCurrent(e.q.answer); t.next = cs('#btnNext', 'backgroundColor');
+        SESSION.idx = SESSION.entries.length; renderPractice(); t.again = cs('.pq-sum [data-act="again"]', 'backgroundColor'); t.sum = cs('.pq-sum', 'backgroundColor'); }
+      done(); return JSON.stringify(out); })()"""
+    amber = 'rgb(240, 166, 96)'
+    for w, h in (PHONE, WIDE):
+        r = json.loads(page(b, w, h, js, reduce=True))
+        for th, ink, paper in (('night', 'rgb(242, 178, 122)', 'rgb(46, 49, 85)'), ('day', 'rgb(160, 73, 27)', 'rgb(255, 253, 247)')):
+            x = r[th]
+            assert x['ok'][0] == amber and not x['ok'][3] and x['next'] == amber and x['again'] == amber and x['ok'][2] == '確定', (w, h, th, x)
+            assert x['off'] == [True, '1'], (w, h, th, x)
+            assert x['ok'][1] >= (48 if w <= 600 else 42) and x['okRight'] <= 24, (w, h, th, x)   # big, at the row's right
+            assert x['play'] == ink and x['blank'] == ink and x['sum'] == paper, (w, h, th, x)
+            assert x['giveUp'] == '我不會，看答案', (w, h, th, x)
+            assert x['instr'] == '16px' and x['label'] == '13px', (w, h, th, x)   # a phone's sizes, and a wide screen's since 2026-11-30
+
+# 6. a tall wide screen (an iPad upright) starts the card lower, the same for every card of the set and before and after the answer
+def test_a_tall_wide_screen_starts_the_card_lower(b):
+    js = "(async () => { " + KIT + """ const out = {}, w = word('学校');
+      const top = () => Math.round(box(document.querySelector('#view > .q-card')).top);
+      let e = await ask(w, makeVocabQuestion(w, { forceFmt: 'v-meaning' })); out.q = top(); answerCurrent(e.q.answer); await wait(30); out.a = top();
+      e = await ask(w); e.preview = true; e.previewDone = false; e.autoPlayedPreview = true; renderPractice(); await wait(30); out.p = top(); out.bar = Math.round(box(document.querySelector('.pr-top')).top);
+      done(); return JSON.stringify(out); })()"""
+    tall = json.loads(page(b, 768, 1024, js, touch=True, reduce=True))
+    short = json.loads(page(b, 1280, 800, js, reduce=True))
+    assert tall['q'] == tall['a'] == tall['p'] and short['q'] == short['a'] == short['p'], (tall, short)
+    assert tall['q'] - short['q'] >= 60 and tall['bar'] == short['bar'], (tall, short)   # lower by min(10vh, (h − 860) / 2) = 82 px; the bar where it was
+
+# 9–11. the answer sounds rendered offline: a right answer about 8 dB under a voice clip's −14 (its loudest 50 ms; it was −28), a miss softer,
+#       a 連對 10 and the fanfare 2 dB or more over a right answer (they were under it), a 言靈's 叮 and a tile's tick where a phone plays them,
+#       nothing clipping
+def test_the_answer_sounds_are_louder_and_the_rewards_loudest(b):
+    js = """(async () => { const out = {};
+      const stat = (buf) => { const d = buf.getChannelData(0), win = Math.round(buf.sampleRate * 0.05); let pk = 0, mx = 0;
+        for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+        for (let i = 0; i + win < d.length; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += d[j] * d[j]; mx = Math.max(mx, Math.sqrt(s / win)); }
+        const db = (x) => Math.round(20 * Math.log10(x) * 10) / 10; return [db(mx), db(pk)]; };
+      for (const k of ['ok', 'up', 'bad', 'streak', 'fanfare', 'coin', 'tap', 'pair', 'miss']) { const oc = new OfflineAudioContext(1, 48000 * 2, 48000); SFX.mute = false; sfxCtx = oc; playSfx(k, 0); out[k] = stat(await oc.startRendering()); }
+      sfxCtx = null; return JSON.stringify(out); })()"""
+    r = json.loads(page(b, 390, 664, js))
+    ok = r['ok'][0]
+    assert -24 <= ok <= -18 and r['up'][0] >= ok - 1.5, r
+    assert ok - 8 <= r['bad'][0] < ok and r['miss'][0] < r['bad'][0], r
+    assert r['streak'][0] >= ok + 2 and r['fanfare'][0] >= ok + 2, r
+    assert r['coin'][0] >= -30 and r['pair'][0] >= -30 and r['tap'][0] >= -38, r
+    assert all(pk <= -3 for _, pk in r.values()), r
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 if __name__ == "__main__":
