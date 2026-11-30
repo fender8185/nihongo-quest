@@ -583,6 +583,74 @@ def test_a_finished_set_flies_its_bloom_into_the_days_ring(b):
         still = json.loads(page(b, w, h, js, reduce=True))
         assert still['flying']['sum'] and not still['flying']['fly'] and not still['landed']['pop'], (w, h, still)
 
+# 2026-11-30 (the user took four of the summary's ideas: 「1-4就好了，都照你的建議來」):
+# 1. a teacher's stamp by the title of a set played to its end — はなまる for 全對 (5 or more, no miss), よくできました from 80%, がんばりました
+#    under it, none on a set left with ✕; hidden at first, thumped down at 0.3 s with the stamp's sound and a jolt of the card; its red ink 4.5:1
+#    and more on the card by day and by night; clear of the line under the title and of the ring
+# 2. the harvest straight under the title, said in words (「6 個字升到熟悉」), 已熟練's chips in gold (4.5:1); a 叮 a step up for each chip that
+#    rose, after the stamp and after the fanfare of a 全對, no two sounds at once
+# 3. the four numbers on one line (on a 360 phone too) with 最長連對 for the minutes; a miss its 再練一次 got right marked 這次記住了, one left
+#    with ✕ before it came back not
+# 4. the ring says what the set added (+N%), none when it added nothing
+# Played once: a redraw shows the stamp in place with no sound; motion reduced: in place at once, no sound
+SUMSETS = REVIEWS + """ const more = ['電車', '学生'].map(word); more.forEach((v) => { state.srs[v.key] = { b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), intro: addDays(t, -20), f: {} }; }); saveState();
+      const six = ws.concat(more), sfx = []; let t0 = 0; playSfx = (k, step) => { sfx.push([k, step == null ? null : step, Math.round(performance.now() - t0)]); return 0; };
+      const run = async (items, miss) => { items.forEach((v) => { state.srs[v.key] = { b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), intro: addDays(t, -20), f: {} }; }); state.mistakes = []; saveState();   // each set from the same start
+        startSession('items', { items }); route();
+        for (let k = 0; k < 40 && !document.querySelector('#view .pq-sum'); k++) { const e = await at(); answerCurrent(miss.includes(k) ? (e.q.answer + 1) % e.q.options.length : e.q.answer); await wait(20);
+          if (SESSION.idx === SESSION.entries.length - 1) { sfx.length = 0; t0 = performance.now(); } nextQuestion(); await wait(10); } };
+      const card = () => document.querySelector('#view .pq-sum'), stampOf = () => { const st = card().querySelector('.pq-stamp'); return st ? { kind: st.className.match(/pq-stamp-(\\w+)/)[1], wait: st.classList.contains('pq-wait'), label: st.getAttribute('aria-label') } : null; };
+      const geo = () => { const st = card().querySelector('.pq-stamp'), sub = card().querySelector('.page-sub'), ring = card().querySelector('.ring'), R = box(st), S = box(sub), G = box(ring), C = box(card());
+        const cy = R.top + R.height / 2, half = st.offsetHeight / 2, rg = document.createRange(); rg.selectNodeContents(sub); const glyph = [...rg.getClientRects()][0];
+        return { clearOfSub: cy + half <= glyph.top + 3, clearOfRing: R.left + R.width / 2 + st.offsetWidth / 2 <= G.left, inCard: R.left >= C.left && R.top >= C.top }; };
+      const stats = () => { const tiles = [...card().querySelectorAll('.pq-stats .stat')], tops = new Set(tiles.map((x) => Math.round(box(x).top)));
+        return { labels: tiles.map((x) => x.querySelector('.stat-l').textContent.trim()), best: tiles[3].querySelector('.stat-v').textContent, oneLine: tops.size === 1,
+          fit: tiles.every((x) => { const l = x.querySelector('.stat-l'); return l.scrollWidth <= l.clientWidth + 1 && box(x).right <= box(card()).right; }) }; };
+      const ringUp = () => { const u = card().querySelector('.pq-ring-up'), want = ringPct(dayProgress()) - SESSION.ringFrom; return { text: u ? u.textContent : null, want: want > 0 ? '+' + want + '%' : null }; };
+      const redo = () => [...card().parentElement.querySelectorAll('.pq-sum .list .list-item')].map((x) => Boolean(x.querySelector('.pq-redo')));"""
+
+def test_the_summary_stamps_the_set_says_its_harvest_and_its_gain(b):
+    js = "(async () => { " + KIT + SUMSETS + """ const out = {};
+      theme('night'); await run(six, []);
+      out.allRight = { at0: stampOf(), title: card().querySelector('.page-title').textContent };
+      await wait(1900); const st = card().querySelector('.pq-stamp');
+      Object.assign(out.allRight, { at1: stampOf(), thud: st.classList.contains('pq-thud'), opacity: getComputedStyle(st).opacity, geo: geo(), second: card().children[1].className, big: (card().querySelector('.pq-harvest-big') || {}).textContent,
+        stats: stats(), ring: ringUp(), sfx: sfx.slice(), jolted: card().classList.contains('pq-jolt') });
+      const ink = {}; for (const th of ['night', 'day']) { theme(th); SESSION.entries.find((e) => e.lvUp).lvUp = '已熟練'; sfx.length = 0; renderPractice(); await wait(50);
+        const c = card(), s2 = c.querySelector('.pq-stamp'), bg = bgOf(c), inkC = rgba(getComputedStyle(s2).color);
+        ink[th] = { stamp: ratio(over(inkC, bg), bg), gold: read(c.querySelector('.harvest .chip.pq-gold')), big: read(c.querySelector('.pq-harvest-big')), up: c.querySelector('.pq-ring-up') ? read(c.querySelector('.pq-ring-up')) : 99,
+          title: read(c.querySelector('.page-title')), redraw: stampOf(), sfx: sfx.length }; }
+      out.ink = ink; done(); theme('night');
+      await run(six, [1]); await wait(1900); out.one = { stamp: stampOf(), sfx: sfx.slice(), redo: redo() }; done();
+      await run(six, [0, 1, 2]); await wait(1900); out.three = { stamp: stampOf(), acc: card().querySelector('.page-sub').textContent, redo: redo(), stats: stats() }; done();
+      window.confirm = () => true; startSession('items', { items: six }); route(); { const e = await at(); answerCurrent((e.q.answer + 1) % e.q.options.length); await wait(20); }
+      sfx.length = 0; exitPractice(); await wait(900); out.quit = { stamp: stampOf(), redo: redo(), sfx: sfx.map((x) => x[0]) }; done();
+      return JSON.stringify(out); })()"""
+    for w, h in (PHONE, (360, 640), WIDE):
+        r = json.loads(page(b, w, h, js))
+        a = r['allRight']
+        assert a['title'] == '全對！' and a['at0'] == {'kind': 'maru', 'wait': True, 'label': 'はなまる'}, (w, h, a)
+        assert a['at1'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and a['thud'] and float(a['opacity']) == 1 and a['jolted'], (w, h, a)
+        assert a['geo'] == {'clearOfSub': True, 'clearOfRing': True, 'inCard': True}, (w, h, a['geo'])
+        assert 'harvest' in a['second'] and a['big'] == '6 個字升到熟悉', (w, h, a['second'], a['big'])
+        assert a['stats'] == {'labels': ['答對', '答錯', '新學', '最長連對'], 'best': '6', 'oneLine': True, 'fit': True}, (w, h, a['stats'])
+        assert a['ring']['text'] == a['ring']['want'], (w, h, a['ring'])
+        kinds = [x[0] for x in a['sfx']]
+        assert kinds == ['stamp', 'fanfare'] + ['pair'] * 6 and [x[1] for x in a['sfx'][2:]] == [0, 1, 2, 3, 4, 5], (w, h, a['sfx'])
+        at = {k: [x[2] for x in a['sfx'] if x[0] == k] for k in ('stamp', 'fanfare', 'pair')}
+        assert 250 <= at['stamp'][0] <= 500 and at['fanfare'][0] - at['stamp'][0] >= 330 and at['pair'][0] - at['fanfare'][0] >= 600, (w, h, a['sfx'])   # the fanfare lasts 0.75 s
+        assert all(y - x >= 50 for x, y in zip(at['pair'], at['pair'][1:])), (w, h, a['sfx'])
+        for th, k in r['ink'].items():
+            assert k['redraw'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and k['sfx'] == 0, (w, h, th, k)
+            assert min(k['stamp'], k['gold'], k['big'], k['up'], k['title']) >= 4.5, (w, h, th, k)
+        assert r['one']['stamp']['kind'] == 'yoku' and r['one']['stamp']['label'] == 'よくできました', (w, h, r['one'])
+        assert [x[0] for x in r['one']['sfx']][:2] == ['stamp', 'pair'] and 'fanfare' not in [x[0] for x in r['one']['sfx']] and r['one']['redo'] == [True], (w, h, r['one'])
+        assert r['three']['stamp']['kind'] == 'gan' and r['three']['stamp']['label'] == 'がんばりました' and r['three']['redo'] == [True, True, True], (w, h, r['three'])
+        assert r['three']['stats']['oneLine'] and r['three']['stats']['fit'], (w, h, r['three'])
+        assert r['quit'] == {'stamp': None, 'redo': [False], 'sfx': []}, (w, h, r['quit'])
+    still = json.loads(page(b, *PHONE, js, reduce=True))
+    assert still['allRight']['at0'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and still['allRight']['sfx'] == [], still['allRight']
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 if __name__ == "__main__":
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "e2e", "serve.py"), str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

@@ -608,7 +608,7 @@ def test_pressing_see_results_after_the_last_question_shows_the_summary(b):
       let btn = document.getElementById('btnNext'); for (let i = 0; i < 3 && btn && /看完了|下一頁/.test(btn.textContent); i++) { ACTIONS['preview-go'](btn); btn = document.getElementById('btnNext'); }   // a lesson-section intro may sit in front (on its first page since test.4: 下一頁：例句)
       const label = btn ? btn.textContent.trim() : null;
       let err = null; try { nextQuestion(); } catch (e) { err = String(e); }
-      const v = document.querySelector('.view.active') || document.body; const title = v.querySelector('.page-title'); const ring = v.querySelector('.ring-txt');
+      const v = document.querySelector('.view.active') || document.body; const title = v.querySelector('.page-title'); const ring = v.querySelector('.ring-txt b');   // the day's percent (2026-11-30: the set's gain, +N%, sits under it)
       const home = ringPct(dayProgress());
       const m = ring && /^(\\d+)%$/.exec(ring.textContent.replace(/\\s+/g, ''));
       SESSION = null; document.body.classList.remove('practicing');

@@ -1549,6 +1549,7 @@ function answerCurrent(i) {
 function cheer(e, ok) {
   e.comboBefore = SESSION.combo || 0;   // 「手滑，不算」 gives it back
   SESSION.combo = e.combo = ok ? e.comboBefore + 1 : 0;
+  SESSION.bestCombo = Math.max(SESSION.bestCombo || 0, e.combo);   // the summary's 最長連對 (2026-11-30); 手滑 gives a run back, never a longer one
   e.comboBig = ok && e.combo % 10 === 0;   // 連對 10, 20 … (2026-11-22): the ok sound stops rising at 6, so these get their own run and a glowing chip
   return playSfx(!ok ? 'bad' : e.comboBig ? 'streak' : e.lvUp ? 'up' : 'ok', e.combo - 1);
 }
@@ -1607,24 +1608,31 @@ function renderSummary(view) {
   const bead = first && n && !s.quit ? document.querySelector('#view > .pr-top .pq-bead') : null, beadAt = bead && bead.getBoundingClientRect();   // the last card's, still drawn
   const gain = s.koto || (s.koto = earnKoto(s));   // 1.2.0: 言靈 for this set, worked out once
   const allRight = n >= 5 && !s.stats.wrong && !s.quit;   // 全對: a set of five or more without a miss
-  const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div></div>`).join('');
+  // 2026-11-30 (the user took four of the summary's ideas): a stamp by the title, the harvest first and said in words, 最長連對 for the
+  // minutes, a miss its 再練一次 got right marked so, and the ring's gain by it. Played once (first), and not with motion reduced
+  const play = first && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const stamp = n && !s.quit ? (allRight ? 'maru' : acc >= 80 ? 'yoku' : 'gan') : '';
+  const loud = allRight || Boolean(gain.dayNow);   // confetti and the fanfare: the harvest's chips wait for it
+  const ringUp = s.ringFrom == null ? 0 : ringPct(prog) - s.ringFrom;
+  const redone = (r) => s.results.some(x => x.requeued && x.ok && (r.q.key ? x.key === r.q.key : x.q.mistakePrompt === r.q.mistakePrompt));
+  const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div>${redone(r) ? '<span class="chip chip-ok pq-redo">✓ 這次記住了</span>' : ''}</div>`).join('');
   view.innerHTML = `
     <div class="pr-top pq-top"><button type="button" class="btn btn-ghost btn-icon" data-act="close-summary" aria-label="關閉">${icon('close')}</button><div class="grow"></div></div>
     <div class="card pq-sum">
       <div class="row between" style="align-items:flex-start">
-        <div>
-          <div class="page-title${allRight ? ' all-right' : ''}">${allRight ? '全對！' : n ? '完成了' : '已結束'}</div>
+        <div class="grow pq-sum-l">
+          <div class="pq-ttl"><div class="page-title${allRight ? ' all-right' : ''}">${allRight ? '全對！' : n ? '完成了' : '已結束'}</div>${stampHtml(stamp, play)}</div>
           <div class="page-sub">${esc(s.title)}・作答 ${n} 題・正確率 ${acc}%</div>
         </div>
-        ${ringHtml(ringPct(prog) / 100, `<b>${ringPct(prog)}%</b>`, 96, s.ringFrom == null ? null : s.ringFrom / 100)}
+        ${ringHtml(ringPct(prog) / 100, `<b>${ringPct(prog)}%</b>${ringUp > 0 ? `<span class="pq-ring-up${play ? ' pq-in' : ''}">+${ringUp}%</span>` : ''}`, 96, s.ringFrom == null ? null : s.ringFrom / 100)}
       </div>
-      <div class="grid grid-4 mt-4">
+      ${harvestHtml(s, first, loud && play ? 1200 : 750)}
+      <div class="grid grid-4 mt-4 pq-stats">
         <div class="stat pq-st-ok"><span class="stat-v">${s.stats.correct}</span><span class="stat-l">答對</span></div>
         <div class="stat pq-st-bad"><span class="stat-v">${s.stats.wrong}</span><span class="stat-l">答錯</span></div>
         <div class="stat"><span class="stat-v">${s.stats.newCount}</span><span class="stat-l">新學</span></div>
-        <div class="stat"><span class="stat-v">${Math.max(1, Math.round((Date.now() - s.startedAt) / 60000))}</span><span class="stat-l">分鐘</span></div>
+        <div class="stat"><span class="stat-v">${s.bestCombo || 0}</span><span class="stat-l">最長連對</span></div>
       </div>
-      ${harvestHtml(s, first)}
       ${gain.set || gain.day || gain.full ? `<div class="koto-gain${first ? ' pop' : ''}">${kotoIcon()}<span>言靈</span>${gain.set ? '<b>+1</b><span>做完一組</span>' : ''}${gain.set && gain.day ? '<i class="sep"></i>' : ''}${gain.day ? `<b>+${gain.day}</b><span>今日完成</span>` : ''}${gain.full ? '<span class="cap">今天作答的言靈拿滿了</span>' : ''}<span class="tot">共 <span class="num">${kotoBalance()}</span></span></div>` : ''}
       ${dayDone ? '<div class="banner mt-4">今天的進度完成了。答對的題目會在幾天後再出現，答錯的明天再複習。</div>' : `<div class="hint mt-4">今天還有 ${prog.left} 題。</div>`}
       <div class="row-wrap mt-4">
@@ -1634,7 +1642,26 @@ function renderSummary(view) {
       </div>
     </div>
     ${wrongKeys.size ? `<div class="card pq-sum"><div class="card-head"><div class="card-title">這次答錯的題目</div><span class="chip">${wrongKeys.size}</span></div><div class="list">${wrongList}</div></div>` : ''}`;
-  if (first) { playAnims(view); countUp(view); summaryReward(view, gain, allRight); beadToRing(view, beadAt); }
+  if (first) { playAnims(view); countUp(view); summaryReward(view, gain, loud); beadToRing(view, beadAt); }
+}
+// the summary's stamp (2026-11-30): a teacher's red stamp thumped down by the title of a set played to its end — はなまる (a 花丸: a spiral
+// in a ring of petals) for 全對, よくできました from 80%, がんばりました under it: every one a kind word, none a grade to fear. Not on a set
+// left with ✕ or with nothing answered. pq-wait: hidden until summaryReward thumps it down
+const PQ_STAMPS = { maru: ['はなまる'], yoku: ['よく', 'でき', 'ました'], gan: ['がん', 'ばり', 'ました'] };
+const PQ_MARU = (() => {
+  const at = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`, top = -Math.PI / 2, N = 10, R = 21;
+  let d = 'M' + at(1.2, top);
+  for (let j = 1; j <= 80; j++) { const t = j / 80; d += 'L' + at(1.2 + 12.8 * t, top + t * 5 * Math.PI); }   // two and a half turns
+  d += 'M' + at(R, top);
+  const arc = (R * Math.sin(Math.PI / N) * 1.12).toFixed(2);
+  for (let i = 1; i <= N; i++) d += `A${arc} ${arc} 0 0 1 ` + at(R, top + i * 2 * Math.PI / N);   // each petal bulging outward
+  return d;
+})();
+function stampHtml(kind, play) {
+  if (!kind) return '';
+  const words = PQ_STAMPS[kind], label = words.join('');
+  const body = kind === 'maru' ? `<svg viewBox="-29 -29 58 58" aria-hidden="true"><path d="${PQ_MARU}"/></svg>` : words.map(w => `<b>${w}</b>`).join('');   // a 花丸 says it by itself
+  return `<span class="pq-stamp pq-stamp-${kind}${play ? ' pq-wait' : ''}" role="img" aria-label="${label}">${body}</span>`;
 }
 // the bar's 梅, in bloom, flies from where the last card left it into the day's ring as the summary opens, and the ring bumps as it lands
 // (2026-11-30, the user took it with the bar's other two ideas); a set played to its end only (not one left with ✕), once; motion reduced: none
@@ -1659,7 +1686,7 @@ function beadToRing(view, at) {
 // chip a right answer showed, 1.0.50) and what was met for the first time — words, grammar points, kanji, kana; the chips pop in
 // one after another the first time it is drawn
 const HARVEST_MAX = 12;
-function harvestHtml(s, play) {
+function harvestHtml(s, play, at = 750) {
   const name = (it) => it.kind === 'v' ? jaPlain(it.w) : it.kind === 'g' ? String(it.pt || jaPlain(itemPreview(it))).split('（')[0] : it.kind === 'k' ? it.k : it.ch;
   const tip = (it) => it.kind === 'v' || it.kind === 'k' ? it.m || '' : '';
   const rows = [['熟悉', []], ['已熟練', []], ['新學', []]];
@@ -1672,13 +1699,31 @@ function harvestHtml(s, play) {
   let k = 0;
   const chip = (it, cls) => `<span class="chip${cls}" style="--i:${k++}" title="${esc(tip(it))}"><span class="jp">${esc(name(it))}</span></span>`;
   const html = rows.filter(([, list]) => list.length).map(([label, list]) => `<div class="harvest-row"><span class="harvest-l">${label === '新學' ? `新學 ${list.length}` : `升到${label}`}</span>
-    ${list.slice(0, HARVEST_MAX).map(it => chip(it, label === '新學' ? '' : ' chip-accent')).join('')}${list.length > HARVEST_MAX ? `<span class="small muted">等 ${list.length} 個</span>` : ''}</div>`).join('');
-  return html ? `<div class="harvest${play ? ' play' : ''}"><div class="harvest-h">這組的收穫</div>${html}</div>` : '';
+    ${list.slice(0, HARVEST_MAX).map(it => chip(it, label === '新學' ? '' : label === '已熟練' ? ' chip-accent pq-up pq-gold' : ' chip-accent pq-up')).join('')}${list.length > HARVEST_MAX ? `<span class="small muted">等 ${list.length} 個</span>` : ''}</div>`).join('');
+  // said in words first (2026-11-30): 「7 個字升到熟悉」, or what was met for the first time when nothing rose
+  const unit = (list) => { const ks = new Set(list.map(it => it.kind)); return (ks.size === 1 && { v: '個字', k: '個漢字', a: '個假名', g: '個文法' }[[...ks][0]]) || '個'; };
+  const ups = rows.slice(0, 2).filter(([, list]) => list.length);
+  const big = ups.length ? ups.map(([label, list]) => `${list.length} ${unit(list)}升到${label}`).join('，') : `新學 ${rows[2][1].length} ${unit(rows[2][1])}`;
+  return html ? `<div class="harvest${play ? ' play' : ''}" style="--h0:${at}ms"><div class="harvest-h">這組的收穫</div><div class="pq-harvest-big">${big}</div>${html}</div>` : '';
 }
 // the summary's reward, played once: the 言靈 of the set fly from its +N into the total, which counts up as they land (as the witch's
 // do into the 言靈 button); a set with no miss, or the day's list just done, gets confetti and a short fanfare. Motion reduced: none
-function summaryReward(view, gain, allRight) {
+function summaryReward(view, gain, loud) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // in turn, so no two sounds meet (2026-11-30): the stamp at 0.3 s with a jolt of the card; confetti and the fanfare 0.38 s after it; the
+  // harvest's chips (from its --h0: 1.2 s after a fanfare, else 0.75 s), a 叮 a step up for each of the first six that rose; then the 言靈
+  const st = view.querySelector('.pq-stamp.pq-wait');
+  if (st) setTimeout(() => {
+    if (!st.isConnected) return;
+    st.classList.remove('pq-wait'); st.classList.add('pq-thud');
+    const card = st.closest('.pq-sum'); if (card) { card.classList.remove('pq-jolt'); void card.offsetWidth; card.classList.add('pq-jolt'); }
+    playSfx('stamp');
+  }, 300);
+  if (loud) setTimeout(() => { if (!view.isConnected) return; confetti(view.querySelector('.page-title'), gain.dayNow ? 80 : 44); playSfx('fanfare'); }, st ? 680 : 450);
+  const hv = view.querySelector('.harvest.play'), h0 = hv ? parseFloat(hv.style.getPropertyValue('--h0')) || 750 : 0;
+  const ups = hv ? [...hv.querySelectorAll('.chip.pq-up')].slice(0, 6) : [];
+  ups.forEach((c, i) => setTimeout(() => { if (c.isConnected) playSfx('pair', i); }, h0 + Number(c.style.getPropertyValue('--i') || i) * 70 + 120));
+  const coinsAt = Math.max(loud ? 1450 : 950, ups.length ? h0 + ups.length * 70 + 250 : 0);
   const box = view.querySelector('.koto-gain'), num = box && box.querySelector('.tot .num'), got = (gain.set || 0) + (gain.day || 0);
   if (num && got > 0) {
     const end = Number(num.textContent), from = end - got, n = Math.min(got, 10); let landed = 0;
@@ -1698,10 +1743,9 @@ function summaryReward(view, gain, allRight) {
           num.classList.remove('bump'); void num.offsetWidth; num.classList.add('bump');
           playSfx('coin', landed - 1);
         };
-      }, 950 + i * 110);
+      }, coinsAt + i * 110);
     }
   }
-  if (allRight || gain.dayNow) setTimeout(() => { if (!view.isConnected) return; confetti(view.querySelector('.page-title'), gain.dayNow ? 80 : 44); playSfx('fanfare'); }, 450);
 }
 // paper bits thrown up from an element and falling across the screen
 function confetti(el, n) {
