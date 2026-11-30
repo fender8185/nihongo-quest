@@ -180,6 +180,22 @@ def test_reply_choices_are_shown_in_an_order_of_their_own_which_stays_on_a_wrong
       return JSON.stringify({ firsts: [...firsts].length, kept }); })()"""))
     assert r['firsts'] >= 2 and r['kept'], r   # the right one not always first; a wrong try leaves the order as it was and shakes the one tried
 
+def test_a_finger_on_the_waiting_persons_mark_opens_their_talk(b):
+    # 2026-11-30 (the user from the phone, on 高橋's: 點不太到): the 「！」 let a tap through to the lawn behind it, and the hero walked
+    # there; now on it or about it is theirs (markHost). A trusted tap (the browser's own hit-testing, as a finger's) on its top
+    # (never theirs before) or just outside it: their talk and nothing else, on a phone and on a wide screen
+    for w, h in ((390, 664), (1280, 800)):
+        for where in ('top', 'out'):
+            setup = "(async () => { " + FRESH + TOWN_AT + """ fake([['a1', 'm1', 'kenta', 'town']]); begin('m1'); await go('town', 9);
+              const n = y().querySelector('.npc-kenta'); yCamTo(y(), +n.dataset.x); await wait(400);
+              window.__acts = []; Object.keys(ACTIONS).forEach((k) => { const f = ACTIONS[k]; ACTIONS[k] = (el, e) => { window.__acts.push(k + ':' + (el.dataset.npc || el.dataset.to || el.dataset.use || '')); return f(el, e); }; });
+              const r = n.querySelector('.ev-mark').getBoundingClientRect(), R = r.width / 2; window.__wait = wait; window.__d = Math.round(r.width);
+              window.__pt = [Math.round(r.left + R), Math.round(r.top + R + (""" + ("-.6 * R" if where == 'top' else "-(R + 5)") + """))]; return 1; })()"""
+            went = """(async () => { const t0 = Date.now(); while (!document.querySelector('.talk') && Date.now() - t0 < 5000) await __wait(50);
+              return JSON.stringify({ acts: __acts, talk: !!document.querySelector('.talk'), d: __d, pt: __pt }); })()"""
+            r = json.loads(b.run([("metrics", (w, h, w < 600)), ("nav", URL), ("wait", READY), ("eval", setup), ("tap", "window.__pt"), ("eval", went)])[-1])
+            assert r['acts'] == ['npc-talk:kenta'] and r['talk'], (w, h, where, r)
+
 def test_the_right_reply_is_said_and_the_event_finishes_with_10_koto(b):
     r = json.loads(ev(b, "(async () => { " + FRESH + TOWN_AT + TALK_EV + """
       t.click(); await wait(30); t.querySelector('.talk-opt[data-pick="0"]').click(); await wait(30); const said = card();

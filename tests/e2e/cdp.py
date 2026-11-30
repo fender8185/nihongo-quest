@@ -85,7 +85,7 @@ class Browser:
         try: self._chrome.call("Target.disposeBrowserContext", {"browserContextId": self._ctx})
         except Exception: self._chrome.stop()   # a Chrome that cannot close a context is not reused
     def run(self, steps, timeout=45):   # three files run in parallel; page loads can take a while under that load
-        """steps: list of ('inject', js_before_page_scripts) | ('nav', url) | ('eval', js) | ('wait', js_predicate) | ('metrics', (w, h)) | ('shot', path). Returns list of eval values."""
+        """steps: list of ('inject', js_before_page_scripts) | ('nav', url) | ('eval', js) | ('wait', js_predicate) | ('metrics', (w, h)) | ('shot', path) | ('tap', js_point). Returns list of eval values."""
         async def go():
             out = []
             async with websockets.connect(self.ws_url, max_size=None) as ws:
@@ -121,6 +121,11 @@ class Browser:
                     elif kind == "metrics":   # ('metrics', (width, height[, mobile=True])): emulate that viewport from here on (it sticks for the Browser)
                         mobile = arg[2] if len(arg) > 2 else True
                         await call("Emulation.setDeviceMetricsOverride", {"width": arg[0], "height": arg[1], "deviceScaleFactor": 2 if mobile else 1, "mobile": mobile})
+                    elif kind == "tap":   # ('tap', js): a trusted mouse click at the [x, y] (CSS px) the js gives — hit-tested by the browser as a finger's tap is, not an element's own .click(); null: none
+                        pt = await ev(arg)
+                        if pt:
+                            for t, bt in (("mouseMoved", 0), ("mousePressed", 1), ("mouseReleased", 0)):
+                                await call("Input.dispatchMouseEvent", {"type": t, "x": pt[0], "y": pt[1], "button": "none" if t == "mouseMoved" else "left", "buttons": bt, "clickCount": 0 if t == "mouseMoved" else 1})
                     elif kind == "wait":
                         deadline = time.time() + timeout
                         while True:

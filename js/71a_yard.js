@@ -706,6 +706,11 @@ function renderOutside(view, place = 'yard') {
   y.addEventListener('pointerdown', (e) => { y._at = yardPoint(y, e); if (!y.classList.contains('dressing')) { yardDragStart(y, e); yPanStart(y, e); } });   // _at: which seat a tap on a row of them meant
   y.addEventListener('pointermove', (e) => { yardDragMove(y, e); yPanMove(y, e); });
   y.addEventListener('pointerup', (e) => { yardDragEnd(y); yPanEnd(y, e); }); y.addEventListener('pointercancel', (e) => { yardDragEnd(y); yPanEnd(y, e); });
+  y.addEventListener('click', (e) => {   // a tap on or about a story 「！」: that person's, whatever thing or lawn is over or under it there (markHost); before the lawn's
+    if (y._noClick || !(e.target === y || e.target.closest('.yworld')) || e.target.closest('.hero')) return;   // a swipe's end; a card or the buttons up top; someone drawn over it
+    const host = markHost(y, e.clientX, e.clientY); if (!host) return;
+    e.stopImmediatePropagation(); e.preventDefault(); host.click();
+  });
   y.addEventListener('click', (e) => {   // a tap on the lawn: the hero walks there (in 擺設: the picked ware goes there)
     if (yh.far && !e.target.closest('.yard-tools')) { yh.far(); return; }   // on the long way down: there at once
     if (y._noClick || y.classList.contains('dressing') || e.target.closest('button, .hero, a, .dress')) return;
@@ -748,6 +753,18 @@ function yPanStart(yard, e) {
   ypan = { id: e.pointerId, x0: e.clientX, y0: e.clientY, c0: ycam.x, on: false, hist: [] };
 }
 const YSWIPE = 1.8;   // test (2026-11-09; the user: less swiping out of doors): the view goes this much further than the finger, and coasts as much faster
+// the person whose story 「！」 (TOWNEV's waiting event, 高橋's next stop on a tour) a point on the screen is on or about — a ring round
+// it at least 48 px across, the nearest of them: the mark lets a tap through, and the lawn, a thing, the bus stop or a sign over it
+// (way-edge, 9000) had it (2026-11-30, the user from the phone on trip 3: 0–5% of 高橋's 「！」 reached him)
+function markHost(yard, x, y) {
+  let host = null, best = Infinity;
+  yard.querySelectorAll('.npc.ev-host > .ev-mark').forEach((m) => {
+    const r = m.getBoundingClientRect(); if (!r.width) return;
+    const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+    if (d <= Math.max(r.width / 2 + 8, 24) && d < best) { best = d; host = m.parentElement; }
+  });
+  return host;
+}
 function yPanMove(yard, e) {
   if (!ypan || e.pointerId !== ypan.id) return;
   const dx = e.clientX - ypan.x0, dy = e.clientY - ypan.y0;

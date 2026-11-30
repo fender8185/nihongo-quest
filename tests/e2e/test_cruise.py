@@ -822,6 +822,39 @@ def test_seated_in_a_room_each_faces_as_the_seat_says(b):
     hows = ' '.join(x['how'] for x in sat).split()
     assert 'back' in hows and 'turn' in hows and 'flip' in hows, r   # a stool and a cushion both taken: each kind checked
 
+# a finger on 高橋's 「！」 (2026-11-30, the user from the phone: on trip 3 「按下一步很多會點不太到導遊頭上的驚嘆號」): the mark let a
+# tap through to whatever was behind it — the lawn (the hero walked there), a thing, the bus stop, or over it at t4's 大通り the
+# らいらいけん sign (way-edge, 9000) — and 0–5% of it reached him. Now on it or about it is his (markHost). A trusted tap (the
+# browser's own hit-testing, as a finger's; not the button's own .click()) at each stop, on a different part of it each time — its
+# top (never his before), its sides, just outside it, its middle: him and only him (every action the page has watched), the tour on
+MARK_TAP = """window.__acts = []; window.__bar = ''; window.__k = 0; Object.assign(window, { __wait: wait, __right: right, __y: y });
+  Object.keys(ACTIONS).forEach((k) => { const f = ACTIONS[k]; ACTIONS[k] = (el, e) => { const r = f(el, e); window.__acts.push(k + ':' + (el.dataset.who || el.dataset.to || el.dataset.use || el.dataset.npc || ''));
+    window.__bar = (document.querySelector('.cruise-bar .cb-busy') || {}).textContent || ''; return r; }; });"""
+MARK_STEP = """(async () => { const t0 = Date.now(), at = (m) => { const r = m.getBoundingClientRect(), R = r.width / 2, k = window.__k++ % 8;
+    const d = [[0, -.6 * R], [-.6 * R, -.3 * R], [.6 * R, -.3 * R], [0, -(R + 5)], [-(R + 5), 0], [0, 0], [.5 * R, .5 * R], [0, -.9 * R]][k];
+    return [Math.round(r.left + R + d[0]), Math.round(r.top + r.height / 2 + d[1])]; };
+  while (!state.cruise.done['TRIP'] && Date.now() - t0 < 90000) {
+    const card = document.querySelector('.talk-card');
+    if (card) { if (card.classList.contains('asking')) { const o = __right(card); if (!o) break; o.click(); } else document.querySelector('.talk').click(); await __wait(15); continue; }
+    if (document.querySelector('#view .cr-takahashi .ev-mark')) { await __wait(250); const m = document.querySelector('#view .cr-takahashi .ev-mark'); if (!m) continue;
+      window.__pt = at(m); window.__acts = []; window.__bar = '';
+      return JSON.stringify({ stop: state.cruise.on.stop, place: __y().dataset.place, d: Math.round(m.getBoundingClientRect().width), pt: window.__pt }); }
+    await __wait(60); }
+  window.__pt = null; return 'null'; })()"""
+MARK_WENT = """(async () => { if (!window.__pt) return 'null'; const t0 = Date.now(); while (!window.__acts.length && Date.now() - t0 < 1500) await __wait(20);
+  return JSON.stringify({ acts: window.__acts, bar: window.__bar }); })()"""
+
+def test_a_finger_anywhere_on_takahashis_mark_takes_the_tour_on(b):
+    for w, h, trip in ((430, 932, 't3'), (360, 640, 't3'), (430, 932, 't4')):   # the user's phone, a small one; t4: the sign over him in 大通り
+        steps = [("metrics", (w, h, True)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + RIGHT + MARK_TAP + f" fast(); CRUISE.skipTo('{trip}'); await call(); return 1; }})()")]
+        for _ in range(8): steps += [("eval", MARK_STEP.replace("TRIP", trip)), ("tap", "window.__pt"), ("eval", MARK_WENT)]
+        out = b.run(steps + [("eval", f"JSON.stringify({{ done: !!state.cruise.done.{trip}, marks: TOWN.CRUISE.TRIPS.find((t) => t.id === '{trip}').stops.length - 1 }})")], timeout=120)
+        taps = [(json.loads(s), json.loads(c)) for s, c in zip(out[1:-1:2], out[2:-1:2]) if json.loads(s)]
+        end = json.loads(out[-1])
+        assert end['done'] and len(taps) == end['marks'] == 6, (w, h, trip, end, taps)   # each stop after the first (that one begins by itself) on by a tap on the mark
+        bad = [(s, c) for s, c in taps if c['acts'] != ['cruise-who:takahashi'] or c['bar'] != '導覽中…']
+        assert bad == [], (w, h, trip, bad)   # on its top, its sides, just outside it: 高橋, and the tour under way at once
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":
