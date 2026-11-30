@@ -188,6 +188,9 @@ def test_the_dots_an_answer_lit_pop_and_a_new_level_says_so(b):
 # 言靈 fly from its +N into the total, which counts up from where it was to the new balance
 def test_the_summary_shows_the_harvest_and_the_koto_fly_into_the_total(b):
     js = "(async () => { " + FRESH + """ startSession('daily', {}); route();
+      // go('#/practice')'s hashchange lands as the set starts (a person takes seconds a question); with the set played in one go it came
+      // after it and drew the summary again, which ends what is still to play (2026-12-01: the summary's own card is asked, not #view)
+      await new Promise(res => setTimeout(res, 50));
       { let guard = 0; while (SESSION && SESSION.idx < SESSION.entries.length && guard++ < 500) { const e = currentEntry();
           if (e.preview && !e.previewDone) { dismissPreview(); continue; } if (!e.q) { prepareEntry(SESSION.idx); continue; }
           if (!e.done) { answerCurrent(e.q.answer); if (!e.done) e.done = true; } nextQuestion(); } }

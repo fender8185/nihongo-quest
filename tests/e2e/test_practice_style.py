@@ -668,6 +668,30 @@ def test_the_summary_stamps_the_set_says_its_harvest_and_counts_up_its_cards(b):
     assert a['at0'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and a['sfx'] == [] and a['cards0']['held'] == 0 and a['cards0']['values'][0] == '100%', a
     assert a['head0'] == {'text': '6 個字升到熟悉', 'held': 0, 'n': 6} and a['petals']['i'] == 0, a
 
+# The release review (2026-12-01):
+# 1. a summary left while it still plays (回到首頁 at 0.45 s, with a 全對's fanfare, chips and cards to come) says nothing more over the next
+#    page: no fanfare, no petals from that page's title, no counting ticks (#view stays for every page: the summary's own card is asked)
+# 2. 這次記住了 only on a miss its own 再練一次 got right with no miss of the item after it: a later miss of the word in another format (a
+#    換個方式再考) or of the same question takes it off every line of the word, the later miss's own line too; a later right answer leaves it
+def test_a_summary_left_goes_quiet_and_remembered_is_said_only_when_it_held(b):
+    js = "(async () => { " + KIT + SUMSETS + """ const out = {};
+      await run(six, []); await until(450);
+      const left = Math.round(since()); document.querySelector('#view .pq-top [data-act="close-summary"]').click(); await wait(30);
+      out.home = !document.querySelector('#view .pq-sum'); await until(1100); out.petals = document.querySelectorAll('.pq-petals > i').length;
+      await until(3600); out.after = sfx.filter((x) => x[2] >= left); out.before = sfx.filter((x) => x[2] < left).map((x) => x[0]); done();
+      const lines = async (later) => { await run(six, [1]); const r0 = SESSION.results.find((x) => !x.ok && !x.requeued), first = redo();
+        if (later) { const q2 = later === 'same' ? r0.q : makeVocabQuestion(r0.q.item, { forceFmt: 'v-recall' });   // its own prompt (「信」的日文); v-reading's is v-meaning's
+          SESSION.results.push({ key: q2.key, ok: later === 'right', q: q2, chosen: later === 'right' ? q2.answer : (q2.answer + 1) % q2.options.length }); renderPractice(); await wait(30); }
+        const r = { first, now: redo() }; done(); return r; };
+      out.alone = await lines(''); out.otherMiss = await lines('other'); out.sameMiss = await lines('same'); out.otherRight = await lines('right');
+      return JSON.stringify(out); })()"""
+    r = json.loads(page(b, *PHONE, js))
+    assert r['home'] and r['before'] in (['stamp'], []) and r['after'] == [] and r['petals'] == 0, r   # (the stamp at 0.3 s: before it, or not at all)
+    assert r['alone'] == {'first': [True], 'now': [True]}, r['alone']
+    assert r['otherMiss'] == {'first': [True], 'now': [False, False]}, r['otherMiss']   # its own line and the later miss's
+    assert r['sameMiss'] == {'first': [True], 'now': [False]}, r['sameMiss']   # the same question: the one line
+    assert r['otherRight'] == {'first': [True], 'now': [True]}, r['otherRight']
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 if __name__ == "__main__":
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "e2e", "serve.py"), str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

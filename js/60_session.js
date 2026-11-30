@@ -1497,7 +1497,7 @@ function answerCurrent(i) {
   if (e.requeued) {
     recordAction(q.kind === 'v' || q.kind === 'k' || q.kind === 'a' ? 'v' : q.kind === 'g' || q.kind === 'c' ? 'g' : 'q', null, q.kind === 'c' ? 'g' : q.kind);
     SESSION.stats[ok ? 'correct' : 'wrong']++;
-    SESSION.results.push({ key: q.key, ok, q, chosen: i, requeued: true, missed: e.missed });
+    SESSION.results.push({ key: q.key, ok, q, chosen: i, requeued: true, orig: e.orig, missed: e.missed });   // orig: the question missed (the summary's 這次記住了)
     const wait = cheer(e, ok);
     saveState(); renderPractice(); speakAnswered(q, wait);
     return;
@@ -1605,7 +1605,7 @@ function renderSummary(view) {
   const n = s.results.length;
   const acc = n ? Math.round(s.stats.correct / n * 100) : 0;
   const wrongKeys = new Map();
-  s.results.filter(r => !r.ok).flatMap(r => r.missed && r.missed.length ? r.missed.map(x => ({ q: x, chosen: 1 })) : [r])   // 配對: one line per word paired wrong
+  s.results.filter(r => !r.ok).flatMap(r => r.missed && r.missed.length ? r.missed.map(x => ({ q: x, chosen: 1, of: r.q })) : [r])   // 配對: one line per word paired wrong (of: the 配對)
     .forEach(r => { if (!wrongKeys.has(r.q.mistakePrompt)) wrongKeys.set(r.q.mistakePrompt, r); });
   const prog = dayProgress();   // same ring as 今日: items answered today / today's items
   const dayDone = prog.left === 0;
@@ -1623,7 +1623,13 @@ function renderSummary(view) {
   // counting up from 0 (summaryReward); 100% right shines gold
   const scard = (cls, label, to, fmt) => `<div class="pq-sc pq-sc-${cls}${fmt === 'pct' && to === 100 ? ' pq-sc-full' : ''}${play ? ' pq-hold' : ''}"><span class="pq-sc-l">${label}</span><span class="pq-sc-v" data-to="${to}" data-fmt="${fmt}">${pqNum(to, fmt)}</span></div>`;
   const ringUp = s.ringFrom == null ? 0 : ringPct(prog) - s.ringFrom;
-  const redone = (r) => s.results.some(x => x.requeued && x.ok && (r.q.key ? x.key === r.q.key : x.q.mistakePrompt === r.q.mistakePrompt));
+  // 這次記住了: this miss's own 再練一次 (made from the question missed; a 配對's word: its copy of that 配對) answered right, and the item not
+  // missed again after it — a 換個方式再考 missed later in the set is no 記住了, nor is a second miss of it (the release review, 2026-12-01)
+  const missedKeys = (x) => (x.missed && x.missed.length ? x.missed.map(m => m.key) : [x.key]);
+  const redone = (r) => {
+    const i = s.results.findIndex(x => x.requeued && x.ok && (r.of ? x.orig === r.of && x.key === r.q.key : x.orig === r.q));
+    return i >= 0 && !s.results.slice(i + 1).some(y => !y.ok && (r.q.key ? missedKeys(y).includes(r.q.key) : y.q.mistakePrompt === r.q.mistakePrompt));
+  };
   const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div>${redone(r) ? '<span class="chip chip-ok pq-redo">✓ 這次記住了</span>' : ''}</div>`).join('');
   view.innerHTML = `
     <div class="pr-top pq-top"><button type="button" class="btn btn-ghost btn-icon" data-act="close-summary" aria-label="關閉">${icon('close')}</button><div class="grow"></div></div>
@@ -1723,6 +1729,9 @@ function summaryReward(view, gain, loud) {
   // in turn, so no two sounds meet (2026-11-30): the stamp at 0.3 s with a jolt of the card; petals and the fanfare 0.38 s after it; the
   // harvest's chips (from its --h0: 1.2 s after a fanfare, else 0.75 s, --hs apart), a 叮 a step up for each that rose and a tick for each
   // new one, the headline counting with them; then the four cards, popping in and counting up to a run of ticks; then the 言靈
+  // what is still to come plays only while this summary is up: #view stays for every page, so it is the summary's card that is asked
+  // (left for the next set or home, or drawn again: no fanfare, petals or counting over that; the release review, 2026-12-01)
+  const sum = view.querySelector('.pq-sum'), here = () => Boolean(sum && sum.isConnected);
   const st = view.querySelector('.pq-stamp.pq-wait');
   if (st) setTimeout(() => {
     if (!st.isConnected) return;
@@ -1730,7 +1739,7 @@ function summaryReward(view, gain, loud) {
     const card = st.closest('.pq-sum'); if (card) { card.classList.remove('pq-jolt'); void card.offsetWidth; card.classList.add('pq-jolt'); }
     playSfx('stamp');
   }, 300);
-  if (loud) setTimeout(() => { if (!view.isConnected) return; petals(view.querySelector('.pq-stamp') || view.querySelector('.page-title'), gain.dayNow ? 40 : 26); playSfx('fanfare'); }, st ? 680 : 450);
+  if (loud) setTimeout(() => { if (!here()) return; petals(sum.querySelector('.pq-stamp') || sum.querySelector('.page-title'), gain.dayNow ? 40 : 26); playSfx('fanfare'); }, st ? 680 : 450);
   const hv = view.querySelector('.harvest.play'), h0 = hv ? parseFloat(hv.style.getPropertyValue('--h0')) || 750 : 0, hs = hv ? parseFloat(hv.style.getPropertyValue('--hs')) || 70 : 0;
   const chips = hv ? [...hv.querySelectorAll('.harvest-row .chip')] : [];
   const heads = hv ? [...hv.querySelectorAll('.pq-hp')].map(p => { const b = p.querySelector('.pq-hn'), to = Number(b.textContent); b.textContent = '0';
@@ -1761,7 +1770,7 @@ function summaryReward(view, gain, loud) {
     }, c0 + i * GAP);
   });
   const cardsEnd = cards.length ? c0 + (cards.length - 1) * GAP + COUNT : c0;
-  for (let t = c0; cards.length && t < cardsEnd - 100; t += 90) setTimeout(() => { if (view.isConnected) playSfx('tap'); }, t);   // the counting
+  for (let t = c0; cards.length && t < cardsEnd - 100; t += 90) setTimeout(() => { if (here()) playSfx('tap'); }, t);   // the counting
   const coinsAt = cardsEnd + 150;
   const box = view.querySelector('.koto-gain'), num = box && box.querySelector('.tot .num'), got = (gain.set || 0) + (gain.day || 0);
   if (num && got > 0) {
