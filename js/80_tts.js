@@ -430,7 +430,7 @@ function playSfx(kind, step = 0) {
       : kind === 'stamp' ? [[150, 0, 0.18, 0.32, 52], [95, 0.01, 0.22, 0.2, 45]]   // a stamp thumped down (the cruise's grade, 2026-11-13)
       : kind === 'yum' ? [[880, 0, 0.09, 0.22], [1109, 0.07, 0.09, 0.22], [1319, 0.14, 0.09, 0.22], [1760, 0.21, 0.32, 0.26]]   // all eaten up (YEN, 2026-11-13): a quick happy run up
       : kind === 'tap' ? [[1568, 0, 0.045, 0.09]]   // a tile set on the line (2026-11-22): a soft tick
-      : kind === 'pair' ? [[1047 * Math.pow(2, [0, 2, 4, 5, 7, 9][clamp(step, 0, 5)] / 12), 0, 0.12, 0.14]]   // a 配對 pair found: a 叮 a step up the scale each
+      : kind === 'pair' ? [[1047 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][clamp(step, 0, 7)] / 12), 0, 0.12, 0.14]]   // a 配對 pair found: a 叮 a step up the scale each (two steps more for the summary's harvest, 2026-11-30)
       : kind === 'miss' ? [[262, 0, 0.14, 0.12, 220]]   // a 配對 pair that does not go together: a short low blip, softer than a wrong answer
       : kind === 'streak' ? [[1047, 0, 0.08, 0.24], [1319, 0.06, 0.08, 0.24], [1568, 0.12, 0.08, 0.24], [2093, 0.18, 0.3, 0.28], [2637, 0.27, 0.32, 0.16]]   // 連對 10, 20 …: a bright run up
       : (kind === 'up' ? [659, 831, 988] : [659, 988]).map((f, i, all) => [f * k, i * 0.075, i === all.length - 1 ? 0.28 : 0.12, 0.2]);

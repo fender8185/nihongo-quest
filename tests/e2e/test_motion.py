@@ -1,6 +1,6 @@
 """2026-11-05 (1.0.41): 進度動畫只在打開頁面時播一次、答對彈一下／答錯晃一下、練習進度條滑過去、結算圓環從這組開始前轉上去、數字往上跳。
 1.0.50: 連對 N、答題音效（發音等音效響完）、答對時新亮的點跳一下和「升到熟悉」。"""
-import json, os, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -82,10 +82,10 @@ def test_the_summary_ring_fills_from_where_the_set_began(b):
     js = "(async () => { " + FRESH + NAMES + """ startSession('daily', { size: 6 }); """ + FINISH + """ SESSION = null; DAILY_CACHE = null;
       const before = ringPct(dayProgress());
       if (!startSession('daily', { size: 5 })) return JSON.stringify({ started: false }); """ + FINISH + """
-      const ring = document.querySelector('.ring'); const stats = () => [...document.querySelectorAll('.stat-v')].map(x => x.textContent);
+      const ring = document.querySelector('.ring'); const stats = () => [...document.querySelectorAll('.pq-sc-v')].map(x => x.textContent);   // the numbers as cards (2026-11-30)
       const shown = { title: document.querySelector('.page-title').textContent, anim: ring.classList.contains('anim'), names: names('.ring .arc'), from: +ring.style.getPropertyValue('--from'), stats: stats() };
-      await new Promise(res => setTimeout(res, 800));
-      const counted = stats(); const want = [SESSION.stats.correct, SESSION.stats.wrong, SESSION.stats.newCount].map(String);
+      await new Promise(res => setTimeout(res, 3400));   // after the stamp, the fanfare of a 全對 and the harvest's chips
+      const n = SESSION.results.length, counted = stats(); const want = [`${Math.round(SESSION.stats.correct / n * 100)}%`, String(SESSION.bestCombo || 0), String(SESSION.stats.newCount)];
       renderPractice(); const again = { anim: document.querySelector('.ring').classList.contains('anim'), stats: stats() };
       const after = ringPct(dayProgress()); SESSION = null; document.body.classList.remove('practicing');
       return JSON.stringify({ started: true, before, after, c: 2 * Math.PI * 42, shown, counted, want, again }); })()"""
@@ -94,8 +94,8 @@ def test_the_summary_ring_fills_from_where_the_set_began(b):
     assert 0 < r['before'] < r['after'], r
     s = r['shown']
     assert s['anim'] and s['names'] == ['ringIn'] and abs(s['from'] - r['c'] * (1 - r['before'] / 100)) < 0.01, r
-    assert s['stats'] == ['0', '0', '0', '0'], r   # the numbers start from 0
-    assert r['counted'][:3] == r['want'] and int(r['counted'][3]) >= 1, r
+    assert s['stats'] == ['0%', '0:00', '0', '0'], r   # the numbers start from 0
+    assert [r['counted'][0]] + r['counted'][2:] == r['want'] and re.fullmatch(r'\d+:\d\d', r['counted'][1]) and r['counted'][1] != '0:00', r
     assert not r['again']['anim'] and r['again']['stats'] == r['counted'], r   # drawn again: still, the real numbers at once
 
 def test_back_after_a_minute_plays_the_page_again(b):
@@ -194,8 +194,9 @@ def test_the_summary_shows_the_harvest_and_the_koto_fly_into_the_total(b):
       const title = document.querySelector('.page-title'), num = document.querySelector('.koto-gain .tot .num'), g = SESSION.koto;
       const out = { title: title.textContent, gold: title.classList.contains('all-right'), rows: [...document.querySelectorAll('.harvest-l')].map(x => x.textContent.trim()),
         chips: document.querySelectorAll('.harvest .chip').length, play: !!document.querySelector('.harvest.play'), start: Number(num.textContent), got: (g.set || 0) + (g.day || 0), bal: kotoBalance() };
-      await new Promise(res => setTimeout(res, 800)); out.confetti = document.querySelectorAll('.confetti i').length;
-      await new Promise(res => setTimeout(res, 2800)); out.end = Number(document.querySelector('.koto-gain .tot .num').textContent);
+      await new Promise(res => setTimeout(res, 800)); out.confetti = document.querySelectorAll('.pq-petals > i').length;   // 桜 petals since 2026-11-30 (the paper bits went)
+      for (let i = 0; i < 80 && Number(document.querySelector('.koto-gain .tot .num').textContent) !== kotoBalance(); i++) await new Promise(res => setTimeout(res, 100));   // the 言靈 fly after the cards count up
+      out.end = Number(document.querySelector('.koto-gain .tot .num').textContent);
       renderPractice(); out.again = { play: !!document.querySelector('.harvest.play'), num: Number(document.querySelector('.koto-gain .tot .num').textContent) };   // a sync draws it again: still
       SESSION = null; document.body.classList.remove('practicing'); return JSON.stringify(out); })()"""
     r = json.loads(ev(b, js))

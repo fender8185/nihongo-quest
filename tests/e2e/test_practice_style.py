@@ -6,7 +6,7 @@ The user: 「我希望目前答題的那個進度條可以粗一點然後有一�
 
 The final fix (2026-11-28, the final review's Minor 4): a browser without color-mix() (Safari before 16.2) still draws the kind label's fill — plain colours,
 the same as the mixes' — with its text and 新's ink 4.5:1 by day and by night: test_without_color_mix_the_kind_label_keeps_its_fill_and_its_text_stays_readable."""
-import asyncio, json, os, subprocess, sys, time
+import asyncio, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import websockets
 from cdp import Browser
@@ -351,7 +351,7 @@ def test_every_text_on_the_practice_screens_reads_at_4_5_by_day_and_night(b):
         await check(th + ':spelledMiss', async () => { state.settings.conjInput = 'tiles'; srsAnswer(cj.key, true); state.srs[cj.key].b = 1; const e = await ask(cj, makeGrammarQuestion(cj, {}));
           finishCustom(e, false, answerKana(JConj.conjVerb(cj.v, cj.g, cj.f)).slice(0, -1) + 'た'); });
         // the summary in the same look (2026-11-30): a set with a miss (its list of misses under it)
-        await check(th + ':summary', async () => { const e = await ask(v, makeVocabQuestion(v, { forceFmt: 'v-meaning' })); answerCurrent((e.q.answer + 1) % 4); SESSION.idx = SESSION.entries.length; renderPractice(); }); }
+        await check(th + ':summary', async () => { const e = await ask(v, makeVocabQuestion(v, { forceFmt: 'v-meaning' })); answerCurrent((e.q.answer + 1) % 4); SESSION.idx = SESSION.entries.length; renderPractice(); renderPractice(); }); }   // drawn again: at rest (its cards pop in later, 2026-11-30)
       done(); return JSON.stringify(out); })()"""
     for w, h in (PHONE, WIDE):
         r = json.loads(page(b, w, h, js))
@@ -583,73 +583,90 @@ def test_a_finished_set_flies_its_bloom_into_the_days_ring(b):
         still = json.loads(page(b, w, h, js, reduce=True))
         assert still['flying']['sum'] and not still['flying']['fly'] and not still['landed']['pop'], (w, h, still)
 
-# 2026-11-30 (the user took four of the summary's ideas: 「1-4就好了，都照你的建議來」):
+# 2026-11-30 (the user took four of the summary's ideas: 「1-4就好了，都照你的建議來」, then asked for more life in it: 「彩帶紙片我不太喜歡」,
+# the harvest's words coming in one by one, 正確率 and 作答時長 counting up as Duolingo's do):
 # 1. a teacher's stamp by the title of a set played to its end — はなまる for 全對 (5 or more, no miss), よくできました from 80%, がんばりました
 #    under it, none on a set left with ✕; hidden at first, thumped down at 0.3 s with the stamp's sound and a jolt of the card; its red ink 4.5:1
 #    and more on the card by day and by night; clear of the line under the title and of the ring
-# 2. the harvest straight under the title, said in words (「6 個字升到熟悉」), 已熟練's chips in gold (4.5:1); a 叮 a step up for each chip that
-#    rose, after the stamp and after the fanfare of a 全對, no two sounds at once
-# 3. the four numbers on one line (on a 360 phone too) with 最長連對 for the minutes; a miss its 再練一次 got right marked 這次記住了, one left
-#    with ✕ before it came back not
+# 2. the harvest straight under the title, said in words (「6 個字升到熟悉」) whose number counts up as its chips come in one by one; 已熟練's
+#    chips in gold (4.5:1); a 叮 a step up for each chip that rose, after the stamp and after the fanfare of a 全對
+# 3. the numbers as four cards on one line (on a 360 phone too) — 正確率, 作答時間 (m:ss), 最長連對, 新學 — hidden, then popping in and counting
+#    up from 0 to a run of ticks after the harvest; 100% shines gold; a miss its 再練一次 got right marked 這次記住了, one left with ✕ before it
+#    came back not
 # 4. the ring says what the set added (+N%), none when it added nothing
-# Played once: a redraw shows the stamp in place with no sound; motion reduced: in place at once, no sound
+# 5. a 全對 lets fall 桜 petals (26) and gold glints (7), not paper bits, in a fixed layer that goes when they are down
+# Played once: a redraw shows everything in place with no sound; motion reduced: in place at once, no sound
 SUMSETS = REVIEWS + """ const more = ['電車', '学生'].map(word); more.forEach((v) => { state.srs[v.key] = { b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), intro: addDays(t, -20), f: {} }; }); saveState();
       const six = ws.concat(more), sfx = []; let t0 = 0; playSfx = (k, step) => { sfx.push([k, step == null ? null : step, Math.round(performance.now() - t0)]); return 0; };
       const run = async (items, miss) => { items.forEach((v) => { state.srs[v.key] = { b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), intro: addDays(t, -20), f: {} }; }); state.mistakes = []; saveState();   // each set from the same start
         startSession('items', { items }); route();
         for (let k = 0; k < 40 && !document.querySelector('#view .pq-sum'); k++) { const e = await at(); answerCurrent(miss.includes(k) ? (e.q.answer + 1) % e.q.options.length : e.q.answer); await wait(20);
           if (SESSION.idx === SESSION.entries.length - 1) { sfx.length = 0; t0 = performance.now(); } nextQuestion(); await wait(10); } };
+      const since = () => performance.now() - t0, until = (ms) => wait(Math.max(0, ms - since()));
       const card = () => document.querySelector('#view .pq-sum'), stampOf = () => { const st = card().querySelector('.pq-stamp'); return st ? { kind: st.className.match(/pq-stamp-(\\w+)/)[1], wait: st.classList.contains('pq-wait'), label: st.getAttribute('aria-label') } : null; };
-      const geo = () => { const st = card().querySelector('.pq-stamp'), sub = card().querySelector('.page-sub'), ring = card().querySelector('.ring'), R = box(st), S = box(sub), G = box(ring), C = box(card());
+      const geo = () => { const st = card().querySelector('.pq-stamp'), sub = card().querySelector('.page-sub'), ring = card().querySelector('.ring'), R = box(st), G = box(ring), C = box(card());
         const cy = R.top + R.height / 2, half = st.offsetHeight / 2, rg = document.createRange(); rg.selectNodeContents(sub); const glyph = [...rg.getClientRects()][0];
         return { clearOfSub: cy + half <= glyph.top + 3, clearOfRing: R.left + R.width / 2 + st.offsetWidth / 2 <= G.left, inCard: R.left >= C.left && R.top >= C.top }; };
-      const stats = () => { const tiles = [...card().querySelectorAll('.pq-stats .stat')], tops = new Set(tiles.map((x) => Math.round(box(x).top)));
-        return { labels: tiles.map((x) => x.querySelector('.stat-l').textContent.trim()), best: tiles[3].querySelector('.stat-v').textContent, oneLine: tops.size === 1,
-          fit: tiles.every((x) => { const l = x.querySelector('.stat-l'); return l.scrollWidth <= l.clientWidth + 1 && box(x).right <= box(card()).right; }) }; };
+      const cards = () => { const cs = [...card().querySelectorAll('.pq-cards .pq-sc')], tops = new Set(cs.map((x) => Math.round(box(x).top)));
+        return { labels: cs.map((x) => x.querySelector('.pq-sc-l').textContent.trim()), values: cs.map((x) => x.querySelector('.pq-sc-v').textContent.trim()), held: cs.filter((x) => x.classList.contains('pq-hold')).length,
+          oneLine: tops.size === 1, fit: cs.every((x) => [...x.children].every((c) => c.scrollWidth <= c.clientWidth + 1)) && cs.every((x) => box(x).right <= box(card()).right) }; };
+      const head = () => { const b = card().querySelector('.pq-harvest-big'); return b ? { text: b.textContent, held: b.querySelectorAll('.pq-hp.pq-hold').length, n: Number((b.querySelector('.pq-hn') || {}).textContent) } : null; };
       const ringUp = () => { const u = card().querySelector('.pq-ring-up'), want = ringPct(dayProgress()) - SESSION.ringFrom; return { text: u ? u.textContent : null, want: want > 0 ? '+' + want + '%' : null }; };
       const redo = () => [...card().parentElement.querySelectorAll('.pq-sum .list .list-item')].map((x) => Boolean(x.querySelector('.pq-redo')));"""
 
-def test_the_summary_stamps_the_set_says_its_harvest_and_its_gain(b):
+def test_the_summary_stamps_the_set_says_its_harvest_and_counts_up_its_cards(b):
     js = "(async () => { " + KIT + SUMSETS + """ const out = {};
       theme('night'); await run(six, []);
-      out.allRight = { at0: stampOf(), title: card().querySelector('.page-title').textContent };
-      await wait(1900); const st = card().querySelector('.pq-stamp');
-      Object.assign(out.allRight, { at1: stampOf(), thud: st.classList.contains('pq-thud'), opacity: getComputedStyle(st).opacity, geo: geo(), second: card().children[1].className, big: (card().querySelector('.pq-harvest-big') || {}).textContent,
-        stats: stats(), ring: ringUp(), sfx: sfx.slice(), jolted: card().classList.contains('pq-jolt') });
+      out.allRight = { at0: stampOf(), title: card().querySelector('.page-title').textContent, cards0: cards(), head0: head() };
+      await until(1000); out.allRight.petals = { i: document.querySelectorAll('.pq-petals > i').length, b: document.querySelectorAll('.pq-petals > b').length, fixed: document.querySelector('.pq-petals') ? getComputedStyle(document.querySelector('.pq-petals')).position : null };
+      await until(1420); out.allRight.head1 = head(); out.allRight.cards1 = cards();
+      await until(3300); const st = card().querySelector('.pq-stamp');
+      Object.assign(out.allRight, { at1: stampOf(), thud: st.classList.contains('pq-thud'), opacity: getComputedStyle(st).opacity, geo: geo(), second: card().children[1].className, head2: head(),
+        cards2: cards(), shine: card().querySelector('.pq-sc-acc').classList.contains('pq-sc-shine'), ring: ringUp(), sfx: sfx.slice(), jolted: card().classList.contains('pq-jolt') });
+      await until(5900); out.allRight.petalsGone = !document.querySelector('.pq-petals');
       const ink = {}; for (const th of ['night', 'day']) { theme(th); SESSION.entries.find((e) => e.lvUp).lvUp = '已熟練'; sfx.length = 0; renderPractice(); await wait(50);
         const c = card(), s2 = c.querySelector('.pq-stamp'), bg = bgOf(c), inkC = rgba(getComputedStyle(s2).color);
+        const sc = [...c.querySelectorAll('.pq-sc')].flatMap((x) => [read(x.querySelector('.pq-sc-l')), read(x.querySelector('.pq-sc-v'))]);
         ink[th] = { stamp: ratio(over(inkC, bg), bg), gold: read(c.querySelector('.harvest .chip.pq-gold')), big: read(c.querySelector('.pq-harvest-big')), up: c.querySelector('.pq-ring-up') ? read(c.querySelector('.pq-ring-up')) : 99,
-          title: read(c.querySelector('.page-title')), redraw: stampOf(), sfx: sfx.length }; }
+          title: read(c.querySelector('.page-title')), cards: Math.min(...sc), redraw: stampOf(), held: c.querySelectorAll('.pq-hold').length, values: cards().values, sfx: sfx.length }; }
       out.ink = ink; done(); theme('night');
-      await run(six, [1]); await wait(1900); out.one = { stamp: stampOf(), sfx: sfx.slice(), redo: redo() }; done();
-      await run(six, [0, 1, 2]); await wait(1900); out.three = { stamp: stampOf(), acc: card().querySelector('.page-sub').textContent, redo: redo(), stats: stats() }; done();
+      await run(six, [1]); await until(2900); out.one = { stamp: stampOf(), sfx: sfx.slice(), redo: redo(), values: cards().values }; done();
+      await run(six, [0, 1, 2]); await until(2900); out.three = { stamp: stampOf(), redo: redo(), cards: cards() }; done();
       window.confirm = () => true; startSession('items', { items: six }); route(); { const e = await at(); answerCurrent((e.q.answer + 1) % e.q.options.length); await wait(20); }
-      sfx.length = 0; exitPractice(); await wait(900); out.quit = { stamp: stampOf(), redo: redo(), sfx: sfx.map((x) => x[0]) }; done();
+      sfx.length = 0; t0 = performance.now(); exitPractice(); await until(1800); out.quit = { stamp: stampOf(), redo: redo(), sfx: [...new Set(sfx.map((x) => x[0]))], values: cards().values }; done();
       return JSON.stringify(out); })()"""
     for w, h in (PHONE, (360, 640), WIDE):
         r = json.loads(page(b, w, h, js))
         a = r['allRight']
         assert a['title'] == '全對！' and a['at0'] == {'kind': 'maru', 'wait': True, 'label': 'はなまる'}, (w, h, a)
+        assert a['cards0']['held'] == 4 and a['cards0']['values'] == ['0%', '0:00', '0', '0'] and a['head0'] == {'text': '0 個字升到熟悉', 'held': 1, 'n': 0}, (w, h, a['cards0'], a['head0'])
+        assert a['petals'] == {'i': 26, 'b': 7, 'fixed': 'fixed'} and a['petalsGone'], (w, h, a['petals'], a['petalsGone'])
+        assert a['head1']['held'] == 0 and 1 <= a['head1']['n'] <= 5 and a['cards1']['held'] == 4, (w, h, a['head1'], a['cards1'])   # counting up with its chips; the cards still to come
         assert a['at1'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and a['thud'] and float(a['opacity']) == 1 and a['jolted'], (w, h, a)
         assert a['geo'] == {'clearOfSub': True, 'clearOfRing': True, 'inCard': True}, (w, h, a['geo'])
-        assert 'harvest' in a['second'] and a['big'] == '6 個字升到熟悉', (w, h, a['second'], a['big'])
-        assert a['stats'] == {'labels': ['答對', '答錯', '新學', '最長連對'], 'best': '6', 'oneLine': True, 'fit': True}, (w, h, a['stats'])
+        assert 'harvest' in a['second'] and a['head2'] == {'text': '6 個字升到熟悉', 'held': 0, 'n': 6}, (w, h, a['second'], a['head2'])
+        c2 = a['cards2']
+        assert c2['labels'] == ['正確率', '作答時間', '最長連對', '新學'] and c2['held'] == 0 and c2['oneLine'] and c2['fit'], (w, h, c2)
+        assert c2['values'][0] == '100%' and re.fullmatch(r'\d+:\d\d', c2['values'][1]) and c2['values'][2:] == ['6', '0'] and a['shine'], (w, h, c2, a['shine'])
         assert a['ring']['text'] == a['ring']['want'], (w, h, a['ring'])
         kinds = [x[0] for x in a['sfx']]
-        assert kinds == ['stamp', 'fanfare'] + ['pair'] * 6 and [x[1] for x in a['sfx'][2:]] == [0, 1, 2, 3, 4, 5], (w, h, a['sfx'])
-        at = {k: [x[2] for x in a['sfx'] if x[0] == k] for k in ('stamp', 'fanfare', 'pair')}
-        assert 250 <= at['stamp'][0] <= 500 and at['fanfare'][0] - at['stamp'][0] >= 330 and at['pair'][0] - at['fanfare'][0] >= 600, (w, h, a['sfx'])   # the fanfare lasts 0.75 s
-        assert all(y - x >= 50 for x, y in zip(at['pair'], at['pair'][1:])), (w, h, a['sfx'])
+        assert kinds[:8] == ['stamp', 'fanfare'] + ['pair'] * 6 and set(kinds[8:]) == {'tap'} and len(kinds) >= 13 and [x[1] for x in a['sfx'][2:8]] == [0, 1, 2, 3, 4, 5], (w, h, a['sfx'])
+        at = {k: [x[2] for x in a['sfx'] if x[0] == k] for k in ('stamp', 'fanfare', 'pair', 'tap')}
+        assert 250 <= at['stamp'][0] <= 500 and at['fanfare'][0] - at['stamp'][0] >= 330 and at['pair'][0] - at['fanfare'][0] >= 600 and at['tap'][0] - at['pair'][-1] >= 150, (w, h, a['sfx'])   # the fanfare lasts 0.75 s
+        assert all(y - x >= 50 for x, y in zip(at['pair'], at['pair'][1:])) and all(y - x >= 60 for x, y in zip(at['tap'], at['tap'][1:])), (w, h, a['sfx'])
         for th, k in r['ink'].items():
-            assert k['redraw'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and k['sfx'] == 0, (w, h, th, k)
-            assert min(k['stamp'], k['gold'], k['big'], k['up'], k['title']) >= 4.5, (w, h, th, k)
-        assert r['one']['stamp']['kind'] == 'yoku' and r['one']['stamp']['label'] == 'よくできました', (w, h, r['one'])
-        assert [x[0] for x in r['one']['sfx']][:2] == ['stamp', 'pair'] and 'fanfare' not in [x[0] for x in r['one']['sfx']] and r['one']['redo'] == [True], (w, h, r['one'])
+            assert k['redraw'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and k['sfx'] == 0 and k['held'] == 0 and k['values'][0] == '100%', (w, h, th, k)
+            assert min(k['stamp'], k['gold'], k['big'], k['up'], k['title'], k['cards']) >= 4.5, (w, h, th, k)
+        assert r['one']['stamp']['kind'] == 'yoku' and r['one']['stamp']['label'] == 'よくできました' and r['one']['values'][0] == '86%', (w, h, r['one'])
+        one = [x[0] for x in r['one']['sfx']]
+        assert one[:2] == ['stamp', 'pair'] and 'fanfare' not in one and one[-1] == 'tap' and r['one']['redo'] == [True], (w, h, r['one'])
         assert r['three']['stamp']['kind'] == 'gan' and r['three']['stamp']['label'] == 'がんばりました' and r['three']['redo'] == [True, True, True], (w, h, r['three'])
-        assert r['three']['stats']['oneLine'] and r['three']['stats']['fit'], (w, h, r['three'])
-        assert r['quit'] == {'stamp': None, 'redo': [False], 'sfx': []}, (w, h, r['quit'])
+        assert r['three']['cards']['oneLine'] and r['three']['cards']['fit'] and r['three']['cards']['values'][0] == '67%', (w, h, r['three'])
+        assert r['quit']['stamp'] is None and r['quit']['redo'] == [False] and 'stamp' not in r['quit']['sfx'] and r['quit']['values'][0] == '0%', (w, h, r['quit'])
     still = json.loads(page(b, *PHONE, js, reduce=True))
-    assert still['allRight']['at0'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and still['allRight']['sfx'] == [], still['allRight']
+    a = still['allRight']
+    assert a['at0'] == {'kind': 'maru', 'wait': False, 'label': 'はなまる'} and a['sfx'] == [] and a['cards0']['held'] == 0 and a['cards0']['values'][0] == '100%', a
+    assert a['head0'] == {'text': '6 個字升到熟悉', 'held': 0, 'n': 6} and a['petals']['i'] == 0, a
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 if __name__ == "__main__":

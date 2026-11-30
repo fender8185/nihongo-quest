@@ -83,7 +83,11 @@ ZHQ = FRESH + """ const g = REG.grammar.find(x => (x.t || 'choice') === 'choice'
   const c = [...g.zh], a = Math.floor(c.length / 3), z = Math.floor(c.length * 2 / 3);
   g.zt = [c.slice(0, a).join(''), c.slice(a, z).join(''), c.slice(z).join('')]; g.zk = 1; g.zd = ['完全不同的一塊', '另一塊假的']; srsAnswer(g.key, true);
   const open = () => { SESSION = null; startSession('items', { items: [g] }); route(); const e = currentEntry(); e.q = makeGrammarQuestion(g, { forceFmt: 'g-zh' }); renderPractice(); return e; };
-  const tile = (e, p) => document.querySelector(`.order-tile[data-i="${e.q.tiles.indexOf(p)}"]`);"""
+  const tile = (e, p) => document.querySelector(`.order-tile[data-i="${e.q.tiles.indexOf(p)}"]`);
+  const probe = (v) => { const d = document.createElement('i'); d.style.color = `var(${v})`; document.querySelector('.order-out').appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };   // a variable as the line sees it
+  const look = () => { const slots = [...document.querySelectorAll('.zh-build .order-slot')], key = document.querySelector('.order-slot.key'), ok = probe('--ok'), bad = probe('--bad');
+    return { point: [...document.querySelectorAll('.fb-meta .chip')].filter((x) => x.textContent.startsWith('考點')).map((x) => x.classList.contains('pq-point-key')), key: key ? { fg: getComputedStyle(key).color === probe('--fg'), accent: getComputedStyle(key).color === probe('--accent'), marked: /gradient/.test(getComputedStyle(key).backgroundImage) } : null,
+      lines: slots.map((x) => x.classList.contains('wrong') ? (getComputedStyle(x).color === bad && getComputedStyle(x).borderBottomColor === bad ? 'red' : 'off') : getComputedStyle(x).borderBottomColor === ok ? 'green' : 'off') }; };"""
 
 def test_zh_pieces_count_in_any_order_and_a_decoy_shows_red(b):
     js = "(() => { " + ZHQ + """
@@ -92,20 +96,25 @@ def test_zh_pieces_count_in_any_order_and_a_decoy_shows_red(b):
       [...g.zt].reverse().forEach(p => tile(e, p).click());
       const full = { ok: !document.querySelector('.tile-ok').disabled, line: (e.zh || []).map(i => q.tiles[i]).join('') };
       document.querySelector('.tile-ok').click();
-      const right = { right: e.chosen === e.q.answer, okCls: document.querySelector('.order-out').classList.contains('ok'), key: (document.querySelector('.order-slot.key') || {}).textContent || '' };
+      const right = { right: e.chosen === e.q.answer, okCls: document.querySelector('.order-out').classList.contains('ok'), key: (document.querySelector('.order-slot.key') || {}).textContent || '' }, rightLook = look();
       e = open(); const mist = state.mistakes.length;
       [g.zt[0], g.zd[0], g.zt[2]].forEach(p => tile(e, p).click()); document.querySelector('.tile-ok').click();
       const m = state.mistakes.find(x => x.key === g.key) || {};
-      const wrong = { right: e.chosen === e.q.answer, red: [...document.querySelectorAll('.order-slot.wrong')].map(x => x.textContent), book: state.mistakes.length - mist, ans: m.answer, chose: m.wrong };
+      const wrong = { right: e.chosen === e.q.answer, red: [...document.querySelectorAll('.order-slot.wrong')].map(x => x.textContent), book: state.mistakes.length - mist, ans: m.answer, chose: m.wrong }, wrongLook = look();
       e = open(); ACTIONS['custom-giveup'](); const shown = [...document.querySelectorAll('.zh-build .order-slot')].map(x => x.textContent);
       SESSION = null; document.body.classList.remove('practicing'); delete state.srs[g.key]; state.mistakes = state.mistakes.filter(x => x.key !== g.key);
-      return JSON.stringify({ build, full, right, wrong, shown, zt: g.zt, zd: g.zd, zh: g.zh }); })()"""
+      return JSON.stringify({ build, full, right, wrong, shown, zt: g.zt, zd: g.zd, zh: g.zh, rightLook, wrongLook }); })()"""
     r = json.loads(ev(b, js))
     assert r['build'] == {'fmt': 'g-zh', 'custom': 'g-zh', 'n': 5, 'all': True, 'zh': '', 'stem': True, 'slots': 3}, r
     assert r['full']['ok'] and r['full']['line'] == ''.join(reversed(r['zt'])), r   # placed back to front...
     assert r['right'] == {'right': True, 'okCls': True, 'key': r['zt'][1]}, r      # ...still right, and the grammar's piece is marked
     assert r['wrong'] == {'right': False, 'red': [r['zd'][0]], 'book': 1, 'ans': r['zh'], 'chose': r['zt'][0] + r['zd'][0] + r['zt'][2]}, r
     assert r['shown'] == r['zt'], r   # 看答案: the right pieces in their order
+    # 2026-11-30 (the user: the marked piece read as a miss in the warm accent): only a miss is red; a right piece's line is green, the grammar's
+    # piece the text's own colour over a highlighter's stroke
+    assert r['rightLook']['key'] == {'fg': True, 'accent': False, 'marked': True} and r['rightLook']['lines'] == ['green', 'green', 'green'], r['rightLook']
+    assert r['wrongLook']['lines'] == ['green', 'red', 'green'] and r['wrongLook']['key'] is None, r['wrongLook']
+    assert set(r['rightLook']['point']) == {True} and set(r['wrongLook']['point']) <= {False}, (r['rightLook'], r['wrongLook'])   # 考點 under the same stroke, when the piece is there
 
 def test_zh_pieces_stay_out_of_stage_tests_and_particles_keep_their_usage_question(b):
     js = "(() => { " + FRESH + """

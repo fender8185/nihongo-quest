@@ -2524,18 +2524,13 @@ body.practicing #view:has(> .pq-top) .btn-primary:hover:not(:disabled) { border-
    small ✓／× circle by 答對 and 答錯 (as the result's head), the ring in the bar's colours (the day's progress; ok-green once done), the
    harvest's box as an example's, 再練一組 amber (above) and every button a thumb's size on a phone */
 .pq-sum { border-color: var(--pq-page-line); border-radius: 14px; background: var(--pq-page); box-shadow: 0 3px 0 -1px var(--pq-page-edge), var(--shadow); }
-.pq-sum .stat { padding: 10px 12px; border: 1px solid var(--pq-card-edge); border-radius: 12px; background: var(--pq-card); }
-.pq-sum .stat-l { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-2); }
-.pq-sum :is(.pq-st-ok, .pq-st-bad) .stat-l::before { content: '✓'; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); color: var(--pq-on-mark); font-size: 10px; font-weight: 700; line-height: 1; }
-.pq-sum .pq-st-bad .stat-l::before { content: '×'; background: var(--bad); font-size: 13px; }
-.pq-sum .pq-st-ok .stat-v { color: var(--ok); }
 .pq-sum .ring circle:first-of-type { stroke: var(--pq-track); }
 .pq-sum .ring .arc[stroke="var(--accent)"] { stroke: var(--pq-fill-b); }
 .pq-sum .harvest { border: 1px solid var(--pq-ex-line); background: var(--pq-ex); }
 .pq-sum .list-item { border-color: var(--pq-page-line); }
 /* the summary's feedback (2026-11-30, the user took four ideas): a teacher's stamp thumped down by the title (はなまる／よくできました／
-   がんばりました, red ink: 5:1 and more on the page), the harvest said in words over its chips (已熟練 in gold), the four numbers on one
-   line with 最長連對 for the minutes, a miss its 再練一次 got right marked 這次記住了, and the ring's gain (+N%) on its shoulder */
+   がんばりました, red ink: 5:1 and more on the page), the harvest said in words over its chips (已熟練 in gold), the numbers as cards
+   (below), a miss its 再練一次 got right marked 這次記住了, and the ring's gain (+N%) on its shoulder */
 :root, [data-theme="dark"] { --pq-stamp: #ff8f7e; --pq-gold-ink: #ecc76c; }
 [data-theme="light"] { --pq-stamp: #c33a2c; --pq-gold-ink: #835e0e; }
 .pq-sum-l { min-width: 0; }
@@ -2555,9 +2550,23 @@ body.practicing #view:has(> .pq-top) .btn-primary:hover:not(:disabled) { border-
 .pq-harvest-big { margin: -2px 0 6px; color: var(--accent); font-size: 19px; font-weight: 800; line-height: 1.3; }
 .pq-sum .page-title.all-right { color: var(--pq-gold-ink); }   /* --gold was 1.6:1 on the day's paper */
 .pq-sum .harvest .chip.pq-gold { color: var(--pq-gold-ink); background: color-mix(in srgb, var(--gold) 22%, transparent); }
-.pq-sum .pq-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.pq-sum .pq-stats .stat-l { white-space: nowrap; }
-@media (max-width: 600px) { .pq-sum .pq-stats .stat { align-items: center; padding: 8px 4px; text-align: center; } .pq-sum .pq-stats .stat-v { font-size: 20px; } }
+.pq-hp.pq-hold { opacity: 0; }   /* a part of the headline, until its row's first chip */
+.pq-hn { display: inline-block; font-variant-numeric: tabular-nums; } .pq-hn.pq-bump { animation: pqHnBump .2s ease-out; } @keyframes pqHnBump { 50% { transform: scale(1.25); } }
+/* the four numbers as cards (after Duolingo's, the user's ask): a coloured head over a number in the same colour — 正確率 green, 作答時間 blue,
+   最長連對 the practice's amber, 新學 purple; the head's words 4.5:1 and more on it (white by day, the night's ink by night), the number on
+   the card the same. Played: each pops in and counts up from 0 (summaryReward); 100% shines gold */
+:root, [data-theme="dark"] { --pq-sc-acc: #7cc98e; --pq-sc-time: #9dbcf0; --pq-sc-combo: #f2b27a; --pq-sc-new: #c6aaf0; --pq-sc-on: #1b1d36; }
+[data-theme="light"] { --pq-sc-acc: #3f7a4a; --pq-sc-time: #3e5f8e; --pq-sc-combo: #a0491b; --pq-sc-new: #6b4d8a; --pq-sc-on: #ffffff; }
+.pq-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pq-sc { --c: var(--pq-sc-acc); display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--c); border-radius: 14px; background: var(--pq-card); text-align: center; }
+.pq-sc-time { --c: var(--pq-sc-time); } .pq-sc-combo { --c: var(--pq-sc-combo); } .pq-sc-new { --c: var(--pq-sc-new); }
+.pq-sc-l { padding: 3px 2px 4px; background: var(--c); color: var(--pq-sc-on); font-size: 12px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
+.pq-sc-v { padding: 8px 2px 9px; color: var(--c); font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+@media (min-width: 601px) { .pq-sc-l { font-size: 13px; } .pq-sc-v { padding: 12px 4px 13px; font-size: 28px; } }
+.pq-sc.pq-hold { opacity: 0; transform: translateY(10px) scale(.85); }
+.pq-sc.pq-pop { animation: pqScPop .42s cubic-bezier(.3, 1.6, .5, 1); } @keyframes pqScPop { from { opacity: 0; transform: translateY(10px) scale(.85); } }
+.pq-sc.pq-sc-full { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 40%, transparent), 0 0 16px color-mix(in srgb, var(--gold) 45%, transparent); }
+.pq-sc.pq-sc-shine { animation: pqScShine .9s ease-out; } @keyframes pqScShine { 35% { transform: scale(1.06); box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 65%, transparent), 0 0 30px color-mix(in srgb, var(--gold) 75%, transparent); } }
 .pq-sum .list-item > .pq-redo { flex: none; }
 @media (max-width: 600px) { .pq-sum .row-wrap > .btn { min-height: 44px; } .pq-sum .row-wrap > .btn-primary { flex: 1 1 auto; font-size: 16px; } }
 /* 確定 under the pieces (拼字, 排序, 句意拼貼, a spelled fill-in or drill; 2026-11-30): big at the row's right, where 下一題 comes up once it is
@@ -2770,7 +2779,13 @@ body.practicing #view:has(> .pq-top) .pq-card .tile-ok:disabled { opacity: 1; bo
 button.order-slot { font: inherit; background: none; border-width: 0 0 2px; border-style: solid; border-radius: 0; padding: 0; cursor: pointer; }
 button.order-slot:hover { background: var(--bg-hover); }
 .order-slot.wrong { color: var(--bad); border-color: var(--bad); }
-.order-slot.key { color: var(--accent); font-weight: 700; }   /* 句意拼貼: the piece that carries the grammar point, once answered */
+/* answered (2026-11-30, the user: in the practice's warm accent, 1.22.1, a right piece read as a miss): only a miss is red — a right piece's
+   line goes green, and 句意拼貼's piece that carries the grammar point keeps the text's own colour, bold, over a highlighter's yellow stroke */
+:root, [data-theme="dark"] { --key-mark: rgba(236, 199, 108, .3); }
+[data-theme="light"] { --key-mark: rgba(236, 198, 106, .55); }
+.order-out:is(.ok, .bad) .order-slot.filled:not(.wrong) { border-color: var(--ok); }
+.order-slot.key { color: var(--fg); font-weight: 700; background: linear-gradient(transparent 56%, var(--key-mark) 56%); }
+.chip.pq-point-key { background-image: linear-gradient(transparent 58%, var(--key-mark) 58%); }   /* 考點 under the same stroke as the piece that carries it */
 .zh-build .order-out { font-size: 20px; }
 .order-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .order-tile { padding: 10px 14px; font-size: 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-sunken); color: var(--fg); cursor: pointer; }
@@ -3119,14 +3134,19 @@ svg.defs-only { position: absolute; width: 0; height: 0; overflow: hidden; }
 .harvest-h { font-size: 13px; font-weight: 700; color: var(--fg-2); margin-bottom: 6px; }
 .harvest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 3px 0; }
 .harvest-l { font-size: 12px; color: var(--fg-3); min-width: 4.5em; }
-.harvest.play .chip { animation: chipIn .38s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--h0, 550ms) + var(--i) * 70ms); }   /* --h0: after the stamp, or the fanfare (summaryReward) */
-@keyframes chipIn { from { opacity: 0; transform: translateY(8px) scale(.7); } }
+.harvest.play .chip { animation: chipIn .4s cubic-bezier(.25, 1.55, .5, 1) backwards; animation-delay: calc(var(--h0, 550ms) + var(--i) * var(--hs, 70ms)); }   /* --h0: after the stamp, or the fanfare; --hs: the pace (summaryReward) */
+@keyframes chipIn { from { opacity: 0; transform: translateY(16px) scale(.4); } 50% { opacity: 1; } }
+.harvest.play .harvest-l { animation: hvLabelIn .25s ease-out backwards; animation-delay: calc(var(--h0, 550ms) + var(--r, 0) * var(--hs, 70ms) - 80ms); }
+@keyframes hvLabelIn { from { opacity: 0; transform: translateX(-6px); } }
 .koto-gain .tot .num { display: inline-block; }
 .koto-gain .tot .num.bump { animation: kotoBump .22s ease-out; }
 .page-title.all-right { color: var(--gold); transform-origin: left center; animation: titlePop .55s cubic-bezier(.3, 1.5, .5, 1) .2s backwards; }
 @keyframes titlePop { from { opacity: 0; transform: scale(.6); } }
-.confetti { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
-.confetti i { position: absolute; width: 8px; height: 11px; margin: -5px 0 0 -4px; border-radius: 2px; }
+.pq-petals { position: fixed; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }   /* 桜 petals and gold glints (petals()) */
+.pq-petals > :is(i, b) { position: absolute; display: block; }
+.pq-petals svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.pq-petals > i svg { filter: drop-shadow(0 1px 1px rgba(150, 50, 80, .2)); }
+.pq-petals > b { color: #f6c45a; }
 @keyframes kotoSpin { from { transform: scale(.4) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.18) rotate(6deg); opacity: 1; } }
 /* 2026-11-11 polish: shrine, castle, station, sento */
 /* idle: the bath cat breathes in its sleep and its tail's tip twitches now and then */

@@ -1448,7 +1448,7 @@ function feedbackHtml(e, sheet = false, reveal = sheet, chips = '', tools = '') 
         : icon('cross') + `<span>答錯了，正確答案是「<span class="jp">${q.kanaOptions ? `${esc(jaPlain(right.text))}（${esc(q.optKana[right.text])}）` : right.jp || q.picOptions ? optionHtml(q, right) : esc(right.text)}</span>」</span>`}</div>
       ${chosen}${reveal && q.revealHtml ? q.revealHtml : ''}${diff}${full}${example}
       ${why ? `<div class="fb-why mt-2">${md(why)}</div>` : ''}
-      <div class="fb-meta">${chips ? `<span class="pq-rp-chips">${chips}</span>` : ''}${q.point && q.kind === 'g' ? `<span class="chip">考點：${esc(q.point)}</span>` : ''}${srsInfo}${mistake}${slip}${mNote}</div>
+      <div class="fb-meta">${chips ? `<span class="pq-rp-chips">${chips}</span>` : ''}${q.point && q.kind === 'g' ? `<span class="chip${q.custom === 'g-zh' && (e.zh || []).some(i => q.tiles[i] === q.zhParts[q.zhKey]) ? ' pq-point-key' : ''}">考點：${esc(q.point)}</span>` : ''}${srsInfo}${mistake}${slip}${mNote}</div>
       <div id="aiExplainBox">${aiBoxHtml(e)}</div>
     </div>`;
 }
@@ -1569,9 +1569,14 @@ function speakAnswered(q, wait = 0) {
   const e = currentEntry();
   setTimeout(() => { if (SESSION && currentEntry() === e) speak(text, speakOpts(q, text)); }, wait);   // not once 下一題 or 結束 was pressed
 }
+// the summary's 作答時間 (2026-11-30, the user: 「正確率作答時長仿照多靈果那樣累加上去」): the time from one question to the next, each gap at most
+// PQ_GAP_MAX, so a phone put down mid-set does not count its hour; shown as it is, never called fast or slow
+const PQ_GAP_MAX = 90 * 1000;
+function pqClock() { const now = Date.now(); SESSION.busyMs = (SESSION.busyMs || 0) + Math.min(Math.max(0, now - (SESSION.lastAt || SESSION.startedAt)), PQ_GAP_MAX); SESSION.lastAt = now; }
 function nextQuestion() {
   const e = currentEntry();
   if (!e || !e.done) return;
+  pqClock();
   SESSION.idx++;
   if (SESSION.idx < SESSION.entries.length) prepareEntry(SESSION.idx);
   renderPractice();
@@ -1585,7 +1590,7 @@ function exitPractice() {
     const left = SESSION.entries.length - SESSION.idx;
     if (!confirm(SESSION.test ? `階段測驗還有 ${left} 題。現在離開，這次測驗不會留下紀錄。確定要離開嗎？`
       : `這組還有 ${left} 題沒做。現在結束的話，已經答的 ${answered} 題會照樣記錄，但這組不會得到言靈。確定要結束嗎？`)) return;
-    SESSION.quit = true; SESSION.idx = SESSION.entries.length; renderPractice(); return;
+    pqClock(); SESSION.quit = true; SESSION.idx = SESSION.entries.length; renderPractice(); return;
   }
   SESSION = null;
   document.body.classList.remove('practicing');
@@ -1612,7 +1617,11 @@ function renderSummary(view) {
   // minutes, a miss its 再練一次 got right marked so, and the ring's gain by it. Played once (first), and not with motion reduced
   const play = first && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const stamp = n && !s.quit ? (allRight ? 'maru' : acc >= 80 ? 'yoku' : 'gan') : '';
-  const loud = allRight || Boolean(gain.dayNow);   // confetti and the fanfare: the harvest's chips wait for it
+  const loud = allRight || Boolean(gain.dayNow);   // 桜 petals and the fanfare: the harvest's chips wait for it
+  const secs = n ? Math.max(1, Math.round((s.busyMs || 0) / 1000)) : 0;
+  // the four numbers as cards (2026-11-30, after Duolingo's, the user's ask): a coloured head over each, popping in one after another and
+  // counting up from 0 (summaryReward); 100% right shines gold
+  const scard = (cls, label, to, fmt) => `<div class="pq-sc pq-sc-${cls}${fmt === 'pct' && to === 100 ? ' pq-sc-full' : ''}${play ? ' pq-hold' : ''}"><span class="pq-sc-l">${label}</span><span class="pq-sc-v" data-to="${to}" data-fmt="${fmt}">${pqNum(to, fmt)}</span></div>`;
   const ringUp = s.ringFrom == null ? 0 : ringPct(prog) - s.ringFrom;
   const redone = (r) => s.results.some(x => x.requeued && x.ok && (r.q.key ? x.key === r.q.key : x.q.mistakePrompt === r.q.mistakePrompt));
   const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div>${redone(r) ? '<span class="chip chip-ok pq-redo">✓ 這次記住了</span>' : ''}</div>`).join('');
@@ -1622,17 +1631,12 @@ function renderSummary(view) {
       <div class="row between" style="align-items:flex-start">
         <div class="grow pq-sum-l">
           <div class="pq-ttl"><div class="page-title${allRight ? ' all-right' : ''}">${allRight ? '全對！' : n ? '完成了' : '已結束'}</div>${stampHtml(stamp, play)}</div>
-          <div class="page-sub">${esc(s.title)}・作答 ${n} 題・正確率 ${acc}%</div>
+          <div class="page-sub">${esc(s.title)}・作答 ${n} 題・答對 ${s.stats.correct} 題</div>
         </div>
         ${ringHtml(ringPct(prog) / 100, `<b>${ringPct(prog)}%</b>${ringUp > 0 ? `<span class="pq-ring-up${play ? ' pq-in' : ''}">+${ringUp}%</span>` : ''}`, 96, s.ringFrom == null ? null : s.ringFrom / 100)}
       </div>
-      ${harvestHtml(s, first, loud && play ? 1200 : 750)}
-      <div class="grid grid-4 mt-4 pq-stats">
-        <div class="stat pq-st-ok"><span class="stat-v">${s.stats.correct}</span><span class="stat-l">答對</span></div>
-        <div class="stat pq-st-bad"><span class="stat-v">${s.stats.wrong}</span><span class="stat-l">答錯</span></div>
-        <div class="stat"><span class="stat-v">${s.stats.newCount}</span><span class="stat-l">新學</span></div>
-        <div class="stat"><span class="stat-v">${s.bestCombo || 0}</span><span class="stat-l">最長連對</span></div>
-      </div>
+      ${harvestHtml(s, play, loud ? 1200 : 750)}
+      <div class="pq-cards mt-4">${scard('acc', '正確率', acc, 'pct')}${scard('time', '作答時間', secs, 'time')}${scard('combo', '最長連對', s.bestCombo || 0, '')}${scard('new', '新學', s.stats.newCount, '')}</div>
       ${gain.set || gain.day || gain.full ? `<div class="koto-gain${first ? ' pop' : ''}">${kotoIcon()}<span>言靈</span>${gain.set ? '<b>+1</b><span>做完一組</span>' : ''}${gain.set && gain.day ? '<i class="sep"></i>' : ''}${gain.day ? `<b>+${gain.day}</b><span>今日完成</span>` : ''}${gain.full ? '<span class="cap">今天作答的言靈拿滿了</span>' : ''}<span class="tot">共 <span class="num">${kotoBalance()}</span></span></div>` : ''}
       ${dayDone ? '<div class="banner mt-4">今天的進度完成了。答對的題目會在幾天後再出現，答錯的明天再複習。</div>' : `<div class="hint mt-4">今天還有 ${prog.left} 題。</div>`}
       <div class="row-wrap mt-4">
@@ -1642,8 +1646,9 @@ function renderSummary(view) {
       </div>
     </div>
     ${wrongKeys.size ? `<div class="card pq-sum"><div class="card-head"><div class="card-title">這次答錯的題目</div><span class="chip">${wrongKeys.size}</span></div><div class="list">${wrongList}</div></div>` : ''}`;
-  if (first) { playAnims(view); countUp(view); summaryReward(view, gain, loud); beadToRing(view, beadAt); }
+  if (first) { playAnims(view); summaryReward(view, gain, loud); beadToRing(view, beadAt); }
 }
+function pqNum(v, fmt) { return fmt === 'pct' ? `${v}%` : fmt === 'time' ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : String(v); }
 // the summary's stamp (2026-11-30): a teacher's red stamp thumped down by the title of a set played to its end — はなまる (a 花丸: a spiral
 // in a ring of petals) for 全對, よくできました from 80%, がんばりました under it: every one a kind word, none a grade to fear. Not on a set
 // left with ✕ or with nothing answered. pq-wait: hidden until summaryReward thumps it down
@@ -1698,20 +1703,26 @@ function harvestHtml(s, play, at = 750) {
   });
   let k = 0;
   const chip = (it, cls) => `<span class="chip${cls}" style="--i:${k++}" title="${esc(tip(it))}"><span class="jp">${esc(name(it))}</span></span>`;
-  const html = rows.filter(([, list]) => list.length).map(([label, list]) => `<div class="harvest-row"><span class="harvest-l">${label === '新學' ? `新學 ${list.length}` : `升到${label}`}</span>
-    ${list.slice(0, HARVEST_MAX).map(it => chip(it, label === '新學' ? '' : label === '已熟練' ? ' chip-accent pq-up pq-gold' : ' chip-accent pq-up')).join('')}${list.length > HARVEST_MAX ? `<span class="small muted">等 ${list.length} 個</span>` : ''}</div>`).join('');
-  // said in words first (2026-11-30): 「7 個字升到熟悉」, or what was met for the first time when nothing rose
+  const html = rows.filter(([, list]) => list.length).map(([label, list]) => {
+    const r0 = k, chips = list.slice(0, HARVEST_MAX).map(it => chip(it, label === '新學' ? '' : label === '已熟練' ? ' chip-accent pq-up pq-gold' : ' chip-accent pq-up')).join('');
+    return `<div class="harvest-row" data-row="${label}" style="--r:${r0}"><span class="harvest-l">${label === '新學' ? `新學 ${list.length}` : `升到${label}`}</span>
+    ${chips}${list.length > HARVEST_MAX ? `<span class="small muted">等 ${list.length} 個</span>` : ''}</div>`; }).join('');
+  // said in words first (2026-11-30): 「7 個字升到熟悉」, or what was met for the first time when nothing rose; played, each part comes with
+  // its row's first chip and its number counts up chip by chip (summaryReward)
   const unit = (list) => { const ks = new Set(list.map(it => it.kind)); return (ks.size === 1 && { v: '個字', k: '個漢字', a: '個假名', g: '個文法' }[[...ks][0]]) || '個'; };
-  const ups = rows.slice(0, 2).filter(([, list]) => list.length);
-  const big = ups.length ? ups.map(([label, list]) => `${list.length} ${unit(list)}升到${label}`).join('，') : `新學 ${rows[2][1].length} ${unit(rows[2][1])}`;
-  return html ? `<div class="harvest${play ? ' play' : ''}" style="--h0:${at}ms"><div class="harvest-h">這組的收穫</div><div class="pq-harvest-big">${big}</div>${html}</div>` : '';
+  const ups = rows.slice(0, 2).filter(([, list]) => list.length), num = (label, list) => `<b class="pq-hn" data-row="${label}">${list.length}</b>`;
+  const part = (label, text, i) => `<span class="pq-hp${play ? ' pq-hold' : ''}" data-row="${label}">${i ? '，' : ''}${text}</span>`;
+  const big = ups.length ? ups.map(([label, list], i) => part(label, `${num(label, list)} ${unit(list)}升到${label}`, i)).join('') : part('新學', `新學 ${num('新學', rows[2][1])} ${unit(rows[2][1])}`, 0);
+  const hs = Math.max(45, Math.min(80, Math.round(900 / Math.max(1, k))));   // a long harvest comes in faster: about a second for all of it
+  return html ? `<div class="harvest${play ? ' play' : ''}" style="--h0:${at}ms;--hs:${hs}ms"><div class="harvest-h">這組的收穫</div><div class="pq-harvest-big">${big}</div>${html}</div>` : '';
 }
 // the summary's reward, played once: the 言靈 of the set fly from its +N into the total, which counts up as they land (as the witch's
-// do into the 言靈 button); a set with no miss, or the day's list just done, gets confetti and a short fanfare. Motion reduced: none
+// do into the 言靈 button); a set with no miss, or the day's list just done, gets 桜 petals and a short fanfare. Motion reduced: none
 function summaryReward(view, gain, loud) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  // in turn, so no two sounds meet (2026-11-30): the stamp at 0.3 s with a jolt of the card; confetti and the fanfare 0.38 s after it; the
-  // harvest's chips (from its --h0: 1.2 s after a fanfare, else 0.75 s), a 叮 a step up for each of the first six that rose; then the 言靈
+  // in turn, so no two sounds meet (2026-11-30): the stamp at 0.3 s with a jolt of the card; petals and the fanfare 0.38 s after it; the
+  // harvest's chips (from its --h0: 1.2 s after a fanfare, else 0.75 s, --hs apart), a 叮 a step up for each that rose and a tick for each
+  // new one, the headline counting with them; then the four cards, popping in and counting up to a run of ticks; then the 言靈
   const st = view.querySelector('.pq-stamp.pq-wait');
   if (st) setTimeout(() => {
     if (!st.isConnected) return;
@@ -1719,11 +1730,39 @@ function summaryReward(view, gain, loud) {
     const card = st.closest('.pq-sum'); if (card) { card.classList.remove('pq-jolt'); void card.offsetWidth; card.classList.add('pq-jolt'); }
     playSfx('stamp');
   }, 300);
-  if (loud) setTimeout(() => { if (!view.isConnected) return; confetti(view.querySelector('.page-title'), gain.dayNow ? 80 : 44); playSfx('fanfare'); }, st ? 680 : 450);
-  const hv = view.querySelector('.harvest.play'), h0 = hv ? parseFloat(hv.style.getPropertyValue('--h0')) || 750 : 0;
-  const ups = hv ? [...hv.querySelectorAll('.chip.pq-up')].slice(0, 6) : [];
-  ups.forEach((c, i) => setTimeout(() => { if (c.isConnected) playSfx('pair', i); }, h0 + Number(c.style.getPropertyValue('--i') || i) * 70 + 120));
-  const coinsAt = Math.max(loud ? 1450 : 950, ups.length ? h0 + ups.length * 70 + 250 : 0);
+  if (loud) setTimeout(() => { if (!view.isConnected) return; petals(view.querySelector('.pq-stamp') || view.querySelector('.page-title'), gain.dayNow ? 40 : 26); playSfx('fanfare'); }, st ? 680 : 450);
+  const hv = view.querySelector('.harvest.play'), h0 = hv ? parseFloat(hv.style.getPropertyValue('--h0')) || 750 : 0, hs = hv ? parseFloat(hv.style.getPropertyValue('--hs')) || 70 : 0;
+  const chips = hv ? [...hv.querySelectorAll('.harvest-row .chip')] : [];
+  const heads = hv ? [...hv.querySelectorAll('.pq-hp')].map(p => { const b = p.querySelector('.pq-hn'), to = Number(b.textContent); b.textContent = '0';
+    return { p, b, to, row: p.dataset.row, shown: 0, of: hv.querySelectorAll(`.harvest-row[data-row="${p.dataset.row}"] .chip`).length || 1 }; }) : [];
+  let note = 0;
+  chips.forEach((c, i) => {
+    const row = c.closest('.harvest-row').dataset.row, up = row !== '新學', step = up ? note++ : 0;
+    setTimeout(() => {
+      if (!c.isConnected) return;
+      playSfx(up ? 'pair' : 'tap', step);
+      const h = heads.find(x => x.row === row); if (!h) return;
+      h.p.classList.remove('pq-hold'); h.shown++; h.b.textContent = Math.round(h.to * h.shown / h.of);
+      h.b.classList.remove('pq-bump'); void h.b.offsetWidth; h.b.classList.add('pq-bump');
+    }, h0 + i * hs + 100);
+  });
+  const c0 = chips.length ? h0 + (chips.length - 1) * hs + 350 : loud ? 1200 : 700;
+  const cards = [...view.querySelectorAll('.pq-sc.pq-hold')], COUNT = 520, GAP = 140;
+  cards.forEach((c, i) => {
+    const v = c.querySelector('.pq-sc-v'), to = Number(v.dataset.to), fmt = v.dataset.fmt;
+    v.textContent = pqNum(0, fmt);
+    setTimeout(() => {
+      if (!c.isConnected) return;
+      c.classList.remove('pq-hold'); c.classList.add('pq-pop');
+      const t0 = performance.now();
+      const tick = (t) => { const k = Math.min(1, (t - t0) / COUNT); v.textContent = pqNum(Math.round(to * (1 - (1 - k) ** 3)), fmt);
+        if (k < 1) requestAnimationFrame(tick); else if (c.classList.contains('pq-sc-full')) c.classList.add('pq-sc-shine'); };
+      requestAnimationFrame(tick);
+    }, c0 + i * GAP);
+  });
+  const cardsEnd = cards.length ? c0 + (cards.length - 1) * GAP + COUNT : c0;
+  for (let t = c0; cards.length && t < cardsEnd - 100; t += 90) setTimeout(() => { if (view.isConnected) playSfx('tap'); }, t);   // the counting
+  const coinsAt = cardsEnd + 150;
   const box = view.querySelector('.koto-gain'), num = box && box.querySelector('.tot .num'), got = (gain.set || 0) + (gain.day || 0);
   if (num && got > 0) {
     const end = Number(num.textContent), from = end - got, n = Math.min(got, 10); let landed = 0;
@@ -1747,33 +1786,42 @@ function summaryReward(view, gain, loud) {
     }
   }
 }
-// paper bits thrown up from an element and falling across the screen
-function confetti(el, n) {
+// 2026-11-30 (the user: 「彩帶紙片我不太喜歡」): a 全對 or the day's list done lets fall 桜 petals instead of paper bits — thrown softly up
+// from the stamp, each turning over as it drifts down and sways from side to side — and gold glints twinkle round the stamp. Fewer and
+// slower than the paper was. One fixed layer over the page, gone when the last petal is
+const PQ_PETAL = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 19.4C7 17.4 4.6 13.6 4.5 9.6 4.4 5.7 5.8 2.4 8.3 1.4L10 3.9 11.7 1.4C14.2 2.4 15.6 5.7 15.5 9.6 15.4 13.6 13 17.4 10 19.4Z"/></svg>';   // long, narrowing to its base, a small V at its tip: a 桜's, not a heart
+const PQ_GLINT = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4z"/></svg>';
+function petals(el, n) {
   if (!el) return;
-  const r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
-  const layer = document.createElement('div'); layer.className = 'confetti'; document.body.appendChild(layer);
-  const colors = ['#f6c45a', '#5b8def', '#3fb68b', '#ef6f8e', '#a97ff0', '#ff9f43'];
+  const r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, fall = innerHeight - y0 + 40;
+  const layer = document.createElement('div'); layer.className = 'pq-petals'; document.body.appendChild(layer);
+  const tints = ['#ffc4d3', '#f7a0b8', '#ffd7e1', '#f28dab', '#fbb6c8'];
+  let last = 0;
   for (let i = 0; i < n; i++) {
-    const p = document.createElement('i'); p.style.background = colors[i % colors.length]; p.style.left = `${x0}px`; p.style.top = `${y0}px`;
-    if (i % 3 === 0) p.style.borderRadius = '50%';
+    const p = document.createElement('i'), size = 11 + Math.random() * 9; p.innerHTML = PQ_PETAL;
+    Object.assign(p.style, { color: tints[i % tints.length], left: `${x0}px`, top: `${y0}px`, width: `${size}px`, height: `${size}px`, margin: `${-size / 2}px 0 0 ${-size / 2}px` });
     layer.appendChild(p);
-    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 140 + Math.random() * 220, dx = Math.cos(a) * v, up = Math.sin(a) * v, spin = (Math.random() - 0.5) * 900;
-    p.animate([{ transform: 'translate(0, 0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx * 0.7}px, ${up}px) rotate(${spin / 3}deg)`, opacity: 1, offset: 0.3 },
-      { transform: `translate(${dx}px, ${innerHeight - y0 + 40}px) rotate(${spin}deg)`, opacity: 0.9 }], { duration: 1500 + Math.random() * 1000, easing: 'cubic-bezier(.25, .7, .45, 1)', fill: 'forwards' });
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, v = 60 + Math.random() * 130, bx = Math.cos(a) * v, by = Math.sin(a) * v * 0.9;   // the burst, up and out
+    const drift = (Math.random() - 0.5) * 140, sway = 16 + Math.random() * 26, waves = 1.2 + Math.random() * 1.6, phase = Math.random() * 2 * Math.PI;
+    const rz = Math.random() * 360, spin = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 220), turns = 1 + Math.random() * 2.5, ax = Math.random() * Math.PI;
+    const frames = Array.from({ length: 21 }, (_, j) => {
+      const t = j / 20; let x, y;
+      if (t <= 0.16) { const e = 1 - (1 - t / 0.16) ** 2; x = bx * e; y = by * e; }
+      else { const k = (t - 0.16) / 0.84; x = bx + drift * k + sway * (Math.sin(phase + k * waves * 2 * Math.PI) - Math.sin(phase)); y = by + (fall - by) * Math.pow(k, 1.3); }
+      return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(rz + spin * t).toFixed(0)}deg) rotate3d(${Math.cos(ax).toFixed(2)},${Math.sin(ax).toFixed(2)},0,${(360 * turns * t).toFixed(0)}deg)`,
+        opacity: t < 0.05 ? t / 0.05 : t > 0.86 ? Math.max(0, (1 - t) / 0.14) : 1 };
+    });
+    const dur = 2800 + Math.random() * 1500, delay = Math.random() * 180; last = Math.max(last, dur + delay);
+    p.animate(frames, { duration: dur, delay, easing: 'linear', fill: 'both' });
   }
-  setTimeout(() => layer.remove(), 2700);
-}
-// the summary's numbers count up from 0 (1.0.41); not with motion reduced, which the CSS rule at the top cannot reach for text
-function countUp(root) {
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const els = [...root.querySelectorAll('.stat-v')].map(el => [el, Number(el.textContent)]);
-  const t0 = performance.now();
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / 500), ease = 1 - (1 - k) ** 3;
-    els.forEach(([el, n]) => { el.textContent = Math.round(n * ease); });
-    if (k < 1) requestAnimationFrame(step);
-  };
-  step(t0);
+  for (let i = 0; i < 7; i++) {
+    const g = document.createElement('b'), a = (i / 7) * 2 * Math.PI + Math.random() * 0.6, d = 36 + Math.random() * 20, size = 8 + Math.random() * 8; g.innerHTML = PQ_GLINT;
+    Object.assign(g.style, { left: `${x0 + Math.cos(a) * d}px`, top: `${y0 + Math.sin(a) * d}px`, width: `${size}px`, height: `${size}px`, margin: `${-size / 2}px 0 0 ${-size / 2}px` });
+    layer.appendChild(g);
+    g.animate([{ transform: 'scale(0) rotate(0deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(45deg)', opacity: 1, offset: 0.4 }, { transform: 'scale(0) rotate(90deg)', opacity: 0 }],
+      { duration: 720, delay: i * 75, easing: 'ease-out', fill: 'both' });
+  }
+  setTimeout(() => layer.remove(), last + 200);
 }
 
 // the 看完了 button under a word preview or a lesson-section card (Enter also dismisses it): the item's questions come a few later,
