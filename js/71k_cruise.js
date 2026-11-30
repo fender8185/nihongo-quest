@@ -336,11 +336,27 @@ const CRUISE = (() => {
   }
   const round = () => { if (S.eat) S.ppl.forEach((p) => { if (p.id !== 'takahashi' && !p.walk) turnTo(p, S.eat[0]); }); };   // the ring at a meal turned to its middle (not those sat down: turnTo)
   const facing = (s) => { const h = heroAt(s)[0], c = crowdAt(s)[0]; S.ppl.forEach((p) => { if (!p.walk) turnTo(p, p.id === 'takahashi' ? c : h); }); };
-  // the camera over them all: between the crowd's far side and 高橋 (a phone shows some 250 of the land's px), gliding there
+  // the camera over them all: between the crowd's far side and 高橋 (a phone shows some 250 of the land's px), gliding there — his
+  // 「！」 up or on its way (drawn anew where they wait), him well in sight all the same (seeGuide)
   function frameAll(s) {
     if (!alive() || !yCamMax()) return;
-    const [cx] = crowdAt(s), g = guideAt(s)[0], w = S.yard.querySelector('.yworld');
-    YCAM.free = true; w.classList.add('glide'); yCamTo(S.yard, s.cam !== undefined ? s.cam : (cx + Math.sign(cx - g) * 50 + g) / 2); setTimeout(() => w.classList.remove('glide'), 400);   // cam: where a stop wants it
+    const [cx] = crowdAt(s), gx = guideAt(s)[0], w = S.yard.querySelector('.yworld'), x = s.cam !== undefined ? s.cam : (cx + Math.sign(cx - gx) * 50 + gx) / 2;   // cam: where a stop wants it
+    const tk = S.ppl.get('takahashi'), up = !S.busy && Boolean(S.look || (tk && tk.el.classList.contains('ev-host')));
+    cancelAnimationFrame(ycoast);   // a glide over to him under way (inSight) gives way
+    YCAM.free = true; w.classList.add('glide'); yCamTo(S.yard, up ? seeGuide(x) : x); setTimeout(() => w.classList.remove('glide'), 400);
+  }
+  // 高橋 well in sight for his 「！」 (2026-12-01, the user's phone: frameAll's framing had him at a side of the screen at most stops,
+  // 25–36 px in, and off it after t1's 公車站): the camera at x, or as little further as has him in the screen's middle half —
+  // where he is going, if on his way. inSight: glided there (→ how long it takes; 0: there already, or the camera left be while
+  // the hero walks — it is with him — or a finger is on the scene)
+  const seeGuide = (x) => {
+    const g = S.ppl.get('takahashi'); if (!g) return x;
+    const X = g.walk ? g.walk.seg[g.walk.seg.length - 1][1][0] : g.pos[0], lim = ycam.W / 4;
+    return Math.max(X - lim, Math.min(X + lim, x));
+  };
+  function inSight() {
+    if (!alive() || S.yard.querySelector('.yhero.walk, .yhero.run, .yhero.out')) return 0;
+    const x = seeGuide(ycam.x); return Math.abs(x - ycam.x) > 1 ? yCamGlide(S.yard, x) : 0;
   }
   // the townsfolk a stop has: about already (held where they are) or brought out for it, gone again at the next stop
   function bringOut(s) {
@@ -371,17 +387,24 @@ const CRUISE = (() => {
     const on = cs().on, i = nextStop(t, stepOf(t, on)), s = t.stops[i], n = t.stops.length, here = on.place === S.place;
     const near = Boolean(WAYS[`${S.place}>${s.at}`]), ready = here && !S.busy && !S.quiet && !eating(), by = !near && HOW[s.go] && HOW[s.go][1];
     const go = s.at === S.place ? (s.bye ? '送客人上船' : '') : `${by || '一起去'}${placeName(s.at)}`;
+    if (g) mark(g, ready);   // first: the camera may go over to him before it is up (S.look), the words with it
     b.innerHTML = !here ? `<span class="cb-t">遊客在${esc(placeName(on.place))}等你</span>`
-      : `<span class="cb-n">${i + 1}/${n}</span><span class="cb-t">${esc(s.title)}</span>${go ? `<span class="cb-go">${esc(go)}</span>` : ''}<span class="cb-busy">${S.busy ? '導覽中…' : eating() ? '大家正在用餐…點遊客聊聊' : ready ? '點高橋頭上的「！」' : ''}</span>`;
-    if (g) mark(g, ready);
+      : `<span class="cb-n">${i + 1}/${n}</span><span class="cb-t">${esc(s.title)}</span>${go ? `<span class="cb-go">${esc(go)}</span>` : ''}<span class="cb-busy">${S.busy ? '導覽中…' : eating() ? '大家正在用餐…點遊客聊聊' : ready && S.look !== 'going' ? '點高橋頭上的「！」' : ''}</span>`;
   }
-  // 高橋's 「！」 (TOWNEV's event mark): tapped, on to the next stop (who)
+  // 高橋's 「！」 (TOWNEV's event mark): tapped, on to the next stop (who). Up with him well in sight: the camera over to him first
+  // if it must go (inSight, 2026-12-01), the 「！」 up as it gets there — not one sliding along under a finger reaching for it.
+  // S.look: 'going' on the way there (lookIn: for ms), 'done' once there (up then as it is, the camera not sent again), '' with it down
   function mark(g, on) {
     const m = g.el.querySelector('.ev-mark');
-    if (on && !m) g.el.insertAdjacentHTML('beforeend', '<i class="ev-mark" aria-hidden="true">！</i>');
-    else if (!on && m) m.remove();
+    if (on && !m) {
+      if (S.look === 'going') return;
+      const ms = S.look ? 0 : inSight();
+      if (ms) { lookIn(ms + 30); return; }
+      g.el.insertAdjacentHTML('beforeend', '<i class="ev-mark" aria-hidden="true">！</i>');
+    } else if (!on) { if (m) m.remove(); clearTimeout(S.lookT); S.look = ''; }
     g.el.classList.toggle('ev-host', on);
   }
+  function lookIn(ms) { S.look = 'going'; clearTimeout(S.lookT); S.lookT = setTimeout(() => { S.look = 'done'; bar(); }, ms); S.t.push(S.lookT); }
 
   // ---- a stop: the hero and 高橋 to their places, the passengers crowding round (or sitting down to eat, out of doors those with
   // no seat round in a ring; one lost elsewhere), the talk ----
@@ -673,7 +696,8 @@ const CRUISE = (() => {
       } else {   // there already: at a meal sat down (out of doors the rest round in their ring)
         el('takahashi', guideAt(s));
         ids.forEach((id) => { const p = el(id, at[id]), q = m.seat[id]; p.ring = m.ring && !q ? at[id] : null; if (q) sit(p, q); });
-        facing(s); round(); setTimeout(() => frameAll(s), 60);
+        facing(s); round(); S.look = 'going';   // his 「！」 (bar, below) held back till the camera has gone over to them from the hero
+        S.t.push(setTimeout(() => { frameAll(s); if (S.look === 'going') lookIn(420); }, 60));   // (frameAll's glide: 0.35 s)
       }
       if (follow && was.pend === place) {   // led here for the next stop: on to it once they are in
         S.busy = true; S.t.push(setTimeout(() => { if (!alive()) return; S.busy = false; const i = nextStop(t, stepOf(t, cs().on)); if (t.stops[i].at === place) run(i); else bar(); }, paced(calm() ? 300 : 400 + ids.length * 160 + 1600)));

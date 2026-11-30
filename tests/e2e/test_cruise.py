@@ -137,7 +137,8 @@ def test_left_halfway_they_wait_where_they_are_even_after_a_reload(b):
       const wait = (ms) => new Promise(q => setTimeout(q, ms)), y = () => document.querySelector('#view .yard'), people = () => document.querySelectorAll('#view .tourist').length;
       const go = async (place) => { location.hash = '#/' + place; document.getElementById('view').innerHTML = ''; route(); await wait(300); };
       const on = state.cruise.on; await go('harbor'); const harbor = { ship: !!y().querySelector('.cruise-ship:not(.far)'), people: people(), bar: y().querySelector('.cruise-bar').textContent };
-      await go('town'); const town = { people: people(), bar: y().querySelector('.cruise-bar').textContent };
+      await go('town'); const t0 = Date.now(); while (!y().querySelector('.cr-takahashi .ev-mark') && Date.now() - t0 < 2000) await wait(50);   // up once the camera has gone over to them (frameAll's pan, 0.48 s; 2026-12-01)
+      const town = { people: people(), bar: y().querySelector('.cruise-bar').textContent };
       return JSON.stringify({ on, harbor, town }); })()""")], timeout=120)
     was, r = json.loads(out[-2]), json.loads(out[-1])
     assert was['trip'] == 't1' and was['place'] == 'town' and r['on'] == was, r   # kept with the progress
@@ -854,6 +855,63 @@ def test_a_finger_anywhere_on_takahashis_mark_takes_the_tour_on(b):
         assert end['done'] and len(taps) == end['marks'] == 6, (w, h, trip, end, taps)   # each stop after the first (that one begins by itself) on by a tap on the mark
         bad = [(s, c) for s, c in taps if c['acts'] != ['cruise-who:takahashi'] or c['bar'] != '導覽中…']
         assert bad == [], (w, h, trip, bad)   # on its top, its sides, just outside it: 高橋, and the tour under way at once
+
+# 高橋 well in sight for his 「！」 (2026-12-01, the user: on the phone the 「！」 was at a side of the screen at most stops, 25–36 px
+# in, and off it after t1's 公車站 — frameAll's framing of them all): it comes up with him in the screen's middle half, the camera
+# over to him first where it must go (inSight), and stays put once up. Every stop of every trip, on the user's phone and a small
+# one; where the camera can go no further (a street seen down its length, 大通り: none to move; a wide screen's world little wider
+# than it) the 「！」 and the ring round it wholly in the scene. A talk is closed only once the hero is still and the camera's look
+# over them all as it began (frameAll's 0.35 s glide) is done, as a person reading it would find them (the far path in from the
+# beach is long over by then). x, w: the 「！」 across the scene, and the scene's width (not the window's: a wide one has the menu)
+SIGHT = """const still = () => !document.querySelector('#view .yhero.walk, #view .yhero.run, #view .yhero.out, #view .yworld.glide'), rows = [], t0 = Date.now();
+  fast(); CRUISE.skipTo('TRIP'); await call();
+  while (!state.cruise.done.TRIP && Date.now() - t0 < 150000) {
+    const card = document.querySelector('.talk-card');
+    if (card) { await until(still, 4000); if (card.classList.contains('asking')) { const o = right(card); if (!o) break; o.click(); } else document.querySelector('.talk').click(); await wait(15); continue; }
+    const m = document.querySelector('#view .cr-takahashi .ev-mark');
+    if (m) { const sky = y().querySelector('.sky').getBoundingClientRect(), at = () => { const r = m.getBoundingClientRect(); return r.left + r.width / 2 - sky.left; }, x = at(); await wait(300);
+      rows.push({ stop: state.cruise.on.stop, place: y().dataset.place, x: Math.round(x), moved: Math.round(at() - x), w: Math.round(sky.width), cam: Math.abs(ycam.x) < yCamMax() - 0.5 });
+      m.closest('.tourist').click(); await wait(40); continue; }
+    await wait(30); }
+  return JSON.stringify({ done: !!state.cruise.done.TRIP, marks: trip('TRIP').stops.length - 1, rows });"""
+
+def test_takahashis_mark_comes_up_with_him_well_in_sight(b):
+    for w, h in ((430, 932), (360, 640)):   # the user's phone, a small one
+        for trip in ('t1', 't2', 't3', 't4', 't5', 't6'):
+            r = json.loads(b.run([("metrics", (w, h, True)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + RIGHT + SIGHT.replace("TRIP", trip) + " })()")], timeout=200)[-1])
+            assert r['done'] and len(r['rows']) == r['marks'], (w, h, trip, r)   # every stop after the first (that one begins by itself) on by its 「！」
+            off = [x for x in r['rows'] if not (x['w'] / 4 - 1 <= x['x'] <= 3 * x['w'] / 4 + 1 if x['cam'] else 24 <= x['x'] <= x['w'] - 24)]
+            assert off == [], (w, h, trip, off)   # in the middle half (the camera at an end, or none to move: whole in the scene)
+            assert sum(not x['cam'] for x in r['rows']) <= 1, (w, h, trip, r['rows'])   # that only where there is no camera (t4's 大通り)
+            slid = [x for x in r['rows'] if abs(x['moved']) > 1]
+            assert slid == [], (w, h, trip, slid)   # up where it stays: the camera got there first
+
+# the camera's way over to him (real motion: t1's 公車站, after its talk 高橋 off the screen on a phone): a glide, slow in and slow
+# out over a few frames, not a jump; the 「！」 and the bar's words for it up only as it gets there, within a second or so, and
+# nothing moving after; the 「！」 in the screen's middle half
+GLIDE = """(async () => { """ + FRESH + TRY + RIGHT + """ fast(); at('bus', 'street'); await go('street'); await until(() => document.querySelector('#view .cr-takahashi .ev-mark'), 5000);
+  document.querySelector('#view .cr-takahashi').click(); await until(() => document.querySelector('.talk-card'), 8000);
+  window.matchMedia = mm; let t0 = 0;
+  while (document.querySelector('.talk-card')) { const card = document.querySelector('.talk-card'); t0 = performance.now();
+    if (card.classList.contains('asking')) right(card).click(); else document.querySelector('.talk').click(); await wait(40); }
+  const fr = [], busy = () => (document.querySelector('.cruise-bar .cb-busy') || {}).textContent || '', mark = () => document.querySelector('#view .cr-takahashi .ev-mark');
+  let up = 0; while (performance.now() - t0 < 3000 && (!up || fr.length < up + 8)) { await new Promise(requestAnimationFrame); const m = mark();
+    fr.push({ t: Math.round(performance.now() - t0), cam: +ycam.x.toFixed(2), m: !!m, busy: busy() }); if (m && !up) up = fr.length; }
+  const m = mark(), r = m && m.getBoundingClientRect();
+  return JSON.stringify({ fr, up, x: r ? Math.round(r.left + r.width / 2) : null, vw: innerWidth, stop: state.cruise.on.stop }); })()"""
+
+def test_the_camera_glides_over_to_takahashi_and_then_his_mark_comes_up(b):
+    r = json.loads(b.run([("metrics", (430, 932, True)), ("nav", URL), ("wait", READY), ("eval", GLIDE)], timeout=90)[-1])
+    fr, up = r['fr'], r['up']
+    assert r['stop'] == 'bye' and up, r   # the 公車站's talk over, the 「！」 up for the last stop
+    before, after = fr[:up - 1], fr[up - 1:]
+    cams = [f['cam'] for f in before]
+    moves = [b2 - a for a, b2 in zip(cams, cams[1:]) if abs(b2 - a) > 0.01]
+    assert len(moves) >= 5 and (all(d > 0 for d in moves) or all(d < 0 for d in moves)), fr   # a glide one way over frames, not a jump
+    assert all(f['busy'] != '點高橋頭上的「！」' for f in before) and all(f['busy'] == '點高橋頭上的「！」' for f in after), fr   # the words with the mark
+    assert len({f['cam'] for f in after}) == 1, fr   # still once it is up
+    assert after[0]['t'] <= 1500, fr   # not long to wait
+    assert r['vw'] / 4 - 1 <= r['x'] <= 3 * r['vw'] / 4 + 1, r   # him in the middle half
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 

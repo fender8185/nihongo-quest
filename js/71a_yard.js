@@ -231,6 +231,25 @@ function yCamSettle(yard) {   // a soft glide, slow in and slow out (the way lef
   };
   ycoast = requestAnimationFrame(step);
 }
+// the camera taken over to x and held there (free), slow in and slow out as yCamSettle's (2026-12-01: a tour's 高橋 brought in
+// from a side of the screen before his 「！」 is up; 71k_cruise inSight); a finger on the scene, the hero sent somewhere (the camera
+// with him again) or another move ends it. Drawn back (yWide): there as that ends. → how long it takes (0: there at once, or none)
+function yCamGlide(yard, x) {
+  const m = yCamMax(); if (!m || ypan) return 0;
+  const to = Math.max(-m, Math.min(m, x)), x0 = ycam.x, gap = Math.abs(to - x0); if (gap < 0.5) return 0;
+  cancelAnimationFrame(ycoast); YCAM.free = true;
+  const w = yard.querySelector('.yworld'); if (w) w.classList.remove('glide');   // not the quick CSS glide over it as well
+  if (YWIDE.on || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { yCamTo(yard, to); return 0; }
+  const ms = Math.min(900, 420 + gap * 6), t0 = performance.now();
+  const step = (now) => {
+    if (!yard.isConnected || ypan || !YCAM.free) return;
+    const k = YWIDE.on ? 1 : Math.max(0, Math.min(1, (now - t0) / ms));   // drawn back meanwhile: there as that ends
+    yCamTo(yard, x0 + (to - x0) * (1 - Math.cos(Math.PI * k)) / 2);
+    if (k < 1) ycoast = requestAnimationFrame(step);
+  };
+  ycoast = requestAnimationFrame(step);
+  return ms;
+}
 // where a yard ware may stand: on the lawn (whole within the middle 1200px; y 14–196 px up), off the path from the door (LANE),
 // the house front, the mailbox and the way out at the path's end, and clear of the others (their ground:
 // width × scale across, depth × scale deep)
