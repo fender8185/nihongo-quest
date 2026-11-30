@@ -371,7 +371,6 @@ function grammarPreviewHtml(e, pct) {
       ${prBarHtml(pct)}
       ${prCountHtml()}
     </div>
-    ${sessionNoteHtml()}
     <div class="q-card pq-card" data-pq-kind="g">
       <div class="q-label">${pqLabelHtml('g', `${e.relearn ? '常錯 · ' : ''}${u.short}`)}${e.relearn ? '<span class="chip chip-bad">再看一次</span>' : '<span class="chip chip-accent">新</span>'}</div>
       <div class="q-instr">${e.relearn ? '這一段的題目錯過好幾次，先再看一遍講義，等一下再考。' : '先看這一段講義，接下來的題目會考這裡的用法。'}</div>

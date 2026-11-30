@@ -476,7 +476,7 @@ function dailyQueue(size = SESSION_SIZE) {
 }
 
 // A practice the learner starts on purpose (單元／單字／漢字): what is due today in that scope and the new items still
-// within today's quota. When that is under five questions the set becomes a labelled drill (`drill`): items of the scope
+// within today's quota. When that is under five questions the set becomes a drill (`drill`): items of the scope
 // not answered today, the shakiest first (shortest correct streak, lowest level).
 function scopeQueue(pool, fresh, size) {
   const t = todayStr();
@@ -518,7 +518,6 @@ function buildMistakeQueue(size = 20) {
 }
 
 // ---------- session lifecycle ----------
-const DRILL_NOTE = '這個範圍今天沒有幾題要複習，這組先練最不熟的。';
 const MODE_TITLE = { daily: '今日練習', unit: '單元練習', vocab: '單字練習', mistakes: '錯題練習', ai: 'AI 題目', kanji: '漢字練習', kana: '假名', items: '練習', stage: '階段測驗' };
 function startSession(mode, opt = {}) {
   let entries = [];
@@ -528,24 +527,19 @@ function startSession(mode, opt = {}) {
     if (!opt.extra && dailyPlan(size).remaining === 0) opt = Object.assign({}, opt, { extra: true });   // the day is done (e.g. 再練一組 on the summary): offer the 加練 set
     const r = opt.extra ? extraQueue() : dailyQueue(size);
     entries = r.items.map(item => ({ item }));
-    // the day's note (fewer new items today, a level to finish first) over the first question of the day's first set (1.1.0:
-    // 書房 has no card for it; 學習分析's 今天 card keeps it all day)
-    meta = { newCount: r.newCount, reviewCount: r.reviewCount, note: !opt.extra && itemsDoneToday() === 0 ? dailyPlan(size).note || '' : '' };
+    // no note over the practice (2026-11-30, the user: 「每天第一次答題開頭…近期狀況錯得較多等等的資訊…要拉掉」): the day's note (fewer new
+    // items today, a level to finish first) is on 學習分析's 今天 card only, and a drill says nothing either
+    meta = { newCount: r.newCount, reviewCount: r.reviewCount };
   } else if (mode === 'unit') {
-    const uq = buildUnitQueue(opt.unit, opt.size || 15);
-    entries = uq.map(item => ({ item }));
-    meta = { unit: opt.unit, note: uq.drill ? DRILL_NOTE : '' };
+    entries = buildUnitQueue(opt.unit, opt.size || 15).map(item => ({ item }));
+    meta = { unit: opt.unit };
   } else if (mode === 'vocab') {
     if ((opt.filter || '').startsWith('c:')) opt.title = opt.title || `主題練習・${opt.filter.slice(2)}`;
-    const vq = buildVocabQueue(opt.filter || 'all', opt.size || 20);
-    entries = vq.map(item => ({ item }));
-    meta = { note: vq.drill ? DRILL_NOTE : '' };
+    entries = buildVocabQueue(opt.filter || 'all', opt.size || 20).map(item => ({ item }));
   } else if (mode === 'mistakes') {
     entries = buildMistakeQueue(opt.size || 20);
   } else if (mode === 'kanji') {
-    const kq = buildKanjiQueue(opt.size || 15, opt.lv || null);
-    entries = kq.map(item => ({ item }));
-    meta = { note: kq.drill ? DRILL_NOTE : '' };
+    entries = buildKanjiQueue(opt.size || 15, opt.lv || null).map(item => ({ item }));
   } else if (mode === 'kana') {   // 假名: due ones first, then the next unseen in 五十音 order
     const t = todayStr(); const size = opt.size || SESSION_SIZE;
     const rowOk = (x) => (opt.row === undefined || x.row === opt.row) && (!opt.script || x.script === opt.script);   // one row of one table on purpose
@@ -775,10 +769,9 @@ function renderPractice() {
   view.innerHTML = `
     <div class="pr-top pq-top">
       <button type="button" class="btn btn-ghost btn-icon" data-act="exit-practice" title="結束練習（Esc）" aria-label="結束練習">${icon('close')}</button>
-      ${prBarHtml(pct)}
+      ${prBarHtml(pct, just)}
       ${prCountHtml()}
     </div>
-    ${sessionNoteHtml()}
     <div class="q-card pq-card${read ? ' rp-card' : ' pq-fit'}${just}" data-pq-kind="${esc(q.kind || '')}">
       <div class="q-label">${pqLabelHtml(q.kind, q.label)}${e.requeued ? '<span class="chip">再練一次</span>' : ''}${e.encore ? '<span class="chip">換個方式再考</span>' : ''}${ladder}${leech}${q.kind !== 'm' ? srsBadge(q.key) : ''}</div>
       <div class="q-instr">${esc(q.instr || '')}</div>
@@ -895,12 +888,12 @@ window.addEventListener('resize', () => { const e = currentEntry(); if (!e || e.
 // out by the same rule as a reading question's panel (.pq-fit, css/app.css): its stem — and the Chinese under it — give way and scroll in
 // place, saying so as the reading question does, the options never; so are they kept where they were read to across the answer's draw.
 // A box's content that grows inside it (a listening question's progress line under its play button) is watched too: its blocks. The card
-// is held to the room from its top to the screen's foot (--pq-at: its top on the page, measured again as the bar or a session's note over
-// it changes height)
+// is held to the room from its top to the screen's foot (--pq-at: its top on the page, measured again as the bar over it changes
+// height)
 const RP_BOX = '.passage, .rp-ask > .q-stem, .pq-fit, .pq-fit > :is(.q-stem, .q-sub)';
 const RP_RO = window.ResizeObserver ? new ResizeObserver((ens) => ens.forEach((en) => {
   if (!en.target.isConnected) return;   // a strip or box the page has let go of (a preview, the summary, ✕ drew over it): its last, empty size is nobody's to answer
-  if (en.target.matches('#view > :is(.pr-top, .plan-note)')) { pqAt(); return; }
+  if (en.target.matches('#view > .pr-top')) { pqAt(); return; }
   const el = en.target.matches(RP_BOX) ? en.target : en.target.parentElement;
   if (el.matches('.passage')) rpUnder(document.getElementById('view')); else rpMore(el); })) : null;
 // what the last card gave the observers to watch is let go as the view is drawn over: by a draw that has nothing of its own to watch (a new
@@ -960,7 +953,7 @@ function rpFit(view, e) {
   } else {
     pqAt();
     if (document.fonts && document.fonts.status === 'loading') document.fonts.ready.then(() => { pqAt(); if (!e.done) pqSqueeze(card, e, true); });
-    if (RP_RO) view.querySelectorAll(':scope > :is(.pr-top, .plan-note)').forEach((el) => RP_RO.observe(el));
+    if (RP_RO) view.querySelectorAll(':scope > .pr-top').forEach((el) => RP_RO.observe(el));
     if (e.done && e.pqCardH && e.pqCardH[1] === window.innerWidth && view.querySelector('.fb-sheet')) { card.style.height = `${e.pqCardH[0]}px`; card.style.flexGrow = '0'; }
     pqSqueeze(card, e);
   }
@@ -1051,22 +1044,32 @@ function sessionCount() {
   return { before: at, n: Math.min(at + 1, es.length), total: es.length + owed };
 }
 // the bar on top of a practice card slides from where the last card left it (1.0.41); the same card drawn again keeps still. test.5 (A2):
-// 16 px, a warm fill and a 梅 bead riding its tip (.pq-bar, .pq-bead: in the fill, so it slides with it and stays put with motion reduced)
-function prBarHtml(pct) {
-  const from = SESSION.barPct; SESSION.barPct = pct;
+// 16 px, a warm fill and a 梅 bead riding its tip (.pq-bar, .pq-bead: in the fill, so it slides with it and stays put with motion reduced).
+// 2026-11-30 (the user took all three of the bar's ideas): it never slides back — a review missed brings its 再練一次, the total grows by one
+// (the count says +1: prCountHtml) and the bar holds where it was (it slid back 2–3% under the miss before); the bead buds, half opens and
+// blooms over the set (pq-bud, pq-half, pq-full; a pop as it turns: pq-turn) and glows on 連對 10, 20 … (pq-glow); 連對 N rides with it from
+// three on, on the track ahead of it or, from 65% (the room left at 360 px), in the fill behind it (pq-in). just: renderPractice's answer flag
+function prBarHtml(pct, just = '') {
+  const from = SESSION.barPct; if (from != null && pct < from) pct = from; SESSION.barPct = pct;
   const slide = from != null && from !== pct;
-  return `<div class="bar pq-bar"><span${slide ? ' class="slide"' : ''} style="${slide ? `--from:${from}%;` : ''}width:${pct}%"><i class="pq-bead"></i></span></div>`;
+  const stage = pct < 34 ? 'bud' : pct < 67 ? 'half' : 'full', turned = SESSION.beadStage != null && SESSION.beadStage !== stage; SESSION.beadStage = stage;
+  const e = currentEntry(), ok = just === ' just-ok', big = ok && Boolean(e && e.comboBig), combo = SESSION.combo || 0;
+  const tag = combo >= 3 ? `<b class="pq-combo${pct >= 65 ? ' pq-in' : ''}${ok ? ' pq-pop' : ''}${big ? ' pq-big' : ''}" aria-hidden="true">連對 ${combo}</b>` : '';
+  return `<div class="bar pq-bar"><span${slide ? ' class="slide"' : ''} style="${slide ? `--from:${from}%;` : ''}width:${pct}%"><i class="pq-bead pq-${stage}${turned ? ' pq-turn' : ''}${big ? ' pq-glow' : ''}"></i>${tag}</span></div>`;
 }
+// the count; a miss that grows the total (its 再練一次) says +1 beside it, rising and fading over 1.8 s on that question — a draw again in
+// that time (a sync, route) picks the fade up where it was (a negative delay), not from the start and not dropping it; the total
+// shrinking back (手滑) takes it away
+const PLUS_MS = 1800;
 function prCountHtml() {
-  const c = sessionCount();
-  return `<div class="pr-count">${c.n} / ${c.total}</div>`;
+  const c = sessionCount(), now = Date.now();
+  if (SESSION.countTotal != null && c.total > SESSION.countTotal) SESSION.plus = { n: c.total - SESSION.countTotal, at: now, idx: SESSION.idx };
+  else if (SESSION.countTotal != null && c.total < SESSION.countTotal) SESSION.plus = null;   // 手滑，不算 took the 再練一次 back: no +1 left over it
+  SESSION.countTotal = c.total;
+  const p = SESSION.plus, age = p ? now - p.at : PLUS_MS;
+  const plus = p && p.idx === SESSION.idx && age < PLUS_MS ? `<span class="pq-plus" aria-hidden="true" title="答錯的題目等一下會再練一次"${age > 0 ? ` style="animation-delay:-${age}ms"` : ''}>+${p.n}</span>` : '';
+  return `<div class="pr-count">${c.n} / ${c.total}${plus}</div>`;
 }
-// the session's note (the day's, or a drill's) over its first screen, a question or a new item's preview — answered too (test.5's Task 4:
-// it went with the answer, and the card moved up under the result)
-function sessionNoteHtml() { return SESSION.idx === 0 && SESSION.meta && SESSION.meta.note ? `<div class="plan-note">${esc(SESSION.meta.note)}</div>` : ''; }
-// the same note as a line of the first question's result (fb-meta), shown only where it is hidden over the question — an SE, a phone on its
-// side: Ruling 36's switch, .pq-rp-note in css/app.css (test.5's Task 4, fix round 1: a drill's note has no other place)
-function sessionNoteInResult() { return SESSION.idx === 0 && SESSION.meta && SESSION.meta.note ? `<span class="pq-rp-note">${esc(SESSION.meta.note)}</span>` : ''; }
 function previewHtml(e, pct) {
   if (e.item.kind === 'g') return grammarPreviewHtml(e, pct);
   if (e.item.kind === 'a') return kanaPreviewHtml(e, pct);
@@ -1079,7 +1082,6 @@ function previewHtml(e, pct) {
       ${prBarHtml(pct)}
       ${prCountHtml()}
     </div>
-    ${sessionNoteHtml()}
     <div class="q-card pq-card" data-pq-kind="v">
       <div class="q-label">${pqLabelHtml('v', `${e.relearn ? '常錯 · ' : ''}${lvLabel(v.lv)} · ${vocabTheme(v)}`)}${e.relearn ? '<span class="chip chip-bad">再看一次</span>' : '<span class="chip chip-accent">新</span>'}</div>
       <div class="q-instr">${e.relearn ? '這個字錯過好幾次，先再看一遍，等一下再考。' : '先看一遍，接著會用幾種方式考這個字。'}</div>
@@ -1111,7 +1113,6 @@ function kanaPreviewHtml(e, pct) {
       ${prBarHtml(pct)}
       ${prCountHtml()}
     </div>
-    ${sessionNoteHtml()}
     <div class="q-card pq-card" data-pq-kind="a">
       <div class="q-label">${pqLabelHtml('a', a.script === 'hira' ? '平假名' : '片假名')}<span class="chip chip-accent">新</span></div>
       <div class="q-instr">先看一遍、聽一次，等一下會考。</div>
@@ -1447,7 +1448,7 @@ function feedbackHtml(e, sheet = false, reveal = sheet, chips = '', tools = '') 
         : icon('cross') + `<span>答錯了，正確答案是「<span class="jp">${q.kanaOptions ? `${esc(jaPlain(right.text))}（${esc(q.optKana[right.text])}）` : right.jp || q.picOptions ? optionHtml(q, right) : esc(right.text)}</span>」</span>`}</div>
       ${chosen}${reveal && q.revealHtml ? q.revealHtml : ''}${diff}${full}${example}
       ${why ? `<div class="fb-why mt-2">${md(why)}</div>` : ''}
-      <div class="fb-meta">${chips ? `<span class="pq-rp-chips">${chips}</span>` : ''}${q.point && q.kind === 'g' ? `<span class="chip">考點：${esc(q.point)}</span>` : ''}${srsInfo}${mistake}${slip}${mNote}${sessionNoteInResult()}</div>
+      <div class="fb-meta">${chips ? `<span class="pq-rp-chips">${chips}</span>` : ''}${q.point && q.kind === 'g' ? `<span class="chip">考點：${esc(q.point)}</span>` : ''}${srsInfo}${mistake}${slip}${mNote}</div>
       <div id="aiExplainBox">${aiBoxHtml(e)}</div>
     </div>`;
 }
@@ -1603,6 +1604,7 @@ function renderSummary(view) {
   const prog = dayProgress();   // same ring as 今日: items answered today / today's items
   const dayDone = prog.left === 0;
   const first = !s.summaryShown; s.summaryShown = true;   // 1.0.41: the ring and the numbers play once, not when a sync draws it again
+  const bead = first && n && !s.quit ? document.querySelector('#view > .pr-top .pq-bead') : null, beadAt = bead && bead.getBoundingClientRect();   // the last card's, still drawn
   const gain = s.koto || (s.koto = earnKoto(s));   // 1.2.0: 言靈 for this set, worked out once
   const allRight = n >= 5 && !s.stats.wrong && !s.quit;   // 全對: a set of five or more without a miss
   const wrongList = [...wrongKeys.values()].map(r => `<div class="list-item"><div class="grow"><div class="jp">${furi(tidyPrompt(r.q.mistakePrompt || ''))}</div><div class="small muted">正確：<span class="jp">${esc(jaPlain(r.q.options[r.q.answer].text))}</span>・你選：<span class="jp">${esc(jaPlain(r.q.options[r.chosen].text))}</span></div></div></div>`).join('');
@@ -1632,7 +1634,26 @@ function renderSummary(view) {
       </div>
     </div>
     ${wrongKeys.size ? `<div class="card pq-sum"><div class="card-head"><div class="card-title">這次答錯的題目</div><span class="chip">${wrongKeys.size}</span></div><div class="list">${wrongList}</div></div>` : ''}`;
-  if (first) { playAnims(view); countUp(view); summaryReward(view, gain, allRight); }
+  if (first) { playAnims(view); countUp(view); summaryReward(view, gain, allRight); beadToRing(view, beadAt); }
+}
+// the bar's 梅, in bloom, flies from where the last card left it into the day's ring as the summary opens, and the ring bumps as it lands
+// (2026-11-30, the user took it with the bar's other two ideas); a set played to its end only (not one left with ✕), once; motion reduced: none
+function beadToRing(view, at) {
+  // the bead out of sight (a wide screen's bar scrolled away under a long result: no flight); the ring measured a frame later, nextQuestion
+  // having taken the page to its top after this draw (the review: measured here it was where a scrolled page had it)
+  if (!at || !at.width || at.bottom < 0 || at.top > innerHeight || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  requestAnimationFrame(() => {
+    const ring = view.querySelector('.pq-sum .ring'); if (!ring || !ring.isConnected) return;
+    const b = ring.getBoundingClientRect(), p0 = [at.left + at.width / 2, at.top + at.height / 2], p2 = [b.left + b.width / 2, b.top + b.height / 2];
+    const p1 = [(p0[0] + p2[0]) / 2, Math.min(p0[1], p2[1]) - 36];
+    const f = document.createElement('i'); f.className = 'pq-bead pq-full pq-fly'; document.body.appendChild(f);
+    const path = Array.from({ length: 13 }, (_, j) => { const t = j / 12, u = 1 - t, x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1];
+      return { transform: `translate(${(x - 12).toFixed(1)}px,${(y - 12).toFixed(1)}px) scale(${(1 + 0.7 * Math.sin(Math.PI * t)).toFixed(2)})`, opacity: t > 0.9 ? 0 : 1 }; });
+    f.animate(path, { duration: 750, delay: 120, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'both' }).onfinish = () => {
+      f.remove(); if (!ring.isConnected) return;
+      ring.classList.remove('pq-ring-pop'); void ring.offsetWidth; ring.classList.add('pq-ring-pop');
+    };
+  });
 }
 // 這組的收穫 (2026-11-10, the user: the summary should show what was won, and move): what rose to 熟悉 or 已熟練 in this set (the
 // chip a right answer showed, 1.0.50) and what was met for the first time — words, grammar points, kanji, kana; the chips pop in

@@ -9,12 +9,12 @@ A deterministic sample of the full sweep (scripts/sweep-question-fit.py OUT_DIR:
 every state; 12–14 minutes; --sizes and --limit run a part of it): every grammar, listening, reading, kanji, kana and 變化練習 question and six 錯題卡 is built, and
 of each vocabulary format the words its question is likeliest longest in and a stride over the rest; then of each format its 12 longest
 questions (by their text) and a stride over the rest, about 32, are drawn at each size — new, as a word missed again and again (錯題複習 and
-常錯: the widest label row), a listening question with its progress line up — and the 12 longest also under a session's note, on the 換個方式再考
+常錯: the widest label row), a listening question with its progress line up — and the 12 longest also on the 換個方式再考
 and 再練一次 label rows, and answered by a real click on a wrong option (我不會 on a tile or 配對 question), as the Chinese under the stem
 hidden (顯示中文) too. Its fix round's own checks, on every card drawn: a stem or Chinese line never taller than its own content, 還有 and the
 fade only over about a third of a line or more, 句意拼貼's pieces and 配對's words at their own size (never under 40 px) unless the card would run
-over and then squeezed no more than it takes, the wide 下一題 strip clear; and five tests of their own — a real touch swipe on the card scrolls
-the page (before the answer and after it), the set's note on an SE comes in the first result, a full 句意拼貼 line keeps 確定 in sight, and a
+over and then squeezed no more than it takes, the wide 下一題 strip clear; and four tests of their own — a real touch swipe on the card scrolls
+the page (before the answer and after it), a full 句意拼貼 line keeps 確定 in sight, and a
 phone's address bar come back over a squeezed card squeezes it again (the re-review's NB-1).
 
 The final fix (2026-11-28; the final review's Important 1 and 2): a practice card going away — a set played to its summary, one left with ✕ after four
@@ -141,14 +141,12 @@ KIT = r"""const wait = (ms) => new Promise((r) => setTimeout(r, ms)), R0 = Math.
       out.push(...top, ...rest.filter((_, k) => k % n === 0)); });
     return out.sort((a, c) => a.i - c.i); };
   const it0 = REG.vocab.find((v) => v.builtin); startSession('items', { items: [it0, it0] }); route(); const e = currentEntry(); e.preview = false;
-  const NOTE = '最近錯得比較多、錯題本比較滿，今天新內容少一點（5 題）。先把 N5 的單字（還剩 12 個）和漢字（還剩 8 個）學完，再開始第 3–4 週・て形。';
-  // a card drawn as the app draws it: modes new, leech (錯題複習 and 常錯), prog (a listening question's progress line up), note (the day's
-  // note over the first question), encore (換個方式再考, on a word missed again and again) and requeued (再練一次, the same)
+  // a card drawn as the app draws it: modes new, leech (錯題複習 and 常錯), prog (a listening question's progress line up), encore (換個方式再考, on a word missed again and again) and requeued (再練一次, the same)
   const draw = (x, mode) => { const { it, q } = x, nb = q.kind === 'm';
     e.item = nb ? undefined : it; e.mistake = nb ? state.mistakes.find((y) => y.id === q.mistakeId) : undefined; e.q = q; e.done = false; e.chosen = undefined; e.requeued = mode === 'requeued'; e.encore = mode === 'encore';
     ['spell', 'order', 'zh', 'conj', 'match', 'blockH', 'lineH', 'pqRowH', 'pqCardH', 'pqSq', 'typed', 'zhShown', 'srs', 'missed', 'undo', 'slip', 'lvUp', 'mistakeDone', 'justAnswered', 'combo', 'comboBig', 'comboBefore'].forEach((k) => delete e[k]);
     e.autoPlayed = true; e.rpTop = 0; e.rpStem = 0; e.rpSub = 0; e.rpCard = 0; e.rpStemH = 0;
-    SESSION.idx = 0; SESSION.combo = 0; SESSION.meta = Object.assign({}, SESSION.meta, { note: mode === 'note' ? NOTE : '' });
+    SESSION.idx = 0; SESSION.combo = 0;
     if (q.key) { if (mode === 'leech' || mode === 'encore' || mode === 'requeued') state.srs[q.key] = LEECH(); else delete state.srs[q.key]; }
     renderPractice(); window.scrollTo(0, 0);
     if (mode === 'prog') { const sp = document.getElementById('speechProg'); if (sp) { sp.hidden = false; sp.querySelector('.lab').textContent = '第 1 / 6 句'; } } };
@@ -218,11 +216,11 @@ KIT = r"""const wait = (ms) => new Promise((r) => setTimeout(r, ms)), R0 = Math.
     for (const x of xs) { draw(x, 'new'); void document.body.offsetHeight; } await wait(300); if (document.fonts) await document.fonts.ready; await wait(100);
     const fails = [], next = [], moves = [], audits = [], strips = [], n = {}, steps = { sq: 0, tight: 0, pack: 0 }; let answered = 0, giveups = 0;
     for (const x of xs) { n[x.q.fmt] = (n[x.q.fmt] || 0) + 1; const key = x.q.key || x.it.key;
-      for (const mode of ['new', 'leech'].concat(x.q.fmt === 'l-dialog' || x.q.fmt === 'l-resp' ? ['prog'] : [], x.top ? ['note'] : [], phone && x.top ? ['encore', 'requeued'] : [])) {
+      for (const mode of ['new', 'leech'].concat(x.q.fmt === 'l-dialog' || x.q.fmt === 'l-resp' ? ['prog'] : [], phone && x.top ? ['encore', 'requeued'] : [])) {
         draw(x, mode); if (mode === 'prog') await wait(80);   // the progress line grows the stem: the observers (rpFit) say so a frame later
         const m = check(); if (bad(m)) fails.push([key, x.q.fmt, x.tag, mode, m]); audit().forEach((a) => audits.push([key, x.q.fmt, mode].concat(a)));
         const cd = document.querySelector('#view > .q-card.pq-fit'); if (cd) { if (parseFloat(cd.style.getPropertyValue('--pq-sq')) > 0) steps.sq++; if (cd.classList.contains('pq-tight')) steps.tight++; if (cd.classList.contains('pq-pack')) steps.pack++; } }
-      if (x.top) for (const mode of phone ? ['new', ['leech', 'note', 'encore', 'requeued'][x.i % 4]] : ['new']) {
+      if (x.top) for (const mode of phone ? ['new', ['leech', 'encore', 'requeued'][x.i % 3]] : ['new']) {
         draw(x, mode); const [shown, moved, strip, giveup] = answer(x); answered++; if (giveup) giveups++;
         if (!shown) next.push([key, x.q.fmt, mode]); if (moved) moves.push([key, x.q.fmt, mode, moved]); if (strip) strips.push([key, x.q.fmt, strip]); } }
     state.settings.showZh = zh0;
@@ -247,7 +245,7 @@ TOUCH = r"""
   // (need: a part of the card a swipe is to start on, in sight there too — the Chinese line: the re-review's NB-6)
   const find = (tags, need) => { build(pick(tags)); const xs = QS.slice().sort((a, c) => size(c.q) - size(a.q) || a.i - c.i).slice(0, 220);
     const seen = () => { if (!need) return true; const el = document.querySelector(need), r = el && el.getBoundingClientRect(); return Boolean(r) && r.height > 0 && r.top < innerHeight - 70 && r.bottom > 70; };
-    for (const mode of ['new', 'leech', 'note']) for (const x of xs) { draw(x, mode); const t = tools(); if (t && t[0] > innerHeight - 4 && document.scrollingElement.scrollHeight > innerHeight + 4 && seen()) { cur = [x, mode]; return [x.tag, x.q.key || x.it.key, mode]; } }
+    for (const mode of ['new', 'leech']) for (const x of xs) { draw(x, mode); const t = tools(); if (t && t[0] > innerHeight - 4 && document.scrollingElement.scrollHeight > innerHeight + 4 && seen()) { cur = [x, mode]; return [x.tag, x.q.key || x.it.key, mode]; } }
     return null; };
   // the longest card of the formats asked for whose Chinese line, the card answered (a wrong option), is above the result panel: drawn again
   // unanswered, the centre of the wrong option a finger taps
@@ -273,10 +271,7 @@ TOUCH = r"""
   const line = () => { const card = document.querySelector('#view > .q-card'), ok = document.querySelector('.q-card [data-act="tiles-submit"]');
     const cs = getComputedStyle(card), mask = cs.maskImage || cs.webkitMaskImage || 'none';
     return { over: Math.round((card.scrollHeight - card.clientHeight) * 10) / 10, top: Math.round(card.scrollTop * 10) / 10, more: card.classList.contains('rp-more'), mask, whole: Boolean(ok) && whole(ok), hit: Boolean(ok) && hit(ok, '[data-act="tiles-submit"]'), on: Boolean(ok) && !ok.disabled, at: ok ? center('.q-card [data-act="tiles-submit"]') : null, h: innerHeight }; };
-  // the day's note, over the question and in the result: where it shows, and how tall
-  const noteIn = () => { const top = document.querySelector('#view > .plan-note'), res = document.querySelector('.fb-sheet .pq-rp-note');
-    return { top: top ? [getComputedStyle(top).display, Math.round(top.getBoundingClientRect().height)] : null, res: res ? [getComputedStyle(res).display, Math.round(res.getBoundingClientRect().height), res.textContent] : null, sheet: Boolean(document.querySelector('.fb-sheet')), second: (() => { SESSION.idx = 1; const s = sessionNoteHtml() + (typeof sessionNoteInResult === 'function' ? sessionNoteInResult() : ''); SESSION.idx = 0; return s; })() }; };
-  return { L, build, draw, check, whole, hit, size, pick, fresh, find, subAbove, squeezed, drawAt, again, point, center, tools, panel, longLine, order, tileAt, line, noteIn, NOTE, get QS() { return QS; } };"""
+  return { L, build, draw, check, whole, hit, size, pick, fresh, find, subAbove, squeezed, drawAt, again, point, center, tools, panel, longLine, order, tileAt, line, get QS() { return QS; } };"""
 API = "window.T = (() => { " + KIT + TOUCH + " })()"
 
 FORMATS = {'v-meaning', 'v-recall', 'v-cloze', 'v-reading', 'v-kanji', 'v-listen', 'v-spell', 'v-match', 'v-pic', 'v-para', 'g-choice', 'g-meaning', 'g-zh', 'g-fill-type', 'g-order',
@@ -300,14 +295,14 @@ def test_every_question_shows_all_its_options_from_its_first_frame_at_every_size
     for (w, h), res in results.items():
         r, z = res['r'], res['z']
         assert sum(r['n'].values()) == len(r0['idx']), (w, h, sum(r['n'].values()))   # the same sample at every size
-        assert r['fails'] == [], (w, h, len(r['fails']), r['fails'][:8])   # every option whole and tapped, the stem begun — new, missed again and again, playing, under a note, on the 換個方式再考 and 再練一次 rows
+        assert r['fails'] == [], (w, h, len(r['fails']), r['fails'][:8])   # every option whole and tapped, the stem begun — new, missed again and again, playing, on the 換個方式再考 and 再練一次 rows
         assert r['next'] == [], (w, h, r['next'][:8])   # answered for real: 下一題 in sight and tapped
         assert r['answered'] >= 400 and r['giveups'] >= 80 and (w > 600 or (r['answered'] >= 800 and r['giveups'] >= 170)), (w, h, r['answered'], r['giveups'])   # the longest 12 of every format (a phone: in two states each), 我不會 on a tile or 配對 question among them
         assert r['audits'] == [], (w, h, len(r['audits']), r['audits'][:8])   # floors, 還有 and fades, tile and word sizes, the squeeze (see audit)
         # the sample reaches every step of the squeeze where the screen needs it (else the audit would say nothing): pieces' and words' padding,
-        # their lines closer, 句意拼貼 two to a row (an SE)
+        # their lines closer (an SE: at 360×640 none needs it since the day's note left the practice, 2026-11-30), 句意拼貼 two to a row (an SE)
         if (w, h) == (375, 553): assert r['steps']['sq'] >= 10 and r['steps']['tight'] >= 1 and r['steps']['pack'] >= 1, (w, h, r['steps'])
-        if (w, h) == (360, 640): assert r['steps']['sq'] >= 5 and r['steps']['tight'] >= 1, (w, h, r['steps'])
+        if (w, h) == (360, 640): assert r['steps']['sq'] >= 5, (w, h, r['steps'])
         if w > 600: assert r['strips'] == [], (w, h, r['strips'][:8])   # the wide 下一題 strip: no band over the card, taps let through
         # answered on a phone nothing under the result panel moves (the card keeps its height; an audio option's top stays as it shows its
         # words; 我不會 on a tile question keeps the line's height): a label row too — 新 turning into dots, a miss's 錯題複習, 換個方式再考,
@@ -338,12 +333,14 @@ def test_a_touch_swipe_on_the_card_scrolls_the_page_before_and_after_an_answer(b
                 assert y > 0 and tools and tools[1] <= h + 1, (w, h, 'before the answer', where, found, y, tools)   # the page went up, the tool row whole in sight
             assert len(swipes) >= 2, (w, h, swipes)
             # from the Chinese line under the stem too (the re-review's NB-6: a containment put back on it alone passed), on a card that has one in sight
+            # (an SE: at 430×740 no card runs that far over since the day's note left the practice, 2026-11-30)
             found = await ev("T.find(['g-zh', 'g-meaning*', 'g-fill-type', 'g-choice', 'l-dialog', 'k-read', 'v-meaning', 'v-cloze'], '.q-card > .q-sub')")
-            assert found, (w, h, 'no question leaves the tool row under the screen with its Chinese line in sight')
-            pt = await ev("T.again(); T.point('.q-card > .q-sub')")
-            for _ in range(3): await swipe(call, pt[0], pt[1], -300)
-            tools, y = await ev("T.tools()"), await ev("Math.round(scrollY)")
-            assert y > 0 and tools and tools[1] <= h + 1, (w, h, 'before the answer', '.q-sub', found, y, tools)
+            assert found or h > 600, (w, h, 'no question leaves the tool row under the screen with its Chinese line in sight')
+            if found:
+                pt = await ev("T.again(); T.point('.q-card > .q-sub')")
+                for _ in range(3): await swipe(call, pt[0], pt[1], -300)
+                tools, y = await ev("T.tools()"), await ev("Math.round(scrollY)")
+                assert y > 0 and tools and tools[1] <= h + 1, (w, h, 'before the answer', '.q-sub', found, y, tools)
             # after a real tap on a wrong option: swipes up the card's part above the panel, until the page stops — every option above the panel
             for tag in ['v-meaning', 'l-dialog']:
                 for where in ['.q-card > .q-label', '.q-card > .q-stem', '.q-card .opt']:
@@ -376,27 +373,6 @@ def test_a_touch_swipe_on_the_card_scrolls_the_page_before_and_after_an_answer(b
                 assert p['sheet'] and p['y'] > 0 and p['last'] <= p['sheet'] + 1, (w, h, 'after the answer', '.q-sub', key, p)
         drive(b, w, h, main)
 
-def test_the_set_note_is_over_the_first_question_and_on_an_se_in_its_result(b):
-    # the day's or a drill's note (SESSION.meta.note) is over the set's first question on a phone — but on an SE (≤ 600 px tall: the room is the
-    # question's) it comes in that question's result panel instead, one line of its fb-meta (.pq-rp-note: Ruling 36's switch); none on the second
-    for w, h, se in [(375, 553, True), (360, 640, False), (430, 740, False)]:
-        async def main(call, ev):
-            await ev(API)
-            await ev("T.build(T.pick(['v-meaning']))")
-            pt = await ev("T.fresh('v-meaning', 'note')")   # the longest 意思 question, under the note: the tap that answers it wrong
-            before = await ev("T.noteIn()")
-            await tap(call, pt[0], pt[1])
-            after = await ev("T.noteIn()")
-            assert before['top'] is not None and before['res'] is None and not before['sheet'], (w, h, before)
-            assert after['sheet'] and after['second'] == '', (w, h, after)   # a result panel; the second question has no note, over it or in its result
-            if se:
-                assert before['top'][0] == 'none' and before['top'][1] == 0, (w, h, before)   # none over the question
-                assert after['res'] and after['res'][0] != 'none' and after['res'][1] > 0 and '今天新內容少一點' in after['res'][2], (w, h, after)   # in its result
-            else:
-                assert before['top'][0] != 'none' and before['top'][1] > 20, (w, h, before)   # over the question as before
-                assert after['res'] is None or after['res'][0] == 'none', (w, h, after)   # and not twice
-        drive(b, w, h, main)
-
 def test_a_full_sentence_line_keeps_the_ok_button_in_sight_and_a_card_that_scrolls_says_so(b):
     # 句意拼貼 filled to its last piece by real taps: the line grows by the pieces placed and can run the card over (up to ~60 px at 375×553);
     # the card stays scrolled to its end, so 確定 is whole and tappable, and where it is scrolled up it fades its foot (rp-more)
@@ -425,7 +401,7 @@ def test_a_bar_come_back_over_a_squeezed_card_squeezes_it_again(b):
     # a phone's address bar comes and goes as the page scrolls: the screen's height alone changes. A card drawn while the bar was gone (its pieces
     # or words squeezed for the taller screen, or not at all) runs over once the bar is back: it is squeezed again for the shorter one, every
     # control whole and tapped where it shows (the fix round's re-review, NB-1: options 4–58 px under the card's foot on 375×553)
-    for w, h, mode in [(375, 553, 'new'), (360, 640, 'note')]:
+    for w, h, mode in [(375, 553, 'new'), (360, 640, 'leech')]:
         async def main(call, ev):
             await ev(API)
             places = await ev(f"T.squeezed(['g-zh', 'v-match'], {json.dumps(mode)}, 4)")
@@ -442,8 +418,7 @@ def test_a_bar_come_back_over_a_squeezed_card_squeezes_it_again(b):
         drive(b, w, h, main)
 
 # the preview cards (a new word's — a relearn's, 再看一次, too — a new kana's, a lesson section's two pages): drawn as the app draws them, each measured
-# at its first frame (right after the draw, the layout forced) and settled (two frames and the web fonts later), as it is and under the day's note
-# (over the first card of the day: on a wide screen the longest word's 看完了 was under the foot of a 1024×768 screen by 38 px with it). Not the
+# at its first frame (right after the draw, the layout forced) and settled (two frames and the web fonts later). Not the
 # question kit above: that one marks every item learned, and a learned item has no preview. A word's preview is the tallest of the 40 whose texts are
 # the longest (the weight of its two examples, their Chinese and its meaning, a picture counting), a kana's and a section's the tallest of all of them
 PVKIT = r"""
@@ -479,10 +454,8 @@ PVKIT = r"""
   const clear = async () => { window.scrollTo(0, 1e6); await frames(); const last = document.querySelector('#view .preview').lastElementChild, strip = document.querySelector('#view > .pr-actions'), y = scrollY;
     const out = { y: Math.round(y), clear: R(last).bottom <= R(strip).top + 0.5, gap: Math.round(R(strip).top - R(last).bottom), last: last.className }; window.scrollTo(0, 0); await frames(); return out; };
   const shape = () => ({ pic: Boolean(document.querySelector('.preview .pic')), examples: document.querySelectorAll('.preview .example').length, bad: Boolean(document.querySelector('.q-label .chip-bad')), left: document.querySelectorAll('#view > .pr-actions .left .btn').length, page: (document.querySelector('.preview.grammar') || { dataset: {} }).dataset.page || '' });
-  const NOTE = '最近錯得比較多、錯題本比較滿，今天新內容少一點（5 題）。先把 N5 的單字（還剩 12 個）和漢字（還剩 8 個）學完，再開始第 3–4 週・て形。';
-  const run = async () => { const out = {}; for (const [k, draw] of Object.entries(CASES)) for (const note of [false, true]) { const name = note ? k + '+note' : k; draw();
-      if (note) { SESSION.meta = Object.assign({}, SESSION.meta, { note: NOTE }); renderPractice(); window.scrollTo(0, 0); }
-      const first = probe(name); await frames(); if (document.fonts) await document.fonts.ready; const settled = probe(name); out[name] = { first, settled, end: await clear(), shape: shape(), note: Boolean(document.querySelector('#view > .plan-note')) === note }; }
+  const run = async () => { const out = {}; for (const [k, draw] of Object.entries(CASES)) { draw();
+      const first = probe(k); await frames(); if (document.fonts) await document.fonts.ready; const settled = probe(k); out[k] = { first, settled, end: await clear(), shape: shape() }; }
     out.keys = { word: word.key, kana: kana.key, sec1: lessonSecKey(sec1), sec2: lessonSecKey(sec2) }; SESSION = null; document.body.classList.remove('practicing'); return out; };"""
 
 def test_every_preview_shows_its_main_button_from_its_first_frame_at_every_size(b):
@@ -503,8 +476,7 @@ def test_every_preview_shows_its_main_button_from_its_first_frame_at_every_size(
         assert sh['kana']['left'] == 3 and r['kana']['first']['main']['text'] == '看完了', (w, h, sh['kana'], r['keys'])
         assert sh['g1']['page'] == '1' and r['g1']['first']['main']['text'] == '下一頁：例句' and sh['g2']['page'] == '2' and sh['g2']['examples'] >= 1 and r['g2']['first']['main']['text'] == '看完了', (w, h, sh['g1'], sh['g2'])
         wide_free = 0
-        for k in ('word', 'relearn', 'kana', 'g1', 'g2', 'word+note', 'relearn+note', 'kana+note', 'g1+note', 'g2+note'):
-            assert r[k]['note'], (w, h, k, 'the day\'s note over the card (or not)')
+        for k in ('word', 'relearn', 'kana', 'g1', 'g2'):
             for when in ('first', 'settled'):
                 p = r[k][when]
                 assert not p.get('missing') and p['main']['whole'] and p['main']['hit'], (w, h, k, when, p)   # the main button whole in the screen and tapped at its middle
@@ -519,7 +491,7 @@ def test_every_preview_shows_its_main_button_from_its_first_frame_at_every_size(
                     if not p['strip']['held']: assert abs(p['strip']['under'] - 14) <= 0.5, (w, h, k, when, p['strip'])   # where it stands in the page, its buttons 14 px under the card, as before
             if not phone: wide_free += sum(1 for when in ('first', 'settled') if not r[k][when]['strip']['held'])
             assert r[k]['end']['clear'], (w, h, k, r[k]['end'])   # scrolled to its end, the card's last line is above the strip
-            if phone and k.split('+')[0] in ('word', 'relearn', 'g1', 'g2'): assert r[k]['first']['scroll'] > 0 and r[k]['end']['y'] > 0, (w, h, k, r[k])   # (the page really is longer than the screen: it scrolls)
+            if phone and k in ('word', 'relearn', 'g1', 'g2'): assert r[k]['first']['scroll'] > 0 and r[k]['end']['y'] > 0, (w, h, k, r[k])   # (the page really is longer than the screen: it scrolls)
         assert phone or wide_free > 0, (w, h, 'no card short enough for its strip to stand in the page')
 
 # what js/30_report.js would send to public.app_errors, listened for from before the app's first script: an uncaught error (not a ResizeObserver

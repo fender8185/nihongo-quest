@@ -6,7 +6,7 @@ samples it for scripts/test.sh; this is all of it, 12–14 minutes. Not a test: 
       OUT_DIR  where the results go (made if it is not there): sweep-NAME-<WxH>.json, one a size
       --root   the tree served (default: this repo; a `git archive` of another commit to compare two builds)
       --label  names the results (default: head)
-      --modes  a comma list of new, leech, prog, note, ans, ansleech, ansnote (default: all but ansleech)
+      --modes  a comma list of new, leech, prog, ans, ansleech (default: all but ansleech)
       --sizes  a comma list of WxH (default: the 8 sizes of the matrix)
       --limit  about N questions a mode instead of every one: every n-th of the questions built, whatever its format — to see that the sweep still runs
                (--sizes 375x553 --limit 300: a couple of minutes, most of it building the questions)
@@ -24,7 +24,7 @@ import websockets
 from cdp import _Chrome, free_port
 READY = "typeof state === 'object' && !!state.updatedAt && typeof speakScript === 'function'"
 SIZES = ["360x640", "375x553", "390x664", "412x780", "430x740", "768x1024", "1024x768", "1280x800"]
-MODES = ["new", "leech", "prog", "note", "ans", "ansleech", "ansnote"]
+MODES = ["new", "leech", "prog", "ans", "ansleech"]
 
 class Page:
     def __init__(self, chrome):
@@ -93,7 +93,7 @@ def main():
     ap.add_argument("out_dir", help="where the results go: sweep-LABEL-<WxH>.json, one a size (made if it is not there)")
     ap.add_argument("--root", default=REPO, help="the tree served (default: this repo)")
     ap.add_argument("--label", default="head", help="names the results (default: head)")
-    ap.add_argument("--modes", default="new,leech,prog,note,ans,ansnote", help="a comma list of " + ", ".join(MODES))
+    ap.add_argument("--modes", default="new,leech,prog,ans", help="a comma list of " + ", ".join(MODES))
     ap.add_argument("--sizes", default=",".join(SIZES), help="a comma list of WxH (default: the 8 sizes of the matrix)")
     ap.add_argument("--limit", type=int, default=0, help="about this many questions a mode: every n-th of the questions built (default: all)")
     ap.add_argument("--jobs", type=int, default=3, help="sizes at a time")

@@ -340,8 +340,8 @@ def test_done_state_and_extra_session(b):
       location.hash = '#/today'; route(); const tag = () => document.querySelector('#view [data-thing=notebook] .tag').textContent.trim(); const h2 = tag();   // 書房's notebook (test build)
       const n = dailyPlan().n; const q = extraQueue(); const round = q.items.map(x => x.key);
       const soonIn = soon.filter(v => round.includes(v.key)).length; const seen = q.items.filter(x => state.srs[x.key]).length;
-      startSession('daily', { extra: true }); const note = SESSION.meta.note; SESSION = null; document.body.classList.remove('practicing');
-      const againOk = startSession('daily', {}); const againNote = againOk ? SESSION.meta.note : ''; SESSION = null; document.body.classList.remove('practicing');   // the summary's 再練一組 with the day done
+      startSession('daily', { extra: true }); SESSION = null; document.body.classList.remove('practicing');
+      const againOk = startSession('daily', {}); SESSION = null; document.body.classList.remove('practicing');   // the summary's 再練一組 with the day done
       // that round answered: the button comes back with the next batch of new items
       round.forEach(k => srsAnswer(k, true)); saveState(); DAILY_CACHE = null; location.hash = '#/today'; route();
       const q2 = extraQueue();
@@ -351,12 +351,12 @@ def test_done_state_and_extra_session(b):
       saveState(); DAILY_CACHE = null; location.hash = '#/today'; route();
       const gone = extraQueue().items.length === 0 && tag() === '今日完成';
       const k = JSON.parse(keep); state.srs = k.srs; state.today = k.today; state.settings = k.settings; saveState(); DAILY_CACHE = null;
-      return JSON.stringify({ h2, n, len: q.items.length, soonIn, seen, newN: q.newN, aheadN: q.aheadN, reviewCount: q.reviewCount, note, againOk, againNote, next, gone }); })()"""
+      return JSON.stringify({ h2, n, len: q.items.length, soonIn, seen, newN: q.newN, aheadN: q.aheadN, reviewCount: q.reviewCount, againOk, next, gone }); })()"""
     out = b.run([("nav", URL), ("wait", READY), ("eval", js)], timeout=60)
     r = json.loads(out[-1])
     assert r['h2'] == '今日完成・多學', r   # the day done, more to learn
     assert r['len'] == r['n'] and r['newN'] == r['n'] and r['seen'] == 0 and r['soonIn'] == 0 and r['aheadN'] == 0 and r['reviewCount'] == 0, r   # new items only, as many as the day's new count
-    assert r['note'] == '' and r['againOk'] and r['againNote'] == '', r   # 再練一組 with the day done offers the same set, no note on its first card
+    assert r['againOk'], r   # 再練一組 with the day done offers the same set
     assert r['next'] == {'n': r['n'], 'repeats': 0, 'tag': '今日完成・多學'} and r['gone'], r
 
 def test_theme_lane_rotates_after_three_days_of_words(b):
@@ -378,10 +378,8 @@ def test_unit_and_vocab_practice_do_not_repeat_todays_correct_answers(b):
     js = """(() => { const t = todayStr(); const items = unitItems('m1'); const before = JSON.stringify(Object.fromEntries(items.map(g => [g.key, state.srs[g.key] || null])));
       items.forEach(g => srsAnswer(g.key, true));   // every m1 item answered today
       const u0 = buildUnitQueue('m1', 15); const unit = u0.length; const unitDrill = Boolean(u0.drill);
-      items.forEach(g => { state.srs[g.key].last = addDays(t, -1); }); const u1 = buildUnitQueue('m1', 15); const unitY = u1.length >= 5 && u1.drill === true;   // yesterday: nothing due, so a labelled drill of the shakiest
-      startSession('unit', { unit: 'm1' }); renderPractice(); const noteShown = /先練最不熟的/.test(document.getElementById('view').textContent); SESSION = null; document.body.classList.remove('practicing');
-      items.slice(0, 2).forEach(g => { state.srs[g.key].due = t; }); startSession('unit', { unit: 'm1' }); renderPractice();   // two due: the note must not say nothing is due
-      const noteHonest = /先練最不熟的/.test(document.getElementById('view').textContent) && !/沒有到期/.test(document.getElementById('view').textContent); SESSION = null; document.body.classList.remove('practicing'); items.slice(0, 2).forEach(g => { state.srs[g.key].due = addDays(t, 5); });
+      items.forEach(g => { state.srs[g.key].last = addDays(t, -1); }); const u1 = buildUnitQueue('m1', 15); const unitY = u1.length >= 5 && u1.drill === true;   // yesterday: nothing due, so a drill of the shakiest
+      startSession('unit', { unit: 'm1' }); renderPractice(); const drillQuiet = !/先練最不熟/.test(document.getElementById('view').textContent); SESSION = null; document.body.classList.remove('practicing');   // a drill says nothing over its first card (2026-11-30)
       const theme = vocabTheme(REG.vocab.find(x => x.builtin)); const words = REG.vocab.filter(v => v.builtin && vocabTheme(v) === theme);
       const wBefore = JSON.stringify(words.map(v => state.srs[v.key] || null)); state.today.newV = 99;   // today's new-word quota used up
       words.forEach(v => srsAnswer(v.key, true));
@@ -389,10 +387,10 @@ def test_unit_and_vocab_practice_do_not_repeat_todays_correct_answers(b):
       state.today.newV = dailyPlan().split.v; const freshOverQuota = buildVocabQueue('all', 20).filter(v => !state.srs[v.key]).length;   // quota used up: no new words beyond it
       JSON.parse(before) && items.forEach(g => { const r = JSON.parse(before)[g.key]; if (r) state.srs[g.key] = r; else delete state.srs[g.key]; });
       JSON.parse(wBefore).forEach((r, i) => { if (r) state.srs[words[i].key] = r; else delete state.srs[words[i].key]; }); state.today.newV = 0; saveState();
-      return JSON.stringify({ unit, unitDrill, unitY, noteShown, noteHonest, repeats, vq: vq.length, freshOverQuota }); })()"""
+      return JSON.stringify({ unit, unitDrill, unitY, drillQuiet, repeats, vq: vq.length, freshOverQuota }); })()"""
     out = b.run([("nav", URL), ("wait", READY), ("eval", js)], timeout=60)
     r = json.loads(out[-1])
-    assert r == {'unit': 0, 'unitDrill': False, 'unitY': True, 'noteShown': True, 'noteHonest': True, 'repeats': 0, 'vq': 0, 'freshOverQuota': 0}, r
+    assert r == {'unit': 0, 'unitDrill': False, 'unitY': True, 'drillQuiet': True, 'repeats': 0, 'vq': 0, 'freshOverQuota': 0}, r
 
 def test_heatmap_starts_at_the_week_the_learner_began(b):
     # columns = weeks from the Monday of the first-use week to this week; at least 4, at most 26
@@ -2084,17 +2082,19 @@ def test_mailbox_letters_show_on_the_door_and_the_hint_comes_once(b):
     assert r['after'] == {'left': 0, 'list': True, 'flag': False, 'kept': True} and r['quiet'] == ['出門', False], r   # read: back on the list as 已讀, still there
     assert r['newbie'] == {'hint': False, 'door': ['出門・1 封信', True]}, r['newbie']
 
-# the day's note (fewer new items today, a level to finish first) is over the first screen of the day's first set — a question or
-# a new item's preview — and 學習分析's 今天 card keeps it all day; a later set has no note
-def test_the_days_note_sits_over_the_first_screen_of_the_days_first_set(b):
+# the day's note (fewer new items today, a level to finish first) is on 學習分析's 今天 card only: none over the day's first set (2026-11-30,
+# the user: 「每天第一次答題開頭…近期狀況錯得較多等等的資訊…要拉掉」), on its first screen or in its first result (a drill's: see
+# test_unit_and_vocab_practice_do_not_repeat_todays_correct_answers)
+def test_the_days_note_is_on_the_today_card_and_never_over_the_practice(b):
     js = """(() => { """ + LEARNER + """ dailyPlan(); state.today.plan.note = '最近錯得比較多，今天新內容少一點（3 題）。';
-      startSession('daily'); location.hash = '#/practice'; route(); const first = { meta: SESSION.meta.note, shown: (document.querySelector('#view .plan-note') || {}).textContent || null, preview: !!(currentEntry().preview && !currentEntry().previewDone) };
+      const said = () => /最近錯得|新內容少一點/.test(document.getElementById('view').textContent);
+      startSession('daily'); location.hash = '#/practice'; route(); const first = said();
+      while (currentEntry().preview && !currentEntry().previewDone) dismissPreview();
+      const q = currentEntry().q; answerCurrent(q.options ? (q.answer + 1) % q.options.length : 0); const result = { done: Boolean(currentEntry().done), said: said() };
       SESSION = null; document.body.classList.remove('practicing'); location.hash = '#/stats'; route(); const card = (document.querySelector('.day-card .plan-note') || {}).textContent || null;
-      state.today.ans = ['x']; startSession('daily'); const later = SESSION.meta.note; SESSION = null; document.body.classList.remove('practicing'); state.today.ans = [];
-      return JSON.stringify({ first, card, later }); })()"""
+      return JSON.stringify({ first, result, card }); })()"""
     r = json.loads(b.run([("nav", URL), ("wait", READY), ("eval", js)], timeout=45)[-1])
-    note = '最近錯得比較多，今天新內容少一點（3 題）。'
-    assert r['first']['meta'] == note and r['first']['shown'] == note and r['card'] == note and r['later'] == '', r
+    assert r == {'first': False, 'result': {'done': True, 'said': False}, 'card': '最近錯得比較多，今天新內容少一點（3 題）。'}, r
 
 # 書房's 日めくり stamps the streak in red (none before a first day); 課程 opens with the 目前 card
 def test_the_calendar_stamps_the_streak_and_the_course_opens_on_the_current_unit(b):
@@ -2131,7 +2131,7 @@ if __name__ == "__main__":
              test_offline_audio_keeps_the_japanese_clips_of_todays_practice, test_offline_audio_fills_the_cache_skipping_stored_and_missing_clips_and_stops_offline,
              test_installed_app_keeps_the_coming_audio_by_itself_and_again_when_back_online, test_a_browser_tab_does_not_download_audio_ahead_by_itself, test_the_old_address_says_the_site_moved_and_data_settings_have_no_backup_file,
              test_a_clip_not_on_the_device_while_offline_says_so,
-             test_theme_follows_the_clock_or_holds_night_or_day, test_mailbox_letters_show_on_the_door_and_the_hint_comes_once, test_letters_stay_in_the_mailbox_once_read_and_the_welcome_is_nagisas, test_the_old_shop_opens_and_fuku_writes_once_20_koto_are_earned, test_the_mail_hint_waits_while_the_player_stays_in, test_the_days_practice_and_listening_badges_turn_plain_when_done, test_the_days_note_sits_over_the_first_screen_of_the_days_first_set,
+             test_theme_follows_the_clock_or_holds_night_or_day, test_mailbox_letters_show_on_the_door_and_the_hint_comes_once, test_letters_stay_in_the_mailbox_once_read_and_the_welcome_is_nagisas, test_the_old_shop_opens_and_fuku_writes_once_20_koto_are_earned, test_the_mail_hint_waits_while_the_player_stays_in, test_the_days_practice_and_listening_badges_turn_plain_when_done, test_the_days_note_is_on_the_today_card_and_never_over_the_practice,
              test_the_calendar_stamps_the_streak_and_the_course_opens_on_the_current_unit]
     only = sys.argv[1:]
     failed = 0

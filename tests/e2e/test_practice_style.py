@@ -81,7 +81,7 @@ def kind_fill(k, t): return KIND[k][1] if t == 'day' else mix(KIND[k][1], '#1c1e
 # the strip's gaps (clear of ✕ and the count); a plain .bar elsewhere keeps its 8 px, its border and its clipped fill; the 模擬考 keeps its bar
 def test_the_bar_is_16px_with_its_bead_at_the_fills_end(b):
     js = "(async () => { " + KIT + """ theme('night'); await ask(word('学校'), makeVocabQuestion(word('学校'), { forceFmt: 'v-meaning' })); const sc = sessionCount, out = {};
-      for (const pct of [0, 50, 100]) { window.sessionCount = () => ({ before: pct, n: Math.max(1, pct), total: 100 }); SESSION.barPct = pct; renderPractice(); await wait(30);
+      for (const pct of [0, 50, 100]) { window.sessionCount = () => ({ before: pct, n: Math.max(1, pct), total: 100 }); SESSION.barPct = pct; renderPractice(); await wait(30); document.querySelectorAll('.pq-bead').forEach((x) => x.getAnimations().forEach((a) => a.finish()));   // the bead's pop as it turns (2026-11-30) over
         const bar = document.querySelector('.pr-top > .bar'), fill = bar.firstElementChild, bead = fill.querySelector('.pq-bead'), B = box(bar), F = box(fill), D = box(bead);
         const x = box(document.querySelector('.pr-top > .btn-icon')), c = box(document.querySelector('.pr-top > .pr-count')), hit = document.elementFromPoint(D.left + D.width / 2, D.top + D.height / 2);
         out[pct] = { h: B.height, fill: Math.round(F.width / B.width * 100), x: Math.round((D.left + D.width / 2 - F.right) * 2) / 2, y: Math.round((D.top + D.height / 2 - B.top - B.height / 2) * 2) / 2,
@@ -305,7 +305,7 @@ WALK = r"""const toC = (s) => { s = String(s || '').trim(); if (s === 'transpare
   const mixC = (x, y, o) => [0, 1, 2].map((i) => x[i] * o + y[i] * (1 - o)).concat(1);
   const lows = () => { const bad = [], seen = new Set(), walked = [], tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n = 0;
     for (let t = tw.nextNode(); t; t = tw.nextNode()) { if (!t.textContent.trim()) continue; const el = t.parentElement;
-      if (!el || el.closest('svg, script, style, template, .faded, button:disabled:not(.opt), .koto-coin')) continue;
+      if (!el || el.closest('svg, script, style, template, .faded, button:disabled:not(.opt), .koto-coin, .pq-combo')) continue;   // 連對 N: in the fill's box, on the track ahead of it — its own test reads it on what it sits on (test_the_bead_blooms_over_the_set_and_the_run_rides_beside_it)
       const cs = getComputedStyle(el); if (cs.visibility !== 'visible' || cs.display === 'none') continue;
       const rg = document.createRange(); rg.selectNodeContents(t); const r = [...rg.getClientRects()].find((x) => x.width > 1 && x.height > 1); if (!r) continue;
       const cx = r.left + Math.min(r.width / 2, 8), cy = r.top + r.height / 2; if (cx < 0 || cy < 0 || cx > innerWidth || cy > innerHeight) continue;
@@ -496,6 +496,92 @@ def test_the_answer_sounds_are_louder_and_the_rewards_loudest(b):
     assert r['streak'][0] >= ok + 2 and r['fanfare'][0] >= ok + 2, r
     assert r['coin'][0] >= -30 and r['pair'][0] >= -30 and r['tap'][0] >= -38, r
     assert all(pk <= -3 for _, pk in r.values()), r
+
+# the bar's three ideas (2026-11-30, the user: 「恩你說的三個都做」) — four words asked as reviews (no encores), by their meaning; HEX: a
+# custom property's colour as [r, g, b, 1]
+REVIEWS = """ const t = todayStr(), ws = ['学校', '手紙', '毎晩', '先生'].map(word);
+      ws.forEach((v) => { state.srs[v.key] = { b: 2, s: 5, d: 5, due: t, n: 3, ok: 3, ng: 0, st: 2, last: addDays(t, -5), intro: addDays(t, -20), f: {} }; }); saveState();
+      const at = async () => { const e = currentEntry(); e.preview = false; e.autoPlayed = true; e.q = makeVocabQuestion(e.item, { forceFmt: 'v-meaning' }); renderPractice(); await wait(30); return e; };
+      const HEX = (s) => { s = String(s).trim(); return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)).concat(1); };"""
+
+# a miss that brings its 再練一次 grows the total: the bar holds where it was (it slid back 2–3% before), the count says +1 over its right end
+# (in the screen, rising and fading: pqPlus), a draw again within its 1.8 s keeps it (picked up where it was: a negative delay), 手滑，不算
+# takes it away with the 再練一次, the next question has none and the bar goes on; a right answer says nothing
+def test_a_miss_holds_the_bar_and_the_count_says_plus_one(b):
+    js = "(async () => { " + KIT + REVIEWS + """ startSession('items', { items: ws }); route();
+      const fill = () => parseFloat(document.querySelector('.pr-top > .bar > span').style.width), cnt = () => document.querySelector('.pr-top > .pr-count').firstChild.textContent.trim();
+      const plus = () => { const p = document.querySelector('.pr-top > .pr-count > .pq-plus'), c = document.querySelector('.pr-top > .pr-count'); if (!p) return null; const anim = getComputedStyle(p).animationName; p.style.animationPlayState = 'paused'; p.getAnimations().forEach((a) => { a.currentTime = 1000; }); const P = box(p), C = box(c); p.getAnimations().forEach((a) => a.play()); p.style.animationPlayState = '';
+        return { text: p.textContent, anim, delay: parseFloat(p.style.animationDelay || '0'), inside: P.left >= 0 && P.right <= innerWidth && P.top >= 0, over: P.bottom <= C.top + 1.5 && Math.abs(P.right - C.right) <= 0.5 }; };
+      let e = await at(); answerCurrent(e.q.answer); await wait(30); const right = plus(); nextQuestion();
+      e = await at(); const before = { bar: fill(), count: cnt() };
+      answerCurrent((e.q.answer + 1) % 4); await wait(30); const after = { bar: fill(), count: cnt(), plus: plus() };
+      await wait(200); renderPractice(); const again = plus();
+      ACTIONS.slip(); await wait(30); const slip = { bar: fill(), count: cnt(), plus: plus() };   // 手滑，不算: the 再練一次 taken back, and its +1
+      nextQuestion(); await at(); const next = { bar: fill(), plus: plus() }; done();
+      return JSON.stringify({ right, before, after, again, slip, next }); })()"""
+    for w, h in ((360, 640), PHONE, WIDE):
+        r = json.loads(page(b, w, h, js))
+        assert r['right'] is None, (w, h, r)   # a right answer: no +1
+        assert r['before'] == {'bar': 25, 'count': '2 / 4'} and r['after']['count'] == '2 / 5' and r['after']['bar'] == 25, (w, h, r)   # held (1 / 5 = 20% before)
+        assert r['after']['plus'] == {'text': '+1', 'anim': 'pqPlus', 'delay': 0, 'inside': True, 'over': True}, (w, h, r['after'])
+        assert r['again'] and r['again']['text'] == '+1' and r['again']['delay'] < -150, (w, h, r['again'])   # drawn again: kept, its fade picked up
+        assert r['slip'] == {'bar': 25, 'count': '2 / 4', 'plus': None}, (w, h, r['slip'])
+        assert r['next'] == {'bar': 50, 'plus': None}, (w, h, r['next'])
+
+# the bead a bud under 34%, half open under 67%, in bloom from there, a pop on the draw it turns (pq-turn) only; 連對 N from three on, ahead of
+# the bead on the track up to 64% (連對 12 still whole on it at 360) and behind it in the fill from 65%, on the bar's own line (the row's height
+# never changes), 4.5:1 or more by day and night; on the answer that makes it a pop (pq-pop, not on a draw again), on 連對 10 the bead's glow
+# and the tag's (pq-glow, pq-big); a miss takes it away
+def test_the_bead_blooms_over_the_set_and_the_run_rides_beside_it(b):
+    js = "(async () => { " + KIT + REVIEWS + """ const out = {};
+      for (const th of ['night', 'day']) { theme(th); await ask(ws[0], makeVocabQuestion(ws[0], { forceFmt: 'v-meaning' })); const sc = sessionCount;
+        const draw = (pct, combo) => { window.sessionCount = () => ({ before: pct, n: pct + 1, total: 100 }); SESSION.combo = combo; renderPractice();
+          const bar = document.querySelector('.pr-top > .bar'), bead = bar.querySelector('.pq-bead'), tag = bar.querySelector('.pq-combo'), B = box(bar), D = box(bead), T = tag && box(tag);
+          const side = !T ? null : T.left >= D.right + 4 && T.right <= B.right ? 'ahead' : T.right <= D.left - 4 && T.left >= B.left ? 'behind' : 'over';
+          const ink = tag && rgba(getComputedStyle(tag).color), top = getComputedStyle(document.querySelector('.pq-top'));
+          const contrast = !tag ? null : side === 'ahead' ? read(tag) : Math.min(ratio(ink, HEX(top.getPropertyValue('--pq-fill-a'))), ratio(ink, HEX(top.getPropertyValue('--pq-fill-b'))));
+          return [bead.className.replace('pq-bead ', ''), tag ? tag.textContent : null, side, !T || (Math.abs(T.top - B.top) < 0.5 && Math.abs(T.height - 16) < 0.5), box(document.querySelector('.pr-top')).height, contrast]; };
+        SESSION.barPct = null; delete SESSION.beadStage;
+        out[th] = { steps: [draw(10, 0), draw(10, 2), draw(40, 3), draw(40, 3), draw(64, 12), draw(66, 12), draw(90, 12)] }; window.sessionCount = sc;
+        let e = await ask(ws[0], makeVocabQuestion(ws[0], { forceFmt: 'v-meaning' })); SESSION.combo = 2; answerCurrent(e.q.answer); await wait(30);
+        const tagOf = () => { const x = document.querySelector('.pr-top .pq-combo'); return x ? [x.textContent, x.className] : null; };
+        out[th].three = tagOf(); renderPractice(); out[th].calm = tagOf();
+        e = await ask(ws[1], makeVocabQuestion(ws[1], { forceFmt: 'v-meaning' })); SESSION.combo = 9; answerCurrent(e.q.answer); await wait(30);
+        out[th].ten = [tagOf(), document.querySelector('.pr-top .pq-bead').className];
+        e = await ask(ws[2], makeVocabQuestion(ws[2], { forceFmt: 'v-meaning' })); SESSION.combo = 5; answerCurrent((e.q.answer + 1) % 4); await wait(30); out[th].miss = tagOf(); done(); }
+      return JSON.stringify(out); })()"""
+    for w, h in ((360, 640), WIDE):
+        r = json.loads(page(b, w, h, js))
+        for th in ('night', 'day'):
+            x = r[th]; s = x['steps']
+            assert [p[:3] for p in s] == [['pq-bud', None, None], ['pq-bud', None, None], ['pq-half pq-turn', '連對 3', 'ahead'], ['pq-half', '連對 3', 'ahead'],
+                ['pq-half', '連對 12', 'ahead'], ['pq-half', '連對 12', 'behind'], ['pq-full pq-turn', '連對 12', 'behind']], (w, h, th, s)
+            assert all(p[3] for p in s) and len({p[4] for p in s}) == 1, (w, h, th, s)   # on the bar's line; the row as tall with it or without
+            assert all(p[5] >= 4.5 for p in s if p[5] is not None), (w, h, th, s)
+            assert x['three'] == ['連對 3', 'pq-combo pq-pop'] and x['calm'] == ['連對 3', 'pq-combo'], (w, h, th, x)
+            assert x['ten'][0] == ['連對 10', 'pq-combo pq-pop pq-big'] and 'pq-glow' in x['ten'][1], (w, h, th, x['ten'])
+            assert x['miss'] is None, (w, h, th, x)
+
+# a set played to its end: the bar's bloom flies from the last card's bead into the day's ring as the summary opens (a fixed .pq-fly, moving),
+# gone in about a second and the ring bumped (pq-ring-pop); none with motion reduced, none for a set left with ✕, none from a bar out of sight
+def test_a_finished_set_flies_its_bloom_into_the_days_ring(b):
+    js = "(async () => { " + KIT + REVIEWS + """ startSession('items', { items: ws.slice(0, 2) }); route();
+      for (let i = 0; i < 2; i++) { const e = await at(); answerCurrent(e.q.answer); await wait(30); nextQuestion(); }
+      await wait(50); const fly = document.querySelector('body > .pq-fly'), flying = { sum: Boolean(document.querySelector('#view .pq-sum')), fly: Boolean(fly), pos: fly ? getComputedStyle(fly).position : null, moving: fly ? fly.getAnimations().length : 0 };
+      await wait(1200); const landed = { gone: !document.querySelector('.pq-fly'), pop: document.querySelector('.pq-sum .ring').classList.contains('pq-ring-pop') }; done();
+      window.confirm = () => true; startSession('items', { items: ws }); route(); const e = await at(); answerCurrent(e.q.answer); await wait(30); exitPractice();
+      await wait(50); const quit = { sum: Boolean(document.querySelector('#view .pq-sum')), fly: Boolean(document.querySelector('.pq-fly')) }; done();
+      // the bar out of sight as the set ends (a wide screen scrolled down under a long result): no flight from off the screen
+      startSession('items', { items: ws.slice(0, 1) }); route(); const e1 = await at(); answerCurrent(e1.q.answer); await wait(30);
+      document.querySelector('#view > .pr-top').style.transform = 'translateY(-600px)'; nextQuestion(); await wait(50);
+      const away = { sum: Boolean(document.querySelector('#view .pq-sum')), fly: Boolean(document.querySelector('.pq-fly')) }; done();
+      return JSON.stringify({ flying, landed, quit, away }); })()"""
+    for w, h in (PHONE, WIDE):
+        r = json.loads(page(b, w, h, js))
+        assert r['flying'] == {'sum': True, 'fly': True, 'pos': 'fixed', 'moving': 1} and r['landed'] == {'gone': True, 'pop': True}, (w, h, r)
+        assert r['quit'] == {'sum': True, 'fly': False} and r['away'] == {'sum': True, 'fly': False}, (w, h, r['quit'], r['away'])
+        still = json.loads(page(b, w, h, js, reduce=True))
+        assert still['flying']['sum'] and not still['flying']['fly'] and not still['landed']['pop'], (w, h, still)
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 if __name__ == "__main__":

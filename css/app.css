@@ -2415,6 +2415,24 @@ body.reading { overflow: hidden; }
 .pq-bar > span { position: relative; background: linear-gradient(90deg, var(--pq-fill-a), var(--pq-fill-b)); }
 .pq-bead { position: absolute; top: 50%; right: -12px; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; border: 2px solid var(--pq-bead-line); box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='%23df7356'%3E%3Ccircle cx='10' cy='5' r='3.3'/%3E%3Ccircle cx='14.76' cy='8.45' r='3.3'/%3E%3Ccircle cx='12.94' cy='14.05' r='3.3'/%3E%3Ccircle cx='7.06' cy='14.05' r='3.3'/%3E%3Ccircle cx='5.24' cy='8.45' r='3.3'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='2.6' fill='%23f6d27a'/%3E%3C/svg%3E") center / 15px no-repeat, var(--label); }
+/* 2026-11-30 (prBarHtml): the bead a bud for the set's first third, half open for its second, in bloom from there (the 梅 above), with a pop as
+   it turns; a glow on 連對 10, 20 …; 連對 N on the track 6 px ahead of the bead or, from 65%, in the fill 6 px behind it — its line the bar's,
+   so nothing in the row moves (11 px bold: 5:1 on the track by day and night, 5.9:1 on the fill); the count's +1 over it when a miss
+   grows the total, rising and fading (kept, still, with motion reduced); the bloom flying into the summary's ring (beadToRing) */
+.pq-bead.pq-bud { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 4.2C12.9 6.4 14 9 14 11.2A4 4 0 0 1 6 11.2C6 9 7.1 6.4 10 4.2Z' fill='%23df7356'/%3E%3Cpath d='M10 6.4C11.3 8 11.8 9.8 11.6 11.6' fill='none' stroke='%23f6b39d' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M6.4 12.6C7.4 15.4 9 15.6 10 14.4C11 15.6 12.6 15.4 13.6 12.6C12.4 13.8 11 13.9 10 13.2C9 13.9 7.6 13.8 6.4 12.6Z' fill='%236f8f4e'/%3E%3C/svg%3E"); }
+.pq-bead.pq-half { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='%23df7356'%3E%3Ccircle cx='10' cy='6.7' r='2.6'/%3E%3Ccircle cx='13.14' cy='8.98' r='2.6'/%3E%3Ccircle cx='11.94' cy='12.67' r='2.6'/%3E%3Ccircle cx='8.06' cy='12.67' r='2.6'/%3E%3Ccircle cx='6.86' cy='8.98' r='2.6'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='1.7' fill='%23f6d27a'/%3E%3C/svg%3E"); }
+.pq-bead.pq-turn { animation: pqTurn .5s ease-out; } @keyframes pqTurn { 40% { transform: scale(1.35); } }
+.pq-bead.pq-glow { animation: pqGlow .7s ease-out 2; } @keyframes pqGlow { 50% { transform: scale(1.25); box-shadow: 0 0 0 5px rgba(246, 210, 122, .45), 0 0 16px 5px rgba(242, 166, 94, .75); } }
+.pq-combo { position: absolute; top: 0; left: calc(100% + 18px); height: 16px; font-size: 11px; font-weight: 700; line-height: 16px; letter-spacing: .04em; white-space: nowrap; color: #f2b27a; pointer-events: none; }
+[data-theme="light"] .pq-combo { color: #a0491b; }
+.pq-combo.pq-in, [data-theme="light"] .pq-combo.pq-in { left: auto; right: 18px; color: #2e1c12; }
+.pq-combo.pq-pop { animation: pqComboPop .35s ease-out; } @keyframes pqComboPop { from { transform: scale(1.35); } }
+.pq-combo.pq-big { text-shadow: 0 0 8px rgba(246, 210, 122, .85); }
+.pq-top > .pr-count { position: relative; }
+.pq-plus { position: absolute; right: 0; bottom: 100%; margin-bottom: 1px; font-size: 11px; font-weight: 700; line-height: 1; color: var(--accent); pointer-events: none; animation: pqPlus 1.8s ease-out forwards; }
+@keyframes pqPlus { 0% { opacity: 0; transform: translateY(3px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-5px); } }
+.pq-bead.pq-fly { position: fixed; top: 0; left: 0; right: auto; margin: 0; z-index: 60; pointer-events: none; }
+.ring.pq-ring-pop { animation: pqRingPop .45s ease-out; } @keyframes pqRingPop { 40% { transform: scale(1.08); } }
 [data-theme="light"] .pq-top > .pr-count { padding: 2px 9px; border-radius: 6px; background: var(--label); color: var(--label-ink); font-weight: 700; line-height: 1.5; }   /* by night as before (the user) */
 /* the page and its label row: the kind's label in the row's type (13 px on a phone, 12 wide) on a line no taller than the row's, its sides
    and the row's gaps 6 px — the row as wide as 「單字 · 」 made it before, so it wraps where it did; a chip set into the row's line (3 px
@@ -2552,7 +2570,6 @@ body.practicing #view:has(> .pq-top) .pq-card .tile-ok:disabled { opacity: 1; bo
 :is(.rp-ask, .pq-fit) > .q-stem.rp-more + .rp-qcue > span { opacity: 1; }
 @media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (min-height: 501px) {
   body.practicing .content:has(> .rp-card) { height: 100vh; height: 100dvh; padding-bottom: 0; overflow-x: clip; }   /* clip: a desktop's own scrollbar under the panel's 100vw */
-  body.practicing .content:has(> .rp-card) > .plan-note { display: none; }   /* a session's note: the room is the question's (fix round 1; no reading question opens a set today) */
   /* everything above the options closer set than on other cards (the card's top, the label's line, the passage's padding, the gaps), and
      the options too (their padding, the gaps, a line of 1.9 — the furigana still clear): an SE (375×553) holds an N3 question's four
      two-line options, its two-line question and the passage's first line */
@@ -2642,16 +2659,12 @@ body.practicing #view:has(> .pq-top) .pq-card .tile-ok:disabled { opacity: 1; bo
 }
 /* no label row on an SE (fix round 1: its 27 px go to the question and the passage — a two-line question whole beside four two-line options,
    every passage a line more) nor on a phone on its side (below): one condition, from here, for the row and for its chips in the result
-   panel (Ruling 36, .pq-rp-chips), so the two cannot part. The same switch takes a set's note from over its first question into that
-   question's result (test.5's Task 4, fix round 1: .pq-rp-note in its fb-meta) — the note's room is the question's there, and a drill's
-   note has no other place */
-@media (max-width: 600px) and (max-height: 600px), (orientation: landscape) and (max-height: 500px) { :root { --pq-rp-label: none; --pq-rp-chips: inline-flex; --pq-note-top: none; --pq-rp-note: block; } }
+   panel (Ruling 36, .pq-rp-chips), so the two cannot part */
+@media (max-width: 600px) and (max-height: 600px), (orientation: landscape) and (max-height: 500px) { :root { --pq-rp-label: none; --pq-rp-chips: inline-flex; } }
 .rp-card > .q-label { display: var(--pq-rp-label, flex); }
-body.practicing .content:has(> .pq-fit) > .plan-note { display: var(--pq-note-top, block); }
-.pq-rp-note { display: var(--pq-rp-note, none); flex-basis: 100%; }
 @media (min-width: 601px), (orientation: landscape) and (max-height: 500px) {
   body.practicing .content:has(> .rp-card) { max-width: 1120px; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding-bottom: 24px; }
-  body.practicing .content:has(> .rp-card) > :is(.pr-top, .plan-note) { width: 100%; max-width: 728px; margin-inline: auto; }   /* the bar where every question has it */
+  body.practicing .content:has(> .rp-card) > .pr-top { width: 100%; max-width: 728px; margin-inline: auto; }   /* the bar where every question has it */
   /* the passage under the label and the instruction on the left, the panel from the card's top on the right */
   body.practicing .content > .q-card.rp-card { flex: 1 1 0; min-height: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 28px; }
   .rp-card > .passage { min-height: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -2665,14 +2678,13 @@ body.practicing .content:has(> .pq-fit) > .plan-note { display: var(--pq-note-to
   .rp-foot > .pr-actions { flex: 1 1 auto; margin: 0; } .rp-foot > .pr-next { flex: none; margin: 0 0 0 auto; }
   .rp-ask > .rp-foot:not(:has(> .pr-next)) { flex: 0 999 auto; min-height: 0; overflow: hidden; }   /* before the answer (the key hint) it gives way before the question does */
 }
-@media (min-width: 901px) { body.practicing .content:has(> .rp-card) > :is(.pr-top, .plan-note) { max-width: 696px; } }
+@media (min-width: 901px) { body.practicing .content:has(> .rp-card) > .pr-top { max-width: 696px; } }
 /* a short landscape screen (fix round 1, Ruling 34: 667×375, 640×360, 568×320 — a phone on its side): beside the passage, closer set —
    the bar and the card's edges, no label or instruction line, the options as in a phone's panel (no 1–4 keys: a touch screen), no tool
    row before the answer, the options two by two and closer set at their sides; the panel 2.6 times the passage's width — every passage's
    four options whole at 667×375 and 640×360; at 568×320 five whose options run to four lines cannot all be (fix round 1's report) */
 @media (orientation: landscape) and (max-height: 500px) {
   body.practicing .content:has(> .rp-card) { padding-bottom: 4px; }
-  body.practicing .content:has(> .rp-card) > .plan-note { display: none; }
   body.practicing .content > .q-card.rp-card { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 2.6fr); column-gap: 12px; padding: 6px 8px; }
   .rp-card > .q-instr { display: none; }   /* the label row too: --pq-rp-label, above */
   .rp-card > .passage { padding: 4px 8px; }

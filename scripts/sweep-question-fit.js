@@ -3,8 +3,8 @@
 // whole in sight (inside the screen and every box that clips it) and hit at its middle (elementFromPoint), the question's stem beginning in sight;
 // and answered (for real, a click on a wrong option — the app's own handler and draw): 下一題 whole in sight and hit, and what moved. Built from
 // Task 3's fit survey (its draw loop and its warm-up for the web fonts).
-// States (run's mode): new (新), leech (錯題複習 and 常錯: the widest label row), prog (a listening question's progress line up), note (a
-// session's note over the card), ans / ansleech / ansnote (answered from that state). step: every step-th question only (the runner's --limit)
+// States (run's mode): new (新), leech (錯題複習 and 常錯: the widest label row), prog (a listening question's progress line up),
+// ans / ansleech (answered from that state). step: every step-th question only (the runner's --limit)
 window.__sweep = (() => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const R0 = Math.random;
@@ -70,7 +70,7 @@ window.__sweep = (() => {
     ['spell', 'order', 'zh', 'conj', 'match', 'blockH', 'lineH', 'pqRowH', 'pqCardH', 'pqSq', 'typed', 'zhShown', 'srs', 'missed', 'undo', 'slip', 'lvUp', 'mistakeDone', 'justAnswered', 'combo', 'comboBig', 'comboBefore'].forEach((k) => delete e[k]);
     SESSION.combo = 0;
     e.autoPlayed = true; e.rpTop = 0; e.rpStem = 0; e.rpSub = 0; e.rpCard = 0; e.rpStemH = 0;
-    SESSION.idx = 0; SESSION.meta = Object.assign({}, SESSION.meta, { note: mode === 'note' ? '最近錯得比較多、錯題本比較滿，今天新內容少一點（5 題）。先把 N5 的單字（還剩 12 個）和漢字（還剩 8 個）學完，再開始第 3–4 週・て形。' : '' });
+    SESSION.idx = 0;
     if (q.key) { if (mode === 'leech') state.srs[q.key] = LEECH(); else delete state.srs[q.key]; }
     renderPractice(); window.scrollTo(0, 0);
     if (mode === 'prog') { const sp = document.getElementById('speechProg'); if (sp) { sp.hidden = false; const lab = sp.querySelector('.lab'); if (lab) lab.textContent = '第 1 / 6 句'; } }

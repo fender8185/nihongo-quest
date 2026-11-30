@@ -530,18 +530,16 @@ def test_a_reading_question_answered_keeps_its_passage_readable_and_next_in_sigh
             else: assert x['sheet'] == 0, (w, h, k, x)
 
 # every reading question of data.js and data-n3.js (305 on 2026-11-27) at every size of the matrix and the three landscape ones (fix round
-# 1), drawn in the data's option order (rpAsk), once plainly and once with a session's note over the card: the four options whole in sight
+# 1), drawn in the data's option order (rpAsk): the four options whole in sight
 # and tapped at their middle, the question's box (a line at the least) and the passage's first line in sight, the page not scrolled. But at
 # 568×320, five N3 questions whose options run to four lines two by two (RP_MISS: their second row is cut, the panel scrolls). The
 # question whole but where it is too long for the room — then it scrolls inside the panel saying 還有: at 375×553 and 360×640 the
 # 情報検索's conditions (rd-489's 121 characters, rd-501's 154), on a phone on its side also rd-451 (its options of up to 40) and at
-# 568×320 most long N3 ones (RP_SCROLLS, ==: a stale or broad entry fails too); with the note (shown on a wide screen only: hidden on a
-# phone, upright or on its side) rd-501 at 1024×768 as well. Measured 2026-11-28
+# 568×320 most long N3 ones (RP_SCROLLS, ==: a stale or broad entry fails too). Measured 2026-11-28
 RP_SCROLLS = {(375, 553): {'rd-489', 'rd-501'}, (360, 640): {'rd-501'}, (667, 375): {'rd-451', 'rd-489', 'rd-501'}, (640, 360): {'rd-451', 'rd-489', 'rd-501'},
     (568, 320): {'rd-027', 'rd-035', 'rd-404', 'rd-415', 'rd-416', 'rd-417', 'rd-422', 'rd-423', 'rd-429', 'rd-432', 'rd-433', 'rd-434', 'rd-437', 'rd-438', 'rd-440', 'rd-446',
                  'rd-447', 'rd-450', 'rd-451', 'rd-452', 'rd-457', 'rd-458', 'rd-462', 'rd-464', 'rd-470', 'rd-476', 'rd-482', 'rd-488', 'rd-489', 'rd-490', 'rd-492', 'rd-494',
                  'rd-495', 'rd-496', 'rd-499', 'rd-500', 'rd-501', 'rd-517', 'rd-537'}}
-RP_SCROLLS_NOTE = {(1024, 768): {'rd-501'}}
 RP_MISS = {(568, 320): {'rd-027', 'rd-451', 'rd-470', 'rd-488', 'rd-500'}}
 def test_every_reading_question_shows_its_options_and_passage_from_the_first_frame(b):
     js = "(async () => { " + FRESH + RP + """ startSession('items', { items: [items.long, items.long] }); route(); const e = currentEntry(); e.preview = false;
@@ -549,25 +547,22 @@ def test_every_reading_question_shows_its_options_and_passage_from_the_first_fra
       // every passage drawn once first: the web font's pieces their kanji need are fetched (display: swap), then they are measured with them
       for (const it of REG.read) { draw(it); void document.body.offsetHeight; } await wait(300); if (document.fonts) await document.fonts.ready;
       const out = { n: REG.read.length };
-      for (const note of [false, true]) { SESSION.meta = Object.assign({}, SESSION.meta, { note: note ? '這是一段練習說明，看完就開始作答。' : '' }); const bad = [], scrolls = [], uncued = [];
-        for (const it of REG.read) { draw(it);
-          const { p } = parts(), stem = document.querySelector('.q-card .q-stem'), opts = [...document.querySelectorAll('.q-card .opt')], F = lineRect(p, false), P = box(p);
-          const ok = opts.length === 4 && opts.every((o) => shown(o) && hits(o)) && inView(box(stem)) && stem.clientHeight >= 34 && F.top >= P.top - 1 && F.bottom <= P.bottom + 1 && inView(F)
-            && document.documentElement.scrollHeight <= innerHeight + 1;
-          if (!ok) bad.push(it.id);
-          const [more, cued] = cue(stem); if (more) scrolls.push(it.id); if (!cued) uncued.push(it.id); }
-        const n = document.querySelector('#view > .plan-note');
-        out[note ? 'note' : 'plain'] = { bad, scrolls, uncued, noteShown: Boolean(n) && getComputedStyle(n).display !== 'none' }; }
+      const bad = [], scrolls = [], uncued = [];
+      for (const it of REG.read) { draw(it);
+        const { p } = parts(), stem = document.querySelector('.q-card .q-stem'), opts = [...document.querySelectorAll('.q-card .opt')], F = lineRect(p, false), P = box(p);
+        const ok = opts.length === 4 && opts.every((o) => shown(o) && hits(o)) && inView(box(stem)) && stem.clientHeight >= 34 && F.top >= P.top - 1 && F.bottom <= P.bottom + 1 && inView(F)
+          && document.documentElement.scrollHeight <= innerHeight + 1;
+        if (!ok) bad.push(it.id);
+        const [more, cued] = cue(stem); if (more) scrolls.push(it.id); if (!cued) uncued.push(it.id); }
+      out.plain = { bad, scrolls, uncued };
       SESSION = null; document.body.classList.remove('practicing'); return JSON.stringify(out); })()"""
     for w, h in RP_SIZES + RP_LAND:
         r = json.loads(ev(b, js, [rp_metrics(w, h)]))
         assert r['n'] >= 300, (w, h, r['n'])
-        for k in ('plain', 'note'):
-            x = r[k]
-            assert set(x['bad']) == RP_MISS.get((w, h), set()), (w, h, k, x['bad'])
-            assert set(x['scrolls']) == RP_SCROLLS.get((w, h), set()) | (RP_SCROLLS_NOTE.get((w, h), set()) if k == 'note' else set()), (w, h, k, x['scrolls'])
-            assert x['uncued'] == [], (w, h, k, x['uncued'])   # each question that scrolls says so
-        assert r['note']['noteShown'] == (not rp_land(w, h) and w > 600), (w, h, r['note'])   # the note over a reading card on a wide screen only
+        x = r['plain']
+        assert set(x['bad']) == RP_MISS.get((w, h), set()), (w, h, x['bad'])
+        assert set(x['scrolls']) == RP_SCROLLS.get((w, h), set()), (w, h, x['scrolls'])
+        assert x['uncued'] == [], (w, h, x['uncued'])   # each question that scrolls says so
 
 # the keyboard on a reading question as on any: 1–4 answer, Enter goes on (a phone's width and a wide screen)
 def test_a_reading_question_answers_by_the_keyboard(b):
