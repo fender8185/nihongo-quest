@@ -339,3 +339,16 @@ test('おみやげ屋: every shift make() may ask for has ten customers of ten p
   b.concat(r).forEach((c) => { c.who = b[0].who; });   // the coin's and the favour's customers all one person: never two of them in a shift
   assert.ok(shift(one).length > 0);
 });
+test('健二\'s boat (FERRY): its lines are checked as an event\'s, who sails waits on a spot drawn, after names a trip or one still to be written', () => {
+  const F = { who: 'miku', after: 't2', ask: ['いくか？', '要去嗎？'], back: ['かえるか？', '要回去嗎？'], go: ['{花|はな}。', '花。'], fine: ['そうか。', '這樣啊。'],
+    waits: ['おう。', '嗯。'], yes: ['はい。', '好。'], no: ['いいえ。', '不。'], notYet: ['まだ。', '還沒。'] };
+  const ferry = (f, fy = ['beach', 'boat']) => check(town([ev()], { CAST: Object.assign({}, CAST, { miku: Object.assign({}, CAST.miku, { ferry: fy }) }), SPOTS: Object.assign({}, SPOTS, { beach: { boat: {} } }), FERRY: f }), DATA);
+  assert.deepEqual(ferry(F), []);   // t2: one still to be written (no trips yet), its unit m2
+  assert.deepEqual(kinds(ferry(Object.assign({}, F, { go: ['乗れ。', '上船吧。'] }))), ['bare-kanji']);   // a kanji left unmarked
+  assert.deepEqual(kinds(ferry(Object.assign({}, F, { waits: ['{経済|けいざい}。', '經濟。'] }))), ['level']);   // above the trip's unit, not glossed
+  assert.deepEqual(kinds(ferry(Object.assign({}, F, { fine: ['そうか。'] }))), ['ferry']);   // no Chinese
+  assert.deepEqual(kinds(ferry(Object.assign({}, F, { who: 'nobody' }))), ['ref']);
+  assert.deepEqual(kinds(ferry(Object.assign({}, F, { after: 'x9' }))), ['ferry']);   // no trip, nor one to come
+  assert.deepEqual(kinds(ferry(F, ['beach', 'pier'])), ['ferry']);   // no such spot there
+  assert.deepEqual(kinds(ferry(F, ['island', 'boat'])), ['ferry']);   // a place not drawn
+});

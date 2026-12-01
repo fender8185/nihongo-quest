@@ -330,21 +330,31 @@ const NEKO = (() => {
       <div class="ysel"></div>`;
   }
 
-  // ---- by boat: 健二's off a tour (the fade, then there off his boat) — over to the island (nq_neko: here, brought by him) and back ----
-  const away = () => local() === '1';
+  // ---- by boat: 健二's off a tour (the fade, then there off his boat) — over to the island (nq_neko: here, brought by him) and back.
+  // No ferry while a tour is under way (2026-12-01, the review): 健二 is then the trip's (its stops' cast) and the hero goes over and back
+  // with its group (go: 'boat'), never alone — no group left on the island, no offer at the harbour mid-trip; a flag left from a ride he
+  // never came back from (out by the menu) is let go as a tour's boat takes him (off, CRUISE.travel) ----
+  const touring = () => Boolean(CRUISE.current());
+  const away = () => local() === '1' && !touring();
   const open = () => away() || CRUISE.bound('nekojima');   // a reload, a typed URL, a tap: only with someone to have brought him
+  const off = () => setLocal('');
+  const sailed = () => { const F2 = TOWN.FERRY; return Boolean(F2 && ((state.cruise || {}).done || {})[F2.after]); };   // the trip that first took them over (t9) done
+  // the ferryman met at the harbour once that trip is done (ruling R8: drawn there by his hours though none of his town events was had —
+  // TOWNEV.here); there only, not on the beach nor in the 居酒屋
+  const met = (id, place) => place === 'harbor' && sailed() && id === (TOWN.FERRY || {}).who;
   // (nq_neko changed as the screen has faded out, not before: a redraw of the island meanwhile — the talk closing draws the hour's changes —
   // would find it shut and land him on the harbour, his way off the boat lost)
   function ride(to) {
     CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; go(PLACE_ROUTE[to]); });
   }
-  // 健二's question, when he has one (TOWNEV.talk): at the harbour (in his hours there: drawn there) once t9 is done, to sail over; on the
-  // island, to sail back — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
+  // 健二's question, when he has one (TOWNEV.talk): at the harbour in his hours there (10–14 by CAST.kenji.hours, asked of now — not
+  // merely that he is drawn there) once that trip is done, to sail over; on the island he brought the hero to, to sail back; none on a
+  // tour — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
   function ask(id, place) {
-    const F2 = TOWN.FERRY; if (!F2 || id !== F2.who) return null;
+    const F2 = TOWN.FERRY; if (!F2 || id !== F2.who || touring()) return null;
     const yard = () => document.querySelector('#view .yard'), said = (l, then) => TALK.open(yard(), F2.who, [[F2.who, l[0], l[1]]], then || null, null, { ev: true });
-    const sail = (to) => () => said(F2.go, () => ride(to));
-    if (place === 'harbor' && ((state.cruise || {}).done || {})[F2.after]) return { ask: F2.ask, pick: [[...F2.yes, sail('nekojima'), 'boat'], [...F2.no, () => said(F2.fine), 'later']] };
+    const sail = (to) => () => said(F2.go, () => ride(to)), inPort = () => (TOWNEV.whereIs(F2.who, TOWNEV.now(), TOWNEV.today()) || {}).place === 'harbor';
+    if (place === 'harbor' && sailed() && inPort()) return { ask: F2.ask, pick: [[...F2.yes, sail('nekojima'), 'boat'], [...F2.no, () => said(F2.fine), 'later']] };
     if (place === 'nekojima' && away()) return { ask: F2.back, pick: [[...F2.yes, sail('harbor'), 'boat'], [...F2.notYet, () => said(F2.waits), 'stay']] };
     return null;
   }
@@ -354,11 +364,11 @@ const NEKO = (() => {
     if (away() && k) { TOWNEV.talk(k); return; }
     toast('健二的漁船：導覽的最後，大家一起坐這艘船回みなと漁港。', 3600);
   }
-  const shutSay = () => (((state.cruise || {}).done || {})[(TOWN.FERRY || {}).after] ? '猫島只能坐健二的船去：10:00〜14:00 到漁港找他。' : '猫島只能坐船去。');
+  const shutSay = () => (sailed() ? '猫島只能坐健二的船去：10:00〜14:00 到漁港找他。' : '猫島只能坐船去。');
   // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
-    html, away, open, ride, ask, boatTap, shutSay, lines };
+    html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
 // ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates ----

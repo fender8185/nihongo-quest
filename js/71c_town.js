@@ -200,7 +200,7 @@ const TOWNEV = (() => {
     Object.keys(T().CAST).forEach((id) => {
       const w = waitingFor(id, place), host = Boolean(w), at = host ? { place, spot: w.spot } : whereIs(id, now(), today());
       const gone = (!host && T().CAST[id].away && state.town.done[T().CAST[id].away]) || CRUISE.away(id, place, host);   // away from the town now (陽菜 in Tokyo): only back for an event of theirs; 高橋 out with the cruise's passengers (an event of his waits for him)
-      if (at && at.place === place && !gone && (host || seen(id) || SEEN_UNMET.includes(place)) && T().SPOTS[place] && T().SPOTS[place][at.spot]) out.push({ id, spot: T().SPOTS[place][at.spot], host });
+      if (at && at.place === place && !gone && (host || seen(id) || SEEN_UNMET.includes(place) || NEKO.met(id, place)) && T().SPOTS[place] && T().SPOTS[place][at.spot]) out.push({ id, spot: T().SPOTS[place][at.spot], host });   // 健二 at the harbour once t9 is done, met on it (ruling R8)
     });
     return out;
   }

@@ -362,6 +362,57 @@ def test_the_island_is_shut_to_a_typed_url_before_anyone_took_you(b):
     assert reload['hash'] == '#/harbor' and reload['place'] == 'harbor' and '猫島' in reload['toast'], reload   # a reload with no one to have brought him: the same
     assert r['errs'] == [], r
 
+def test_on_a_tour_kenji_is_the_trips_and_never_sails_the_hero_off_alone(b):
+    # 2026-12-01 (the review, fix round 1): while a tour is under way there is no ferry — 健二 brought out at the harbour for a stop (as
+    # t9 has him) asks no 「ねこじま、いくか？」; on the island with the tour's group, a flag left from a ride the hero never came back from
+    # (out by the menu) neither draws 健二 by his boat nor lets his boat take the hero off alone: the tour goes on, back by boat with them,
+    # and its boat lets the flag go (the island shut again after)
+    r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const toasts = [], realT = toast; toast = (m, ms) => { toasts.push(m); return realT(m, ms); };
+      state.town.seen = {}; state.cruise.done.t9 = '2026-11-09'; saveState(); fast();
+      NJTRIP.stops[0].cast = { kenji: [-160, 104] }; sail('hi', 'harbor'); await go('harbor', 12);   // the tour's first stop has 健二 over for it
+      await drive(() => state.cruise.on.stop === 'nj' && !card(), 30000); await wait(200);
+      const harbor = { kenji: !!kenji(), at: on(), ask: NEKO.ask('kenji', 'harbor') }; Object.assign(harbor, await ask()); TALK.close();
+      localStorage.setItem('nq_neko', '1'); sail('bye', 'nekojima'); await go('nekojima', 20);   // the group on the island, back by boat next; a stale flag
+      const isle = { place: y().dataset.place, kenji: !!kenji(), ask: NEKO.ask('kenji', 'nekojima'), away: NEKO.away(), open: NEKO.open() };
+      toasts.length = 0; y().querySelector('.use-btn[data-use="fune"]').click(); await wait(1500);
+      const tapped = { hash: location.hash, place: y().dataset.place, talk: !!card(), on: state.cruise.on && state.cruise.on.place, caps: caps.length, toasts: toasts.slice() };
+      await drive(() => !!state.cruise.done.tn, 60000); await wait(200);
+      const box = document.querySelector('.cr-result'); if (box) box.querySelector('.crr-ok').click(); await wait(200); TALK.close();
+      const after = { done: Object.keys(state.cruise.done).sort(), neko: localStorage.getItem('nq_neko'), caps: caps.slice() };
+      location.hash = '#/nekojima'; await wait(600); after.typed = location.hash; toast = realT;
+      return JSON.stringify({ harbor, isle, tapped, after, errs }); })()"""))
+    h, isle, tapped, after = r['harbor'], r['isle'], r['tapped'], r['after']
+    assert h['kenji'] and h['ask'] is None and 'ねこじま' not in h['ja'] and h['replies'] == [], h   # brought out for the stop: his own word, no ferry
+    assert isle['place'] == 'nekojima' and not isle['kenji'] and isle['ask'] is None and not isle['away'] and isle['open'], isle   # open for the group, no 健二 by the boat
+    assert tapped['hash'] == '#/nekojima' and tapped['place'] == 'nekojima' and not tapped['talk'] and tapped['on'] == 'nekojima' and tapped['caps'] == 0, tapped
+    assert any('大家一起' in m for m in tapped['toasts']), tapped   # his boat: they all go back on it at the tour's end
+    assert after['done'] == ['t9', 'tn'] and after['caps'] == ['⛵ 大家一起搭船去みなと漁港'], after   # the tour went on, back by boat with them
+    assert not after['neko'] and after['typed'] == '#/harbor' and r['errs'] == [], r   # the stale flag let go: the island shut again
+
+def test_kenji_counts_as_met_at_the_harbour_once_trip_nine_is_done_and_offers_only_in_his_hours(b):
+    # ruling R8: with none of his town events had (nothing seen), 健二 is drawn at the harbour by his hours once t9 is done and offers the
+    # ride — before t9 he is not there for this learner; met at the harbour only (not on the beach). His offer goes by his hours there
+    # itself (10:00–14:00): 13:30 yes, 14:00 none. One ride at a time: a second asked for while the first fades is let be
+    r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      state.town.seen = {}; saveState();
+      await go('harbor', 12); const before = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
+      state.cruise.done.t9 = '2026-11-09'; saveState();
+      await go('harbor', 12); const noon = Object.assign({ kenji: !!kenji() }, await ask()); TALK.close();
+      await go('harbor', 13.5); const late = { kenji: !!kenji(), ask: !!NEKO.ask('kenji', 'harbor') };
+      await go('harbor', 14); const closing = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
+      await go('beach', 8); const beach = { kenji: !!kenji() };
+      await go('harbor', 12); const c0 = caps.length; NEKO.ride('nekojima'); NEKO.ride('harbor');   // the second while the first fades
+      await until(() => y() && y().dataset.place === 'nekojima', 8000); await wait(500);
+      const once = { caps: caps.slice(c0), place: y().dataset.place, hash: location.hash, neko: localStorage.getItem('nq_neko') };
+      return JSON.stringify({ before, noon, late, closing, beach, once, errs }); })()"""))
+    assert r['before'] == {'kenji': False, 'ask': None}, r   # t9 not done, nothing seen: not there for this learner
+    assert r['noon']['kenji'] and r['noon']['ja'] == 'ねこじま、いくか？' and r['noon']['replies'] == ['boat:はい、おねがいします。', 'later:いいえ、また こんど。'], r
+    assert r['late'] == {'kenji': True, 'ask': True} and r['closing'] == {'kenji': False, 'ask': None}, r   # 13:30 still; at 14:00 gone, no offer
+    assert r['beach'] == {'kenji': False}, r   # met at the harbour only
+    assert r['once'] == {'caps': ['⛵ 搭健二的船去猫島'], 'place': 'nekojima', 'hash': '#/nekojima', 'neko': '1'}, r   # one ride, the first
+    assert r['errs'] == [], r
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":

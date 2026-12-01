@@ -509,21 +509,27 @@ const CRUISE = (() => {
     yHeroWalk(S.yard, o, () => { if (h) h.classList.add('out'); setTimeout(() => { yh.arrive = { from: yPlace, to: s.at }; go(PLACE_ROUTE[s.at]); }, paced(260)); }, true);
   }
   function travel(s) {
+    if (fading) return;   // a ride already fading (健二's boat): this one let be
     const words = (HOW[s.go] ? `${HOW[s.go][0]} 大家一起${HOW[s.go][1]}` : '🚶 大家一起走去') + placeName(s.at);
     pend = s.at; carry = HOW[s.go] ? s.go : 'walk'; S.busy = true; bar();
     const bus = s.go === 'bus' && BUS_AT[s.at], start = bus ? [bus.X - 60, Math.max(14, bus.Y + 20)] : heroAt(s);
     fade(words, () => {
       try { const h = JSON.parse(localStorage.getItem('nq_hero') || '{}') || {}; h[s.at] = { X: Math.round(start[0]), Y: Math.round(start[1]) }; localStorage.setItem('nq_hero', JSON.stringify(h)); } catch (e) { /* no storage */ }
+      if (s.go === 'boat' && typeof NEKO === 'object') NEKO.off();   // taken over (or back) with the group: no ride of his own left on (2026-12-01, the review)
       yh.arrive = WAYS[`${s.go}>${s.at}`] ? { from: s.go, to: s.at } : null; yPlace = '';   // drawn anew there, where the bus or the walk brings him — off a train in from the station's side (みなと漁港: its sign to みなと駅), off a boat up from where it is moored (猫島's quay, 健二's at the harbour), they behind him
       go(PLACE_ROUTE[s.at]);
     });
   }
   // the screen fading out under a line saying how they go, the place drawn anew there (then), and back in (travel; 健二's boat for the
-  // hero alone: NEKO.ride)
+  // hero alone: NEKO.ride) — one at a time: a second asked for while one fades, before its place is drawn, is let be (false)
+  let fading = false;
   function fade(words, then) {
+    if (fading) return false;
+    fading = true;
     const v = document.createElement('div'); v.className = 'cruise-travel'; v.innerHTML = `<span>${esc(words)}</span>`; document.body.appendChild(v);
     requestAnimationFrame(() => v.classList.add('on'));
-    setTimeout(() => { then(); setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); }, paced(500)); }, paced(calm() ? 200 : 1500));
+    setTimeout(() => { fading = false; then(); setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); }, paced(500)); }, paced(calm() ? 200 : 1500));
+    return true;
   }
 
   // ---- in: the ship tapped far out (asked first: a long one), in it comes ----

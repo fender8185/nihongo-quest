@@ -404,6 +404,24 @@ function check(T, D, opts = {}) {
       Object.entries(FR.hi || {}).forEach(([k, l]) => pair(l, U15, `front hi ${k}`));
     }
   }
+  // 健二's boat to 猫島 (TOWN.FERRY, 2026-12-01): who sails is someone of the town whose ferry ([place, spot]: where they wait on the
+  // island) is a place drawn and a spot of it; after is a trip written, or one still to be written (t and its number, after the last);
+  // each of its lines [Japanese, 中文] — every kanji marked, a word above that trip's unit glossed (one to come: the unit of its number,
+  // t9 → m9, as the trips go one a unit)
+  const fe = T.FERRY;
+  if (fe) {
+    const ftrips = (T.CRUISE || {}).TRIPS || [], fno = (id) => Number((/^t(\d+)$/.exec(id || '') || [])[1]) || 0, ft = ftrips.find((t) => t.id === fe.after);
+    const toCome = !ft && fno(fe.after) > Math.max(0, ...ftrips.map((t) => fno(t.id)));
+    if (!ft && !toCome) bad('ferry', 'ferry', `after no trip ${fe.after}`);
+    const FU = ft ? ft.u : toCome ? `m${fno(fe.after)}` : units[units.length - 1];   // after no trip at all: its lines checked at the course's last unit (their kanji marked all the same)
+    if (!cast[fe.who]) bad('ref', 'ferry', `no one called ${fe.who}`);
+    else { const fy = cast[fe.who].ferry; if (!Array.isArray(fy) || !places.includes(fy[0]) || !(spots[fy[0]] || {})[fy[1]]) bad('ferry', `cast ${fe.who}`, 'ferry is [a place drawn, a spot of it]'); }
+    ['ask', 'back', 'go', 'fine', 'waits', 'yes', 'no', 'notYet'].forEach((k) => {
+      const l = fe[k], at = `ferry ${k}`;
+      if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || !l[1]) { bad('ferry', at, 'a line is [Japanese, 中文]'); return; }
+      if (unitIdx(FU) < 0) bad('ref', at, `no unit ${FU}`); else text(l[0], FU, at);
+    });
+  }
   // a job's guests (TOWN.GUESTS, 2026-11-24: the フロント's sumo wrestler) — a name and a look, none of the town's, the cruise's or a
   // stall's ids, a voice
   Object.entries(T.GUESTS || {}).forEach(([id, g]) => {
