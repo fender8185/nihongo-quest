@@ -44,7 +44,7 @@ Success looks like this:
   1. A tap sends the hero over; he crouches or looks.
   2. The cat's in-scene greeting plays (its `fxc`, at most about 1.5 s) and its say pops.
   3. After the say (yDo's `open`: 900 ms), `NADE.open(yard, id)` opens the close-up.
-  - Exception: hai's greeting must not walk it away. It greets with no reaction and a 「…？」 pop, and its `nj-away` plays only after a close-up it left (§3.5).
+  - Exception: hai's greeting must not walk it away. It greets by turning its head away (`nj-snub`, about 1.2 s) with a 「…」 pop, and its `nj-away` plays only after a close-up it left (§3.5).
   - 公民館's cat keeps its toast.
 - **The way out.**
   - The 「またね」 button: the hero says the `bye` line, the card closes about 1 s later, and the in-scene cat plays its own reaction (`fxc`) once.
@@ -182,7 +182,7 @@ Success looks like this:
 
 **A sleepy cat** opens with its eyes shut and a 「Zz」. The first touch anywhere wakes it: its eyes go half-open, the hero says `wake`, and its mood goes to 15. From then on it acts as sweet.
 
-**For tests.** Mood, pose and what is showing can be read with `NADE.now()`, which returns `{ id, mood, pose, eyes, leaving, purr }`.
+**For tests.** Mood, pose and what is showing can be read with `NADE.now()`, which returns `{ id, mood, pose, eyes, ears, mouth, leaving, purr, face }`.
 
 ### 3.6 The hero
 
