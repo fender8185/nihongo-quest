@@ -277,26 +277,26 @@ The spots are chosen so no two cats overlap. When the island is drawn, each grou
 
 ## 6. Content (`TOWN.NADE` in events.js)
 
-All lines are `[Japanese, Chinese]`, with kanji marked `{漢字|かな}`. They are written for every level: plain, natural and short.
+All lines are `[Japanese, Chinese]`, with kanji marked `{漢字|かな}`. They are written for every level: plain, natural and short. The voiced `say` lines carry no 〜, no repeated words and no leading interjection (memory: the TTS reads those flat); the expressive sounds stay in the unvoiced pops.
 
 `say`, the hero's lines, voiced:
 
 | key | lines |
 |---|---|
-| open | 「かわいい〜！」 好可愛～！ · 「なでても いい？」 可以摸摸你嗎？ |
-| stroke | 「ふわふわ〜」 毛好蓬鬆～ · 「いい{子\|こ}、いい{子\|こ}。」 乖喔，乖喔。 · 「ここが すきなの？」 你喜歡這裡嗎？ · 「きもちいい？」 舒服嗎？ |
-| purr | 「ゴロゴロ いってる〜！」 在呼嚕呼嚕了～！ |
-| fumi | 「ふみふみ してる…！」 牠在踩踩……！ |
-| suri | 「すりすり してくれた〜！」 牠蹭我了～！ |
-| roll | 「あ、おなか {見\|み}せてくれた！」 啊，牠露出肚子了！ |
-| belly | 「おなか、ふわふわ〜！」 肚子軟綿綿的～！ |
-| bite | 「もう〜、かわいいから ゆるす！」 真是的～，你這麼可愛，就原諒你吧！ |
+| open | 「かわいい ねこだね。」 好可愛的貓喔。 · 「なでても いい？」 可以摸摸你嗎？ |
+| stroke | 「{毛\|け}が ふわふわだね。」 毛好蓬鬆喔。 · 「いい{子\|こ}だね。」 好乖喔。 · 「ここが すきなの？」 你喜歡這裡嗎？ · 「きもちいい？」 舒服嗎？ |
+| purr | 「ゴロゴロ いってるね。」 牠在呼嚕呼嚕呢。 |
+| fumi | 「ふみふみ してるね。」 牠在踩踩呢。 |
+| suri | 「すりすり してくれたね。」 牠蹭我了呢。 |
+| roll | 「おなかを {見\|み}せてくれた。」 牠露出肚子給我看了。 |
+| belly | 「おなかも ふわふわだね。」 肚子也軟綿綿的呢。 |
+| bite | 「かわいいから、ゆるして あげる。」 你這麼可愛，就原諒你吧。 |
 | tail | 「しっぽは いやだった？ ごめんね。」 不喜歡被摸尾巴嗎？對不起喔。 |
-| leave | 「あ、{待\|ま}って〜！」 啊，等等嘛～！ |
-| bye | 「また ね〜！」 下次見～！ |
-| kitten | 「ほら、ほら〜！」 來，來～！ |
-| caught | 「つかまった〜！」 被抓到了～！ |
-| wake | 「あ、おきた？ おはよう。」 啊，醒了嗎？早安。 |
+| leave | 「{行\|い}っちゃった。」 牠走掉了。 |
+| bye | 「また {来\|く}るね。」 我會再來的。 |
+| kitten | 「ほら、こっちだよ。」 來，這邊喔。 |
+| caught | 「つかまっちゃった。」 被抓住了。 |
+| wake | 「おきた？ おはよう。」 醒了嗎？早安。 |
 
 `part`, the labels, never voiced:
 
