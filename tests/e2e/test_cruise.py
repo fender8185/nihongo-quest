@@ -941,20 +941,27 @@ def test_each_trip_keeps_to_its_units_grammar(b):
       // 意向形 after a kanji stem + おう, an i-row 一段 or a kana stem (がんばろう), 〜って after any plain form's last kana). Its
       // teeth: lines that must be caught (ミヨコ's old 「…なるって…」 among them) and look-alikes that must not. t9 (m9) and t10 (m10)
       // too, 2026-12-01 (Task 7): m19's 〜って after a kanji's own kana, る・た・だ, ない or いい only — a kana 五段 te-form (いって！
-      // つくって！) no longer looks like it; m10's ば leaves 〜なければ (m5's) be; a plain 意向形 before か・ね・よ (行こうか) is caught
+      // つくって！) no longer looks like it; m10's ば leaves 〜なければ (m5's) be; a plain 意向形 before か・ね・よ (行こうか) is caught.
+      // Fix round 1 (task-7-findings): m19 takes an adjective too (寒いって, おいしいって, 行きたいって: the reviewer's pattern, ruling R18);
+      // m10's ば leaves only 〜なければ なりません／ならない／いけません be (急がなければ、 is m10's own negative ば); m29's 〜という意味.
+      // Known look-alikes no trip has: a kanji + こう／そう before か・ね・よ (向こうね, 高そうね: m12's そう) reads as m9 — telling them from 行こうね
+      // would take a list of words
       const plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]+\\}/g, '$1'), replies = (t) => t.stops.flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).flatMap((l) => l.opts.map((o) => plain(o[0]))));
       const LATE = { m8: /[てで] ?あ[るりっ]|[てで] ?お[くき]|[てで] ?おい[たてで]|[っん][とど][くきいけ]/,
         m9: /うと ?思|つもり|予定|(?:[\u4e00-\u9fff](?:[こごそぞとどのぼもろ]う|おう)|[いきぎしじちにひびみりえけげせぜてでねべめれ]よう|[\u4e00-\u9fff]よう|[ぁ-ん][ろぼごぞ]う)(?=[！。？、… かねよ]|$)/,
-        m10: /たら[、 ！？。…]|(?:[えけげせてねべめ]|(?<!なけ)れ)ば[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
-        m19: /(?:[\u4e00-\u9fff][うくぐすつぬぶむる]|[るただ]|ない|いい)って(?:[…。、！？]| ?[言聞思])/, m28: /(?<!よう)こそ/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
+        m10: /たら[、 ！？。…]|(?:[えけげせてねべめ]|れ)ば(?! ?な[らりる]| ?いけ)[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
+        m19: /(?:[\u4e00-\u9fff][うくぐすつぬぶむるい]|[るただ]|ない|いい|しい|たい)って(?:[…。、！？]| ?[言聞思])/, m28: /(?<!よう)こそ/, m29: /と ?いう ?意味/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
       const caught = [['m19', '…{言|い}ったでしょう。{今日|きょう}、だれかが {泳|およ}げるように なるって…'], ['m19', 'いいって {言|い}いました'], ['m19', '{行|い}くって {言|い}いました'], ['m19', '{泳|およ}ぐって。'],
         ['m19', '{行|い}かないって。'], ['m28', '{今度|こんど}こそ {泳|およ}ぎます！'], ['m30', 'ゆうたくんしか {食|た}べられません。'], ['m8', 'もう {読|よ}んで あります'], ['m8', 'ここに {並|なら}んで おいて ください'],
         ['m9', 'いっしょに {泳|およ}ごう！'], ['m9', 'みんなで {食|た}べよう。'], ['m9', '{手伝|てつだ}おう！'], ['m9', 'また {会|あ}おう。'], ['m9', '{歌|うた}おう！'], ['m9', 'ここで {降|お}りよう！'], ['m9', '{早|はや}く {起|お}きよう！'], ['m9', 'がんばろう！'],
         ['m9', 'いっしょに {行|い}こうね。'], ['m9', 'そろそろ {帰|かえ}ろうか。'], ['m9', 'みんなで {食|た}べようよ！'],
-        ['m10', '{高|たか}ければ、{買|か}いません。'], ['m10', 'まっすぐ {行|い}けば、{着|つ}きます。'], ['m10', '{雨|あめ}が {降|ふ}ったら、{行|い}きません。'], ['m10', 'そばなら、この {店|みせ}です。']];
+        ['m10', '{高|たか}ければ、{買|か}いません。'], ['m10', 'まっすぐ {行|い}けば、{着|つ}きます。'], ['m10', '{雨|あめ}が {降|ふ}ったら、{行|い}きません。'], ['m10', 'そばなら、この {店|みせ}です。'],
+        ['m10', '{急|いそ}がなければ、{間|ま}に{合|あ}いません。'], ['m10', '{少|すく}なければ、{買|か}います。'], ['m19', '{寒|さむ}いって。'], ['m19', 'おいしいって！'], ['m19', '{行|い}きたいって {言|い}いました'],
+        ['m29', '「{急|いそ}がば {回|まわ}れ」は、ゆっくり {行|い}けと いう {意味|いみ}です。']];
       const clean = ['ようこそ。', '{泳|およ}げるように なって いますよ！', 'さようなら！', 'ありがとう！', 'そう！', 'どう？', 'ほんとう？', '{行|い}って ください', 'しかし、{行|い}きません', '{待|ま}って！',
         'がんばって！', 'わかって います', '{行|い}きましょう！', 'おはよう！', 'さいこう！', 'きのう', 'でしょう？',
-        'いって！', 'はいって！', 'つくって！', 'おくって！', 'ねむって。', '{行|い}かなければ なりません。', 'ありがとうね！', 'そうか。', 'ほんとうよ！'];
+        'いって！', 'はいって！', 'つくって！', 'おくって！', 'ねむって。', '{行|い}かなければ なりません。', 'ありがとうね！', 'そうか。', 'ほんとうよ！',
+        'まいって！', 'かって。', '{行|い}かなければ いけません。', '{食|た}べなければ ならない。', '{意味|いみ}が わかりません。'];
       const teeth = { missed: caught.filter(([m, x]) => !LATE[m].test(plain(x))).map(([, x]) => x), false: clean.filter((x) => Object.values(LATE).some((re) => re.test(plain(x)))) };
       const past = (u, k) => Object.keys(LATE).filter((m) => TOWNEV.unitIdx(m) > TOWNEV.unitIdx(u) + k), new7 = trips.filter((t) => ['t7', 't8', 't9', 't10'].includes(t.id));
       const late = new7.flatMap((t) => [...past(t.u, 0).flatMap((m) => replies(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, 'reply', s])),
@@ -1073,7 +1080,7 @@ def test_a_finger_anywhere_on_takahashis_mark_takes_the_tour_on(b):
 # over them all as it began (frameAll's 0.35 s glide) is done, as a person reading it would find them (the far path in from the
 # beach is long over by then). x, w: the 「！」 across the scene, and the scene's width (not the window's: a wide one has the menu)
 SIGHT = """const still = () => !document.querySelector('#view .yhero.walk, #view .yhero.run, #view .yhero.out, #view .yworld.glide'), rows = [], t0 = Date.now();
-  if (!trip('TRIP')) return JSON.stringify({ stuck: 'no TRIP in TRIPS' }); fast(); CRUISE.skipTo('TRIP'); await call();
+  if (!trip('TRIP')) return JSON.stringify({ stuck: 'no TRIP among the trips' }); fast(); CRUISE.skipTo('TRIP'); await call();
   while (!state.cruise.done.TRIP && Date.now() - t0 < 150000) {
     const card = document.querySelector('.talk-card');
     if (card) { await until(still, 4000); if (card.classList.contains('asking')) { const o = right(card); if (!o) break; o.click(); } else document.querySelector('.talk').click(); await wait(15); continue; }
