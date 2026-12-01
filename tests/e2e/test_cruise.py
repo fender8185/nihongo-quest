@@ -945,11 +945,13 @@ def test_each_trip_keeps_to_its_units_grammar(b):
       // Fix round 1 (task-7-findings): m19 takes an adjective too (寒いって, おいしいって, 行きたいって: the reviewer's pattern, ruling R18);
       // m10's ば leaves only 〜なければ なりません／ならない／いけません be (急がなければ、 is m10's own negative ば); m29's 〜という意味.
       // Known look-alikes no trip has: a kanji + こう／そう before か・ね・よ (向こうね, 高そうね: m12's そう) reads as m9 — telling them from 行こうね
-      // would take a list of words
+      // would take a list of words. The final fix wave (2026-12-01): m10's ば leaves t5's wrong 〜なければ ありません be too (m5's, malformed); m12's
+      // みたい leaves a む-verb's stem + たい be (住みたい, 読みたい, 飲みたい, 休みたい, 頼みたい: "want to", by the course's kanji — a noun ending in
+      // one, 連休みたい, would be missed; a kana stem, やすみたい, still reads as m12)
       const plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]+\\}/g, '$1'), replies = (t) => t.stops.flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).flatMap((l) => l.opts.map((o) => plain(o[0]))));
       const LATE = { m8: /[てで] ?あ[るりっ]|[てで] ?お[くき]|[てで] ?おい[たてで]|[っん][とど][くきいけ]/,
         m9: /うと ?思|つもり|予定|(?:[\u4e00-\u9fff](?:[こごそぞとどのぼもろ]う|おう)|[いきぎしじちにひびみりえけげせぜてでねべめれ]よう|[\u4e00-\u9fff]よう|[ぁ-ん][ろぼごぞ]う)(?=[！。？、… かねよ]|$)/,
-        m10: /たら[、 ！？。…]|(?:[えけげせてねべめ]|れ)ば(?! ?な[らりる]| ?いけ)[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
+        m10: /たら[、 ！？。…]|(?:[えけげせてねべめ]|れ)ば(?! ?(?:な[らりる]|いけ|あり))[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /(?<![住読飲休頼])みたい|ようだ|ようです/,
         m19: /(?:[\u4e00-\u9fff][うくぐすつぬぶむるい]|[るただ]|ない|いい|しい|たい)って(?:[…。、！？]| ?[言聞思])/, m28: /(?<!よう)こそ/, m29: /と ?いう ?意味/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
       const caught = [['m19', '…{言|い}ったでしょう。{今日|きょう}、だれかが {泳|およ}げるように なるって…'], ['m19', 'いいって {言|い}いました'], ['m19', '{行|い}くって {言|い}いました'], ['m19', '{泳|およ}ぐって。'],
         ['m19', '{行|い}かないって。'], ['m28', '{今度|こんど}こそ {泳|およ}ぎます！'], ['m30', 'ゆうたくんしか {食|た}べられません。'], ['m8', 'もう {読|よ}んで あります'], ['m8', 'ここに {並|なら}んで おいて ください'],
@@ -957,11 +959,12 @@ def test_each_trip_keeps_to_its_units_grammar(b):
         ['m9', 'いっしょに {行|い}こうね。'], ['m9', 'そろそろ {帰|かえ}ろうか。'], ['m9', 'みんなで {食|た}べようよ！'],
         ['m10', '{高|たか}ければ、{買|か}いません。'], ['m10', 'まっすぐ {行|い}けば、{着|つ}きます。'], ['m10', '{雨|あめ}が {降|ふ}ったら、{行|い}きません。'], ['m10', 'そばなら、この {店|みせ}です。'],
         ['m10', '{急|いそ}がなければ、{間|ま}に{合|あ}いません。'], ['m10', '{少|すく}なければ、{買|か}います。'], ['m19', '{寒|さむ}いって。'], ['m19', 'おいしいって！'], ['m19', '{行|い}きたいって {言|い}いました'],
-        ['m29', '「{急|いそ}がば {回|まわ}れ」は、ゆっくり {行|い}けと いう {意味|いみ}です。']];
+        ['m29', '「{急|いそ}がば {回|まわ}れ」は、ゆっくり {行|い}けと いう {意味|いみ}です。'], ['m12', '{迷路|めいろ|迷宮}みたいです…'], ['m12', 'ゆめみたい！']];
       const clean = ['ようこそ。', '{泳|およ}げるように なって いますよ！', 'さようなら！', 'ありがとう！', 'そう！', 'どう？', 'ほんとう？', '{行|い}って ください', 'しかし、{行|い}きません', '{待|ま}って！',
         'がんばって！', 'わかって います', '{行|い}きましょう！', 'おはよう！', 'さいこう！', 'きのう', 'でしょう？',
         'いって！', 'はいって！', 'つくって！', 'おくって！', 'ねむって。', '{行|い}かなければ なりません。', 'ありがとうね！', 'そうか。', 'ほんとうよ！',
-        'まいって！', 'かって。', '{行|い}かなければ いけません。', '{食|た}べなければ ならない。', '{意味|いみ}が わかりません。'];
+        'まいって！', 'かって。', '{行|い}かなければ いけません。', '{食|た}べなければ ならない。', '{意味|いみ}が わかりません。',
+        'しなければ ありません。', 'ここに {住|す}みたい！', '{読|よ}みたい {本|ほん}', '{見|み}たい！'];
       const teeth = { missed: caught.filter(([m, x]) => !LATE[m].test(plain(x))).map(([, x]) => x), false: clean.filter((x) => Object.values(LATE).some((re) => re.test(plain(x)))) };
       const past = (u, k) => Object.keys(LATE).filter((m) => TOWNEV.unitIdx(m) > TOWNEV.unitIdx(u) + k), new7 = trips.filter((t) => ['t7', 't8', 't9', 't10'].includes(t.id));
       const late = new7.flatMap((t) => [...past(t.u, 0).flatMap((m) => replies(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, 'reply', s])),
@@ -1190,6 +1193,118 @@ def test_a_trip_with_no_new_member_passes_the_checker(b):
     r = json.loads(out.stdout.strip().splitlines()[-1])
     assert r['nextU'] and r['ok'] == [], r   # 0 problems
     assert any('ennichi' in p for p in r['bad']) and any('go is' in p for p in r['odd']), r   # and the checker still has teeth
+
+# ---- the final fix wave of the t7–t10 round (2026-12-01, the whole-branch review: final-findings.md) ----
+# I1: t10 at 16:00, past 源三's hours — the soba shop's front on 白鷺城's map follows the tour: open from 迷路's end (lunch there next),
+# shut again once the group is led out of the shop. Swapped in place with its part of the castle's sig (SOBA.sync: on a save, and as
+# the group follows him out — the castle drawn while they were still in the shop): neither the talk closing (TALK.close's look at the
+# hour's changes) nor the minute's tick finds anything changed, and the castle is not drawn anew under the tour (the group snapped to
+# their slots, the camera framed again, a walk to the door cut short). At the tour's own pace (the arrival's wait before the next
+# stop: the moment to look in)
+def test_the_castle_is_not_drawn_anew_as_the_soba_shop_opens_and_shuts_for_trip_ten(b):
+    r = json.loads(ev(b, "(async () => { " + FRESH + RIGHT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      if (!trip('t10')) return JSON.stringify({ stuck: 'no t10 in TRIPS' }); const t = trip('t10'), k = (id) => t.stops.findIndex((s) => s.id === id);
+      CRUISE.skipTo('t10'); state.cruise.on = { trip: 't10', step: k('meiro'), stop: 'meiro', place: 'castle', score: {} }; saveState();
+      TOWNEV.clock = { h: 16, day: new Date(2026, 10, 10) }; location.hash = '#/castle'; document.getElementById('view').innerHTML = ''; route(); await wait(300);
+      // the castle as drawn against what it would be drawn with now, then the minute's tick: the same castle after it, or one drawn anew
+      const check = () => { const v = y(), fr = v.querySelector('.sb-front'), drawn = v.dataset.sig.split('|')[0], live = TOWNEV.sig('castle').split('|')[0]; sceneMinute(); return { drawn, live, open: fr ? fr.dataset.open : null, kept: y() === v }; };
+      const quiet = () => !document.querySelector('.talk-card'), on = () => state.cruise.on || {}; let out = null;
+      const v0 = y(); await tour(() => on().stop === 'soba' && quiet(), null, 60000);   // 迷路's talk over: lunch at the shop next
+      const meiro = Object.assign({ same: y() === v0 }, check());   // the castle the talk began in
+      await tour(() => !!out || !!state.cruise.done.t10, async (p) => { if (!out && p === 'castle' && on().place === 'castle' && on().stop === 'chizu' && quiet()) out = check(); }, 90000);   // led out of the shop: before the next stop's talk
+      return JSON.stringify({ meiro, out, hour: TOWNEV.now(), errs }); })()"""))
+    assert r.get('stuck') is None and r['errs'] == [] and r['hour'] == 16, r
+    assert r['meiro'] == {'same': True, 'drawn': 's', 'live': 's', 'open': '1', 'kept': True}, r['meiro']   # open for them: the castle as it was
+    assert r['out'] == {'drawn': '', 'live': '', 'open': '', 'kept': True}, r['out']   # shut again behind them: the castle as it was
+
+# M1, ruling R21: みなと寿司's and そば処しらさぎ's floating hands (su-hands, sb-hands) are drawn while the shop serves — its keeper's hours,
+# or a tour's group with lunch there (CRUISE.opens) — but the keeper is there only in his hours or brought out by the tour's stop: at
+# 16:00 with the group outside and lunch in there next, the shop serves with no one behind its counter — no hands; the group in the
+# shop (drawn there already, as after a reload: the stop's townsfolk brought out with no walk over) — he and his hands; in his hours,
+# his own
+def test_a_keepers_hands_show_only_while_he_is_behind_his_counter(b):
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ const shown = () => { const h = y().querySelector('.su-hands, .sb-hands'); return h ? getComputedStyle(h).display !== 'none' : null; };
+      const at = async (place, h) => { TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; location.hash = '#/' + place; document.getElementById('view').innerHTML = ''; route(); await wait(300);
+        return { keeper: !!y().querySelector(place === 'sushi' ? '.npc-gen' : '.npc-genzo'), hands: shown() }; };
+      const set = (tid, sid, place) => { const t = TOWN.CRUISE.TRIPS.find((x) => x.id === tid); state.cruise.on = { trip: tid, step: t.stops.findIndex((s) => s.id === sid), stop: sid, place, score: {} }; saveState(); };
+      CRUISE.skipTo('t6'); set('t6', 'lunch', 'harbor'); const suOut = await at('sushi', 16);   // the group on the quay, lunch in the shop next
+      set('t6', 'lunch', 'sushi'); const suIn = await at('sushi', 16);   // the group in the shop
+      state.cruise.on = null; saveState(); const suOwn = await at('sushi', 12);   // 源さん's hours
+      CRUISE.skipTo('t10'); set('t10', 'soba', 'castle'); const sbOut = await at('soba', 16);   // the group at the castle, lunch in the shop next
+      set('t10', 'soba', 'soba'); const sbIn = await at('soba', 16);
+      state.cruise.on = null; saveState(); const sbOwn = await at('soba', 12);   // 源三's hours
+      return JSON.stringify({ suOut, suIn, suOwn, sbOut, sbIn, sbOwn }); })()"""))
+    for k in ('suOut', 'sbOut'):
+        assert r[k] == {'keeper': False, 'hands': False}, (k, r)   # no one behind the counter: no hands
+    for k in ('suIn', 'suOwn', 'sbIn', 'sbOwn'):
+        assert r[k] == {'keeper': True, 'hands': True}, (k, r)   # he and his hands at it
+
+# ruling R21: the group drawn at a stop already, a townsperson of the stop who is about there by their hours (held where they are) is at
+# the stop's spot at once, not walking over from theirs — 健二 at noon, his hours by his net, at t9's first stop's spot on the quay as the
+# harbour is drawn
+def test_drawn_there_already_a_stops_townsperson_about_there_is_at_its_spot_at_once(b):
+    r = json.loads(ev(b, "(async () => { " + FRESH + DOWN + """ state.town.seen = { kenji: 1 }; saveState(); down('t9', 'shima', 'harbor');   // 九度目 done, the boat next
+      TOWNEV.clock = { h: 12, day: new Date(2026, 10, 10) }; location.hash = '#/harbor'; document.getElementById('view').innerHTML = ''; route();
+      const e = document.querySelector('#view .npc[data-npc="kenji"]'), m = e && /translate\\(([-\\d.]+)px,\\s*([-\\d.]+)px\\)/.exec(e.style.transform), net = TOWN.SPOTS.harbor.net;
+      return JSON.stringify({ at: m && [+m[1], -m[2]], walking: !!(e && e.matches('.walk, .run')), spot: TOWN.CRUISE.TRIPS.find((x) => x.id === 't9').stops[0].cast.kenji, net: [net.X, net.Y] }); })()"""))
+    assert r['at'] and r['spot'] != r['net'] and not r['walking'], r   # by his hours at his net, the stop's spot elsewhere
+    assert abs(r['at'][0] - r['spot'][0]) <= 1 and abs(r['at'][1] - r['spot'][1]) <= 1, r   # there at once as the harbour is drawn
+
+# a page loaded anew at 16:00 from its first drawing on — the hour set as soon as the page's scripts have run, before the app draws the
+# route it opened on (__clockIn: 'early' — or 'late', and the test knows its reload proves nothing)
+AT16 = """(() => { const set = () => { if (window.__clockIn || typeof TOWNEV !== 'object') return; TOWNEV.clock = { h: 16, day: new Date(2026, 10, 10) }; window.__clockIn = document.querySelector('#view .yard') ? 'late' : 'early'; };
+  document.addEventListener('readystatechange', set); document.addEventListener('DOMContentLoaded', set); })();"""
+# the trip under way set down before one of its stops (its group at place, the replies before it given), kept for the reload
+DOWN = """const down = (tid, sid, place) => { CRUISE.skipTo(tid); const t = TOWN.CRUISE.TRIPS.find((x) => x.id === tid), k = t.stops.findIndex((s) => s.id === sid);
+    state.cruise.on = { trip: tid, step: k, stop: sid, place, score: Object.fromEntries(t.stops.slice(0, k).flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).map((l, j) => [s.id + '.' + j, 0]))) }; saveState(); return state.cruise.on; };"""
+# after the reload (高橋's 「！」 up: the camera gone over to them): who is there (the town's people by their class: drawn by the place,
+# or brought out by the tour), where, the bar
+LOOK = """const XY = (e) => { const m = /translate\\(([-\\d.]+)px,\\s*([-\\d.]+)px\\)/.exec(e.style.transform); return [+m[1], -m[2]]; };
+  for (let i = 0; i < 40 && !(y() && document.querySelector('#view .tourist')); i++) await wait(100);
+  await until(() => document.querySelector('#view .cr-takahashi .ev-mark'), 5000); await wait(100);
+  const folk = (id) => { const e = document.querySelector('#view .npc-' + id); return e && { at: XY(e), extra: e.classList.contains('cr-extra') }; };
+  const seen = () => ({ hash: location.hash, place: y() && y().dataset.place, people: people().length, sat: document.querySelectorAll('#view .tourist.bench, #view .tourist.kneel').length, bar: (document.querySelector('.cruise-bar') || {}).textContent || '' });"""
+
+# spec §1.5, ruling R21 (the final review's M2): reloaded on 猫島 with t9's group there and the cat shrine next — the island again, the
+# thirteen and 高橋 there, 健二 by his boat as the stop before had him (brought out again, with no walk over: CRUISE.mount → bringOut),
+# and the tour goes on from the same stop, the replies given kept and none given twice
+def test_a_reload_on_the_cat_island_mid_trip_nine_takes_up_the_tour_with_kenji_by_his_boat(b):
+    out = b.run([("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + DOWN + """ const on = down('t9', 'jinja', 'nekojima'); await wait(600); return JSON.stringify(on); })()"""),
+      ("nav", "about:blank"), ("nav", URL + "#/nekojima"), ("wait", READY), ("eval", "(async () => { " + KIT + LOOK + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+        const t = TOWN.CRUISE.TRIPS.find((x) => x.id === 't9'), was = seen(), kenji = folk('kenji'), spot = t.stops.find((s) => s.id === 'shima').cast.kenji, on = JSON.parse(JSON.stringify(state.cruise.on));
+        fast(); await drive(() => state.cruise.on.stop !== 'jinja', 40000); await until(() => !document.querySelector('.talk-card'), 4000);
+        return JSON.stringify({ was, kenji, spot, on, after: state.cruise.on, still: folk('kenji'), errs }); })()""")], timeout=150)
+    set_, r = json.loads(out[0]), json.loads(out[1])
+    assert r['was']['hash'] == '#/nekojima' and r['was']['place'] == 'nekojima' and r['was']['people'] == 14, r['was']   # the island, the thirteen and 高橋
+    assert r['on'] == set_ and '「！」' in r['was']['bar'], r   # the tour where it was left, on by 高橋's 「！」
+    kj = r['kenji']
+    assert kj and kj['extra'] and abs(kj['at'][0] - r['spot'][0]) <= 1 and abs(kj['at'][1] - r['spot'][1]) <= 1, r   # 健二 by his boat, there at once
+    assert r['after']['stop'] == 'bento' and r['after']['place'] == 'nekojima' and r['errs'] == [], r   # the shrine's stop done: the bento next
+    assert {k: r['after']['score'][k] for k in set_['score']} == set_['score'] and len(r['after']['score']) > len(set_['score']), r   # the replies before kept, the shrine's added
+    assert r['still'] and r['still']['extra'], r   # and 健二 there for the shrine's stop too
+
+# spec §1.5, ruling R21, M1 (the final review's M2): reloaded at 16:00 in そば処しらさぎ with t10's group sat down to lunch there (道山's map
+# at the castle next) — the shop again, the thirteen sat down and 高橋 by them, 源三 behind his counter as the lunch had him (past his
+# hours: brought out again, with no walk over) and his hands at the noodles with him — the hands not without him — and the tour goes
+# on from there: out to the castle for the map
+def test_a_reload_in_the_soba_shop_mid_trip_ten_takes_up_the_tour_with_genzo_at_his_counter(b):
+    out = b.run([("inject", AT16), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + DOWN + """ const on = down('t10', 'chizu', 'soba'); await wait(600); return JSON.stringify(on); })()"""),
+      ("nav", "about:blank"), ("nav", URL + "#/soba"), ("wait", READY), ("eval", "(async () => { " + KIT + LOOK + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+        const t = TOWN.CRUISE.TRIPS.find((x) => x.id === 't10'), was = seen(), genzo = folk('genzo'), q = t.stops.find((s) => s.id === 'soba').cast.genzo, spot = isoXY(q[0], q[1]);
+        const hands = () => getComputedStyle(y().querySelector('.sb-hands')).display !== 'none', withHim = hands(), on = JSON.parse(JSON.stringify(state.cruise.on));
+        const standing = [...document.querySelectorAll('#view .tourist')].filter((e) => !e.matches('.bench, .kneel')).map((e) => e.dataset.who);
+        const g = document.querySelector('#view .npc-genzo'), gone = g && (g.remove(), !hands()), back = g && (y().querySelector('.yworld').appendChild(g), hands());   // the hands not without him (M1)
+        fast(); await drive(() => state.cruise.on.stop !== 'chizu', 40000); await until(() => !document.querySelector('.talk-card'), 4000);
+        return JSON.stringify({ clock: window.__clockIn || '', hour: TOWNEV.now(), was, genzo, spot, withHim, gone, back, standing, on, after: state.cruise.on, place: y().dataset.place, errs }); })()""")], timeout=150)
+    set_, r = json.loads(out[0]), json.loads(out[1])
+    assert r['clock'] == 'early' and r['hour'] == 16, r   # drawn at 16:00 from the first: 源三 not there by his hours (11–14)
+    assert r['was']['hash'] == '#/soba' and r['was']['place'] == 'soba' and r['was']['people'] == 14 and r['was']['sat'] == 13 and r['standing'] == ['takahashi'], r['was']   # the thirteen sat down, 高橋 by them
+    assert r['on'] == set_ and '「！」' in r['was']['bar'], r   # the tour where it was left, on by 高橋's 「！」
+    g = r['genzo']
+    assert g and g['extra'] and abs(g['at'][0] - r['spot'][0]) <= 1 and abs(g['at'][1] - r['spot'][1]) <= 1, r   # 源三 at his counter, there at once
+    assert r['withHim'] and r['gone'] and r['back'], r   # his hands at the noodles with him, and only with him
+    assert r['after']['stop'] == 'tenshu' and r['place'] == 'castle' and r['errs'] == [], r   # out to the castle, 道山's map done: the keep next
+    assert {k: r['after']['score'][k] for k in set_['score']} == set_['score'] and len(r['after']['score']) > len(set_['score']), r   # the replies before kept, the map's added
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 

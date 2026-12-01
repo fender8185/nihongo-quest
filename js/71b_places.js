@@ -342,9 +342,9 @@ const PLACE_USE = {
     ...KYO_TABLES.map(([u0, u1, v0, v1], i) => ({ id: 'table' + i, name: '桌子', box: isoBBox(u0, u1, v0, v1, 1.3, 1.5), kind: 'seat', say: 'よし、べんきょう！', seats: KYO_CHAIRS.filter((u) => u > u0 && u < u1).map((u) => [u, 5.85, 0, 'bench turn flip']) }))],
   castle: [
     { id: 'sakuraL', name: '櫻花', box: [0, 50, 100, 134], kind: 'do', go: [-570, 112], pose: 'reach', fx: 'sakuraL', fxc: 'shake', burst: ['#f7c6d2', '#f2b8c6', '#fbdde4'] },   // 2026-12-01: over そば処しらさぎ's roof (its crown above it)
-    // そば処しらさぎ's door (2026-12-01, spec §2.4; its front: SOBA.front, its door SOBA.DOOR [96, 140] — js/71z_soba.js): walked to and in
-    // (shut out of 源三's hours: PLACE_SHUT says when it opens)
-    { id: 'soba', name: 'そば処しらさぎ', box: [94, 184, 142, 240], kind: 'do', go: [-482, 122], back: 1, pose: 'reach', open: (y) => yGo(y.querySelector('.use-btn[data-use="soba"]') || y, 'soba') },
+    // そば処しらさぎ's door (2026-12-01, spec §2.4; its front: SOBA.front — js/71z_soba.js, which loads later and sets this one's box and
+    // where one stands to it from SOBA.DOOR): walked to and in (shut out of 源三's hours: PLACE_SHUT says when it opens)
+    { id: 'soba', name: 'そば処しらさぎ', kind: 'do', back: 1, pose: 'reach', open: (y) => yGo(y.querySelector('.use-btn[data-use="soba"]') || y, 'soba') },
     { id: 'sakuraR', name: '櫻花', box: [1080, 60, 1210, 236], kind: 'do', go: [520, 112], pose: 'reach', fx: 'sakuraR', fxc: 'shake', burst: ['#f7c6d2', '#f2b8c6', '#fbdde4'] },
     { id: 'board', name: '告示牌', box: [586, 166, 664, 236], kind: 'do', go: [25, 122], back: 1, pose: 'look', toast: '白鷺城：大約四百年前建的白色天守，遠看像白鷺展開翅膀，所以叫白鷺城。' },
     { id: 'keep', name: '天守', box: [520, -250, 1070, 160], kind: 'do', go: [280, 122], back: 1, pose: 'look', wide: 'おおきい…！' },   // looked up at: seen whole (yWide; 2026-11-14), said over his head

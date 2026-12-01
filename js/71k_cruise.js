@@ -14,6 +14,10 @@
 // the tour is aboard (aboard: the group on the ship, or on the quay with the deck next), else shut and landed on the quay (71c_town.js).
 // By boat (2026-12-01): a stop's go: 'boat' — 健二's, to 猫島 (71z_neko.js) and back — fades as a bus ride does (⛵), and they come up off
 // the boat there (WAYS boat>…); the island open while the group is there or on its way there (bound).
+// A festival's (2026-12-01, t8): a trip whose stops at the shrine are flagged ennichi has the shrine's 緣日 stalls up by day, their keepers
+// at them, while its group is there or being led there (ennichi; shrineHtml, TOWNEV.sig). Every trip written done (allWritten): the
+// licence in the notebook says the next is being got ready (card), and the harbour says so once, on a day after the last was done
+// (nq_cruise_more: this device, by the last trip's id) — no ship out there till more trips are written.
 const CRUISE = (() => {
   const C = () => (typeof TOWN !== 'undefined' && TOWN.CRUISE) || null;
   const TOLD = 'nq_cruise_told', FORCE = 'nq_cruise_force', MORE = 'nq_cruise_more';
@@ -379,13 +383,15 @@ const CRUISE = (() => {
     if (!alive() || S.yard.querySelector('.yhero.walk, .yhero.run, .yhero.out')) return 0;
     const x = seeGuide(ycam.x); return Math.abs(x - ycam.x) > 1 ? yCamGlide(S.yard, x) : 0;
   }
-  // the townsfolk a stop has: about already (held where they are) or brought out for it, gone again at the next stop
-  function bringOut(s) {
+  // the townsfolk a stop has: about already (held where they are) or brought out for it, gone again at the next stop. now: at their
+  // spots at once, no walk over — the group drawn there already (a reload at the stop, the hero back to where they wait: mount; ruling
+  // R21, 2026-12-01: else 健二 was missing by his boat on 猫島 and 源三 behind his counter, the shop serving with no one in it)
+  function bringOut(s, now) {
     S.extra.forEach((b) => b.remove()); S.extra = [];
     Object.entries(s.cast || {}).forEach(([id, q]) => {
       const c = TOWN.CAST[id]; if (!c) return;
       const [X, Y] = s.room ? isoXY(...q) : q, here = S.yard.querySelector(`.npc[data-npc="${id}"]`);
-      if (here && !S.indoor) { TOWNLIFE.bring(id, [X, Y]); return; }   // out of doors: over to their spot for it (a keeper in front of their shop)
+      if (here && !S.indoor) { TOWNLIFE.bring(id, [X, Y], now); return; }   // out of doors: over to their spot for it (a keeper in front of their shop)
       if (here) { here.style.transform = `translate(${X.toFixed(1)}px,${(-Y).toFixed(1)}px) scale(${(yScale(Y) * (c.size || 1)).toFixed(3)})`; here.style.zIndex = String(isoZ(...isoUV(X, Y))); here.classList.remove('bench', 'kneel', 'back'); return; }   // in a room: over to them (トメ from her counter)
       const b = document.createElement('div');
       b.className = `hero npc npc-${id} cr-extra`; b.innerHTML = TOWNEV.art(id, S.place);
@@ -724,7 +730,7 @@ const CRUISE = (() => {
     // dining room next, they could not go up again (aboard: the quay counts only with the deck next)
     const stay = SHIP_PLACES.includes(from) && !SHIP_PLACES.includes(place) && SHIP_PLACES.includes((t.stops[nextStop(t, stepOf(t, on))] || {}).at);
     const follow = (was.carry && was.pend === place) || (from === on.place && Boolean(way) && !stay);   // taken there, or come along next door
-    if (follow) { on.place = place; saveLocal(); MUSIC.sync(); if (typeof ICHIBA === 'object') ICHIBA.sync(); }   // the tour's music along with them, the 朝市 up for a market trip's (route drew and synced them before they were here)
+    if (follow) { on.place = place; saveLocal(); MUSIC.sync(); if (typeof ICHIBA === 'object') ICHIBA.sync(); if (typeof SOBA === 'object') SOBA.sync(); }   // the tour's music along with them, the 朝市 up for a market trip's, the soba shop's front for t10's (route drew and synced them before they were here; saveLocal runs no saveHooks)
     // taken there by bus to a stop the story has not opened yet (稲荷神社 before m8-1, 月の湯 before m4-1): open from now on, said
     // once (2026-11-23, spec §1.3) — the story's own opening still plays later, as m10-1's does with 白鷺城 open since m1-6
     if (follow && was.carry === 'bus' && BUS_PLACES.includes(place) && !busOpen(place)) { state.town.stops[place] = 1; saveState(); toast(`跟著導覽認識了${placeName(place)}，之後可以自己搭公車來`, 3600); }
@@ -737,6 +743,7 @@ const CRUISE = (() => {
       } else {   // there already: at a meal sat down (out of doors the rest round in their ring)
         el('takahashi', guideAt(s));
         ids.forEach((id) => { const p = el(id, at[id]), q = m.seat[id]; p.ring = m.ring && !q ? at[id] : null; if (q) sit(p, q); });
+        if (!follow) bringOut(s, true);   // not come along behind him (a reload at the stop, the hero back to them): its townsfolk at their spots too, at once (ruling R21, 2026-12-01)
         facing(s); round(); S.look = 'going';   // his 「！」 (bar, below) held back till the camera has gone over to them from the hero
         S.t.push(setTimeout(() => { frameAll(s); if (S.look === 'going') lookIn(420); }, 60));   // (frameAll's glide: 0.35 s)
       }

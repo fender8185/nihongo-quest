@@ -163,7 +163,9 @@ const SOBA = (() => {
   // its wooden sign, the latticed window, the lattice door — the noren 「そば」 out while open, else a 準備中 plate; a paper lantern lit by
   // night while open; the stone step ----
   const X0 = 22, X1 = 146, DOOR = [96, 140];
+  let ground = 236;   // the castle's ground the front was drawn on (castleHtml's F): sync draws it there again
   function front(F) {
+    ground = F;
     const T = F - 74, on = serving(), glass = on ? hc('#e8dcc0', '#ffd98a') : hc('#e8dcc0', '#2c2e52'), [d0, d1] = DOOR, dm = (d0 + d1) / 2;
     const boards = Array.from({ length: Math.floor((X1 - X0) / 6) }, (_, i) => `M${X0 + 3 + i * 6} ${F - 28} V${F - 4}`).join(' ');
     const tiles = [8, 15, 22].map((d) => `M${X0 - 12 + d * 0.62} ${T - d + 2} H${X1 + 14 - d * 0.5}`).join(' ') + ' ' + Array.from({ length: 21 }, (_, i) => { const x = X0 - 6 + i * 7; return `M${x} ${T + 1} l3 -6`; }).join(' ');
@@ -191,6 +193,17 @@ const SOBA = (() => {
       ${sign}${win}<g class="sb-door">${door}${step}${noren}</g>${lantern}
       ${on ? `${lightPool(dm, F + 12, 60)}${lightPool((wx0 + wx1) / 2, F + 8, 40)}` : ''}</g>`;
   }
+  // the front opened or shut in place, as the tour has it (2026-12-01, the final review: t10 past 源三's hours — open from 迷路's end, lunch
+  // there next; shut once the group is led out) — on any save, and as the group follows the hero out (CRUISE.mount: the castle drawn while
+  // they were still in the shop): its noren and its part of the castle's sig kept in step, 白鷺城 not drawn anew under the tour by the talk
+  // closing or the minute's tick (the group snapped to their slots, a walk to the door cut short) — as ICHIBA.sync keeps the harbour's
+  function sync() {
+    const y = document.querySelector('#view .yard[data-place="castle"]'), fr = y && y.querySelector('.sb-front'), on = serving();
+    if (!fr || (fr.dataset.open === '1') === on) return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = front(ground); fr.replaceWith(g.firstElementChild);
+    y.dataset.sig = y.dataset.sig.replace(/^[^|]*/, sig());
+  }
+  saveHooks.push(() => sync());
   // 源三's shogi board tapped (PLACE_USE shogi): while he is in, his word — 一局、どうじゃ？ — and nothing more; away, the hero looks at it
   const SHOGI_SAY = ['{一局|いっきょく|一盤（棋）}、どうじゃ？', '來一盤如何？'];
   function shogiTap(yard) {
@@ -200,11 +213,14 @@ const SOBA = (() => {
   }
   const lines = (add) => add('genzo', SHOGI_SAY[0]);   // said aloud: the generator's (talkLines)
   return { BACK, COUNTER, TOP, STOOLS, AGARI, AG_H, TABLES, ZABUTON, SHOGI, KITCHEN, WIN, SCROLL, CLOCK, POT, TAGS, TAG_U, TAG_W, X0, X1, DOOR,
-    genzoHere, open, serving, sig, shutSay, spot, day, html: sobaHtml, front, shogiTap, lines };
+    genzoHere, open, serving, sig, shutSay, spot, day, html: sobaHtml, front, sync, shogiTap, lines };
 })();
 
 // ---- what stands in the way: the kitchen and its counter, the stools before it, the shogi corner, the 小上がり ----
 WALK_BLOCK.soba = [[4.6, 22, 0, 3.95], [5.7, 17.9, 3.95, 5.15], [1.2, 3.6, 0.1, 3.9], SOBA.AGARI.slice()];
+// ---- the shop's door on 白鷺城's map (PLACE_USE.castle's soba, js/71b_places.js): its box over the door as the front draws it, down
+// to its step, and the spot before it, from SOBA.DOOR (2026-12-01, the final review: no literals of the door there) ----
+Object.assign(PLACE_USE.castle.find((t) => t.id === 'soba'), { box: [SOBA.DOOR[0] - 2, 184, SOBA.DOOR[1] + 2, 240], go: [(SOBA.DOOR[0] + SOBA.DOOR[1]) / 2 - 600, 122] });
 // ---- the things to use in the shop (spec §2.4): the stools (the one before 源三 first: where one sits down to what was ordered), the
 // low tables and their cushions, the tags to order from (shut while 源三 is away, saying when it opens), the shogi board, the clock,
 // the pot, the window, the scroll ----

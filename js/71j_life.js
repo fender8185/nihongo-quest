@@ -178,10 +178,12 @@ const TOWNLIFE = (() => {
     clearTimeout(w.ht); w.ht = setTimeout(() => { if (!talking() && !w.pairing && !w.leaving) w.held = false; }, 8000);
     return w.pos.slice();
   };
-  // brought over to a spot and held there (CRUISE: a shopkeeper out in front of their shop for a stop of the tour)
-  api.bring = (id, to) => {
+  // brought over to a spot and held there (CRUISE: a shopkeeper out in front of their shop for a stop of the tour); now: there at once,
+  // no walk over (the tour's group drawn at its stop already: a reload, ruling R21)
+  api.bring = (id, to, now) => {
     const w = S && S.w.get(id); if (!w || !api.hold(id)) return false;
-    if (!w.el.matches('.bench, .kneel')) walk(w, to, () => turnTo(w, yh.X), { within: 1.6 });
+    if (w.el.matches('.bench, .kneel')) return true;
+    if (now) { w.pos = to.slice(); put(w); turnTo(w, yh.X); } else walk(w, to, () => turnTo(w, yh.X), { within: 1.6 });
     return true;
   };
   api.release = () => { if (S) S.w.forEach((w) => { if (!w.pairing && !w.leaving) w.held = false; }); };

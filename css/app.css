@@ -3368,6 +3368,7 @@ svg.defs-only { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sky .hero.npc.ic-shopper, .sky .hero.npc.ic-shopper::before { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.su-r, .su-l, .su-neta) { animation: none; } }
 .yard[data-place="sushi"] .npc-gen .arm { display: none; }   /* 源さん's own arms put away: his floating hands do the work over the counter (no arms on the chibi, 2026-11-14) */
+.yard[data-place="sushi"]:not(:has(.npc-gen)) .su-hands { display: none; }   /* his hands only with him: the shop open to a tour before the stop brings him out (2026-12-01, the final review) */
 /* ロイヤル・かもめ号 aboard (2026-12-01, dk- the deck, dn- the dining room): the funnel's smoke now and then (a few puffs, then a long
    while clear), the radar turning, the pool's light swaying, its splash (dkpool: drops up out of it and back), the bell swung on its
    bracket (dkbell: its own ring, not the generic one turning the whole group round the land's corner), the telescope turned (dkscope),
@@ -3448,6 +3449,7 @@ body { --dn-out: var(--day); }
 body { --sb-out: var(--day); }
 .sky .land .sb-night { opacity: calc(1 - var(--sb-out, 1)); transition: opacity 3s; }
 .yard[data-place="soba"] .npc-genzo .arm { display: none; }
+.yard[data-place="soba"]:not(:has(.npc-genzo)) .sb-hands { display: none; }   /* his hands only with him: the shop open to a tour (t10) before the stop brings him out */
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.sb-knife, .sb-koma, .sb-puff) { animation: none !important; } }
 /* ---------- the phone type scale (2026-11-26, test.4; the survey of 79 screens at 390×664) ----------
    On a phone the Chinese reads at --fs-read／--fs-sec／--fs-label (16／14／13: set once in the typography section), nothing the
