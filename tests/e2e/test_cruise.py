@@ -849,16 +849,26 @@ def test_each_trip_keeps_to_its_units_grammar(b):
       const trips = TOWN.CRUISE.TRIPS, t5 = trips.find((t) => t.id === 't5');
       const m7 = trips.filter((t) => ['t3', 't4', 't5', 't6'].includes(t.id)).flatMap((t) => text(t).filter((s) => /見え|聞こえ|なく ?な[りるっ]|よう ?に ?な[りるっ]/.test(s)).map((s) => [t.id, s]));
       const m6 = t5 ? text(t5).filter((s) => /前に|後で|ので|ながら|とき|[たっだ]り[、 ]|から[、。！？ね]|からです/.test(s)) : ['no t5'];
-      // 2026-12-01 (t7, t8; spec §1.5): a reply has nothing a later unit teaches — t7 (m7) none of m8's てある・ておく on, t8 (m8)
-      // none of m9's 〜ようと思う・つもり・予定 on — and what is said runs at most two units ahead: neither has m11's 〜てあげる・〜てくれる・
-      // 〜てもらう or m12's みたい・ようだ, nor t7 m10's 〜たら・〜ば・〜なら
+      // 2026-12-01 (t7, t8; spec §1.5): a reply has nothing a later unit teaches — t7 (m7) none of m8's てある・ておく (voiced 〜で
+      // too, and 〜とく) on, t8 (m8) none of m9's 〜ようと思う・つもり・予定 or a plain 意向形 on — and what is said runs at most two units
+      // ahead: neither has m11's 〜てあげる・〜てくれる・〜てもらう, m12's みたい・ようだ, m19's quotative 〜って, m28's こそ or m30's
+      // しか〜ない, nor t7 m10's 〜たら・〜ば・〜なら (fix round 1: the m19, m28 and m30 patterns, the voiced て, the plain 意向形). Its
+      // teeth: lines that must be caught (ミヨコ's old 「…なるって…」 among them) and look-alikes that must not
       const plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]+\\}/g, '$1'), replies = (t) => t.stops.flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).flatMap((l) => l.opts.map((o) => plain(o[0]))));
-      const LATE = { m8: /て ?あ[るりっ]|て ?お[くき]|て ?おい[たてで]/, m9: /うと ?思|つもり|予定/, m10: /たら[、 ！？。…]|[えけげせてねべめれ]ば[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /て ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/ };
+      const LATE = { m8: /[てで] ?あ[るりっ]|[てで] ?お[くき]|[てで] ?おい[たてで]|[っん][とど][くきいけ]/,
+        m9: /うと ?思|つもり|予定|(?:[\u4e00-\u9fff][こごそぞとどのぼもろ]う|[えけげせぜてでねべめれ]よう|[\u4e00-\u9fff]よう|しよう)(?=[！。？、… ]|$)/,
+        m10: /たら[、 ！？。…]|[えけげせてねべめれ]ば[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
+        m19: /[るただ]って[…。、！？]|[るただい]って ?[言聞思]/, m28: /(?<!よう)こそ/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
+      const caught = [['m19', '…{言|い}ったでしょう。{今日|きょう}、だれかが {泳|およ}げるように なるって…'], ['m19', 'いいって {言|い}いました'], ['m28', '{今度|こんど}こそ {泳|およ}ぎます！'],
+        ['m30', 'ゆうたくんしか {食|た}べられません。'], ['m8', 'もう {読|よ}んで あります'], ['m8', 'ここに {並|なら}んで おいて ください'], ['m9', 'いっしょに {泳|およ}ごう！'], ['m9', 'みんなで {食|た}べよう。']];
+      const clean = ['ようこそ。', '{泳|およ}げるように なって いますよ！', 'さようなら！', 'ありがとう！', 'そう！', 'どう？', 'ほんとう？', '{行|い}って ください', 'しかし、{行|い}きません', '{待|ま}って！'];
+      const teeth = { missed: caught.filter(([m, x]) => !LATE[m].test(plain(x))).map(([, x]) => x), false: clean.filter((x) => Object.values(LATE).some((re) => re.test(plain(x)))) };
       const past = (u, k) => Object.keys(LATE).filter((m) => TOWNEV.unitIdx(m) > TOWNEV.unitIdx(u) + k), new7 = trips.filter((t) => ['t7', 't8'].includes(t.id));
       const late = new7.flatMap((t) => [...past(t.u, 0).flatMap((m) => replies(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, 'reply', s])),
         ...past(t.u, 2).flatMap((m) => text(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, s]))]);
-      return JSON.stringify({ m7, m6, late, have: new7.map((t) => t.id) }); })()"""))
+      return JSON.stringify({ m7, m6, late, teeth, have: new7.map((t) => t.id) }); })()"""))
     assert r['m7'] == [] and r['m6'] == [], r
+    assert r['teeth'] == {'missed': [], 'false': []}, r['teeth']   # each pattern catches its own, none a look-alike
     assert r['have'] == ['t7', 't8'] and r['late'] == [], r
 
 # ---- the final fix round (2026-11-25, task-8c: the cruise plan's parked list, by its ruling 4) ----
