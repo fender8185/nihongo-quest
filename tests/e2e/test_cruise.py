@@ -381,6 +381,43 @@ def test_the_old_members_have_something_new_to_say_each_unit(b):
     assert sorted(r['old']) == sorted(['umeko', 'kaneda', 'yuta', 'rina', 'yoshimoto', 'ken', 'ai', 'michiyama', 'mike']), r
     assert r['missing'] == [], r
 
+# the thirteen (2026-12-01, spec §1.1: no one new from t7 on) and the unit each trip from t7 practises; who leads it
+THIRTEEN = ['umeko', 'kaneda', 'yuta', 'rina', 'yoshimoto', 'ken', 'ai', 'michiyama', 'mike', 'hikaru', 'mizuno', 'miyoko', 'ajimura']
+LEADS = {'m7': ['mizuno'], 'm8': ['yoshimoto'], 'm9': ['ken', 'ai'], 'm10': ['michiyama']}
+
+def test_every_passenger_has_something_new_for_m7_to_m10(b):
+    # 2026-12-01 (spec §1.1): the same thirteen carry every trip from t7 on, each with something new on each of t7–t10 in that unit's
+    # grammar — coming off the ship (OFF: the one said is the latest that fits the trip's unit, so each trip's is its own) and
+    # chattering (SAY), the trip's leader a little more; every line with its Chinese
+    r = json.loads(ev(b, """(() => { const C = TOWN.CRUISE, U = ['m7', 'm8', 'm9', 'm10'], ids = Object.keys(C.PEOPLE), ui = (u) => TOWNEV.unitIdx(u);
+      const off = (id, u) => (C.OFF[id] || []).filter((l) => ui(l[0]) <= ui(u)).pop();   // as CRUISE says it, coming off on a trip of unit u
+      const said = (k, id, u) => (C[k][id] || []).filter((l) => l[0] === u);
+      return JSON.stringify({ ids, units: U.map(ui),
+        off: ids.flatMap((id) => U.filter((u) => (off(id, u) || [])[0] !== u).map((u) => `${id} ${u}`)),
+        say: ids.flatMap((id) => U.filter((u) => !said('SAY', id, u).length).map((u) => `${id} ${u}`)),
+        lead: Object.fromEntries(U.map((u) => [u, Object.fromEntries(ids.map((id) => [id, said('SAY', id, u).length]))])),
+        zh: ids.flatMap((id) => ['OFF', 'SAY'].flatMap((k) => U.flatMap((u) => said(k, id, u)))).filter((l) => !(l[1] && l[2])).map((l) => l[1]) }); })()"""))
+    assert sorted(r['ids']) == sorted(THIRTEEN) and all(i >= 0 for i in r['units']), r   # no one new; the four units in the course
+    assert r['off'] == [], r['off']   # coming off on t7–t10: a word of that unit
+    assert r['say'] == [], r['say']   # chattering on t7–t10: something of that unit
+    for u, leads in LEADS.items():   # the leader a little more than the others on their own trip
+        assert all(r['lead'][u][w] >= 2 and r['lead'][u][w] > max(n for id, n in r['lead'][u].items() if id not in leads) for w in leads), (u, r['lead'][u])
+    assert r['zh'] == [], r['zh']
+
+def test_every_passenger_has_a_word_at_each_new_meal(b):
+    # 2026-12-01 (spec §1.1, §2–§6): the four new meals — the liner's buffet (t7, dining), the 緣日's stalls being set up (t8, the
+    # shrine), bento on 猫島's pier (t9), 源三's soba (t10) — each of the thirteen has a word for that meal there (EAT, its at), said
+    # by that trip's unit; every one with its Chinese
+    r = json.loads(ev(b, """(() => { const C = TOWN.CRUISE, ids = Object.keys(C.PEOPLE), ui = (u) => TOWNEV.unitIdx(u);
+      const MEALS = { dining: 'm7', shrine: 'm8', nekojima: 'm9', soba: 'm10' }, at = (l) => (l[3] ? [].concat(l[3].at) : []);
+      const there = (id, p) => (C.EAT[id] || []).filter((l) => ui(l[0]) <= ui(MEALS[p]) && at(l).includes(p));   // as CRUISE picks one at a meal there on that trip
+      return JSON.stringify({ ids, drawn: Object.keys(MEALS).filter((p) => TOWN.PLACES.includes(p)),
+        missing: ids.flatMap((id) => Object.keys(MEALS).filter((p) => !there(id, p).length).map((p) => `${id} ${p}`)),
+        zh: ids.flatMap((id) => Object.keys(MEALS).flatMap((p) => there(id, p))).filter((l) => !(l[1] && l[2])).map((l) => l[1]) }); })()"""))
+    assert sorted(r['ids']) == sorted(THIRTEEN) and r['drawn'] == ['dining', 'shrine', 'nekojima', 'soba'], r
+    assert r['missing'] == [], r['missing']
+    assert r['zh'] == [], r['zh']
+
 def test_trip_three_rides_the_train_back_and_eats_bento_on_the_platform(b):
     # 2026-11-23 (spec §2): t3「電車に 乗って」— ひかる comes down last; by bus to 駅前 (its stop opened by the tour), up through the
     # gate to the platform, where ハル sells the group her 駅弁 and they eat them there out of doors (eat), then home by train to the
