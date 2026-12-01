@@ -573,6 +573,29 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 .nade-foot { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
 .nade-card .nade-zh-btn { flex: none; color: #8a7a6e; border-color: #e0d2bc; } .nade-card .nade-zh-btn[aria-pressed="true"] { opacity: 1; color: #5a4a3e; border-color: #c9b496; }
 .nade-ok { flex: 1; min-height: 40px; font-size: 16px; } .nade-ok:disabled { opacity: .75; cursor: default; }
+/* the cat alive (Task 2): the hero's hand — a mitten, no arm — as a finger touches; a part's name rising; hearts; kneading paws, a slow
+   blink, スリスリ's bump at the hand, the roll over, the back legs' kicks, the tail's thump and its quiver held up, ears gone flat, a lick,
+   the walk off. Every state is drawn as it is (the motion only between): still, with motion reduced */
+.nade-hand { pointer-events: none; } .nade-hand:not([data-on]) { display: none; }
+.nade-hand[data-on] > * { animation: nadeHand .16s ease-out; transform-box: fill-box; transform-origin: 50% 85%; } @keyframes nadeHand { from { scale: 1.16; opacity: .5; } }
+.nade-head { transition: transform .22s ease-out; }
+.nade-pop.nade-label { padding: 0 9px 2px; border-radius: 11px; font-size: 14px; line-height: 1.55; color: #5a3a24; text-shadow: none; background: #fffaf0; box-shadow: 0 1px 4px rgba(60, 30, 10, .28); animation-duration: 1.6s; }   /* a name tag: read on any coat */
+.nade-heart { position: absolute; width: 28px; height: 25px; margin: -12px 0 0 -14px; filter: drop-shadow(0 1px 1px rgba(90, 30, 40, .3)); animation: nadeHeart 1.6s ease-out forwards; } .nade-heart svg { display: block; width: 100%; height: 100%; }
+@keyframes nadeHeart { from { opacity: 0; translate: 0 8px; scale: .7; } 15% { opacity: 1; } 60% { translate: 6px -32px; } to { opacity: 0; translate: -4px -62px; scale: 1.1; } }
+.nade-cat[data-paws="knead"] .nade-paws > :nth-child(1) { --nade-k: 8px; } .nade-cat[data-paws="knead"] .nade-paws > :nth-child(2) { --nade-k: -8px; }
+.nade-cat[data-paws="knead"] .nade-paws > :is(:nth-child(1), :nth-child(2)) { animation: nadeKnead .55s ease-in-out infinite alternate; } @keyframes nadeKnead { to { translate: 0 var(--nade-k); } }
+.nade-cat[data-eyes="blink"] .nade-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: nadeBlink .45s ease-in-out; } @keyframes nadeBlink { from { scale: 1 2.4; } 45% { scale: 1 .7; } }
+.nade-cat.nade-suri .nade-head { animation: nadeSuri .9s ease-in-out; } @keyframes nadeSuri { 30%, 70% { translate: var(--nade-bx, 10px) var(--nade-by, -4px); } 50% { translate: calc(var(--nade-bx, 10px) * .5) calc(var(--nade-by, -4px) * .5); } }
+.nade-cat.nade-rolling { transform-box: fill-box; transform-origin: 50% 90%; animation: nadeRoll .5s ease-out; } @keyframes nadeRoll { from { rotate: -9deg; scale: 1.04 .9; } 55% { rotate: 3deg; scale: .98 1.03; } }
+.nade-cat.nade-kick .nade-hind { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeKick .2s ease-in-out 4 alternate; } @keyframes nadeKick { to { translate: 0 -12px; rotate: 12deg; } }
+.nade-cat[data-pose="loaf"] .nade-tail { transform-origin: 318px 384px; --nade-lift: 7deg; } .nade-cat[data-pose="belly"] .nade-tail { transform-origin: 290px 378px; --nade-lift: -7deg; }   /* its root; which way lifts its end off the ground */
+.nade-cat[data-tail="thump"] .nade-tail { animation: nadeThump .32s ease-in-out 2; } @keyframes nadeThump { 50% { rotate: var(--nade-lift); } }
+.nade-cat[data-tail="up"] .nade-tail { animation: nadeQuiver .09s linear 12 alternate; } @keyframes nadeQuiver { to { rotate: 1.6deg; } }
+.nade-cat[data-ears="flat"] .nade-ears { animation: nadeFlat .3s ease-out; } @keyframes nadeFlat { from { translate: 0 -7px; } 45% { translate: 0 2px; } }
+.nade-cat[data-paws="lick"] .nade-paws > :nth-child(2) { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLick .36s ease-in-out infinite alternate; } @keyframes nadeLick { to { translate: -2px -5px; rotate: -7deg; } }
+.nade-cat.nade-leave { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLeave 1.2s ease-in forwards; }
+@keyframes nadeLeave { 18% { scale: -1 1; translate: 0 0; } 40% { scale: -1 1; translate: 50px -5px; } 60% { scale: -1 1; translate: 110px 0; } 80% { scale: -1 1; translate: 170px -5px; opacity: 1; } to { scale: -1 1; translate: 240px 0; opacity: 0; } }
+.nade-cat.nade-gone { visibility: hidden; }
 .nade-still, .nade-still * { animation: none !important; transition: none !important; }
 body:has(> .nade-scene) .toast { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; }   /* a toast while it is open (a cat's word as it greets) up top, not over 「またね」 on a small phone */
 @media (prefers-reduced-motion: reduce) { .nade-scene, .nade-scene * { animation: none !important; transition: none !important; } }

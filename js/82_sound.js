@@ -23,7 +23,7 @@ const SND = (() => {
   }
   // a loop's or a footstep file's length as made (s): a decoder that leaves the encoder's 2112 samples of lead-in at the start
   // (Chrome and Safari take them off) gives a longer buffer, and the sound then begins that much later (lead)
-  const MADE = { 'amb-harbor': 37.5, 'amb-station': 31.4, 'amb-clock': 20, 'amb-river': 11, 'amb-steam': 9, 'amb-falls': 11, 'amb-garden': 9 };
+  const MADE = { 'amb-harbor': 37.5, 'amb-station': 31.4, 'amb-clock': 20, 'amb-river': 11, 'amb-steam': 9, 'amb-falls': 11, 'amb-garden': 9, 'purr-loop': 8 };
   const made = (name) => MADE[name] || (name.startsWith('amb-') ? 38 : name.startsWith('steps-') ? 2 : 0);
   const lead = (name, b) => { const n = made(name), x = n ? b.duration - n : 0; return x > 0.03 && x < 0.2 ? 2112 / 44100 : 0; };
   function load(c, name) {
@@ -161,6 +161,27 @@ const SND = (() => {
     load(c, name).then(go);
   }
   const FILED = new Set(['knock', 'spring']);   // files, made here only should the file be missing
+  // ---- a loop of its own (2026-12-02, 嚕貓's purr): its file round and round (its MADE length, seamless) through the bus — as loud as
+  // 環境音, down under Japanese read aloud — at a level of its own, set as it goes (v 0–1, eased over rampS s); stopped, faded out and let
+  // go of. No sound to be had (環境音 at 0, no Web Audio): a handle that does nothing. loops(): how many are on (tests) ----
+  const looping = new Set();
+  function loop(name) {
+    const c = ctx(); if (!c) return { set() {}, stop() {} };
+    const g = c.createGain(); g.gain.value = 0.0001; g.connect(out(c));
+    let s = null;
+    const me = {
+      set(v, rampS = 0.3) { if (looping.has(me)) g.gain.setTargetAtTime(Math.max(0.0001, Math.min(1, Number(v) || 0)), c.currentTime, rampS / 3); },
+      stop() { if (!looping.delete(me)) return; g.gain.setTargetAtTime(0.0001, c.currentTime, 0.08); setTimeout(() => { try { if (s) s.stop(); g.disconnect(); } catch (e) { /* stopped */ } }, 600); }
+    };
+    looping.add(me);
+    load(c, name).then((b) => {
+      if (!b || !looping.has(me)) return;
+      const a = lead(name, b), len = made(name) || b.duration;
+      s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = a + len; s.connect(g);
+      s.start(c.currentTime + 0.02, a + Math.random() * len);   // from somewhere in it
+    });
+    return me;
+  }
   // ---- footsteps: a step each time the legs swing (.42 s walking, .28 s running, as the css), from the ground's file of four ----
   let lastStep = 0, stepK = 0;
   function step(ground, run) {
@@ -322,7 +343,7 @@ const SND = (() => {
     if (bus && C) { if (C.state === 'running') bus.gain.setTargetAtTime(v, C.currentTime, 0.05); else { bus.gain.cancelScheduledValues(0); bus.gain.value = v; } }   // asleep (iOS before a tap): set as it is
     sync();
   }
-  return { play, use, step, groundOf, sync, duck, volume, SYNTH, later, scene: () => scene, layers: () => Object.keys(live).sort(), ducked: () => ducks, level: () => (bus ? bus.gain.value : null) };
+  return { play, loop, use, step, groundOf, sync, duck, volume, SYNTH, later, scene: () => scene, layers: () => Object.keys(live).sort(), loops: () => looping.size, ducked: () => ducks, level: () => (bus ? bus.gain.value : null) };
 })();
 // what a thing in a place sounds like as it is used, by place.id (a number at the id's end left off: the diner's tables): one
 // sound, or two (the second as the words after pop up); else by what it is (a bench, a ride), else nothing

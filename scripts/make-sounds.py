@@ -520,6 +520,9 @@ LOOPS = {
     # clock: 20 ticks of a wall clock ticking every 1.000 s, cut between two ticks so the
     # short crossfade sits in room tone; it loops exactly on the tick period
     "amb-clock": dict(len=20.0, xf=0.15, layers=[("fs813355", 3.30, 0)], hp=60),
+    # 嚕貓's purr (2026-12-02), as loud as the cat is pleased: the same recording as `purr`, nearly
+    # the whole of its 9.3 s (from where it has faded in), the last second faded into the first
+    "purr-loop": dict(len=8.0, xf=1.0, layers=[("fs656500", 0.3, 0)], hp=40),
 }
 
 

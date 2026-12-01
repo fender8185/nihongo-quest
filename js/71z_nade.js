@@ -9,7 +9,11 @@
 // group of its own (head, ears, eyes, mouth, whiskers, blush, tail, paws, body) redrawn alone. 「またね」 or Escape: the hero's goodbye, the card gone a
 // second later and the cat's own doing in the scene (on the yard on the page then: one drawn anew meanwhile is the one); a route
 // change: gone at once, nothing said. Nothing is kept: no state, no points. Thirteen cats (CATS); 猫島's roof cat and the town's awning
-// cat are out of reach and keep their tap
+// cat are out of reach and keep their tap.
+// Petted (§3.4–3.7): a finger on the stage is the hero's hand (a floating mitten); every 60 stage units along one part a stroke, its
+// gain by the cat's character (CHAR); its mood (0–100) answered at 30, 50, 70, 85 and its roll — eyes, hearts, kneading, スリスリ, へそ天,
+// the belly by character, the tail, walking off, a kitten's pounce — with the hero's lines, the cat's sounds as words that rise (never
+// read out) and its purr (SND.loop) as loud as it is pleased
 const NADE = (() => {
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   const MARK = /\{([^|}]+)\|([^|}]+)(?:\|([^}]+))?\}/g;
@@ -57,7 +61,21 @@ const NADE = (() => {
     kominkan: { place: 'kominkan', coat: coatOf('kominkan'), char: 'sweet', kind: 'chatora', fx: 'kcat', fxc: 'purr' },
     yudori: { place: 'yudori', coat: coatOf('yudori'), char: 'sleepy', kind: 'chatora', fx: 'neko', fxc: 'stir' }
   };
-  const START = { sweet: 20, chatty: 20, belly: 30, tsundere: 10, kitten: 25, sleepy: 0 };   // the mood each character starts at (spec §3.5)
+  // the characters (spec §3.5): the mood each starts at; the parts it loves (+12 a stroke), likes (+8; a kitten's +6) and dislikes (−15,
+  // at the touch) — any other part neutral (+3); the mood it rolls over at (the grey one never); what its belly does once it is on its
+  // back, held 1.2 s: loved (belly), the trap (sweet, the sleepers), a swat (chatty), play (a kitten). A sleeper is asleep till touched,
+  // then sweet from 15
+  const SWEET = { start: 20, loved: ['head', 'cheek'], liked: ['chin', 'back'], disliked: ['tail'], roll: 95, belly: 'trap' };
+  const CHAR = {
+    sweet: SWEET,
+    chatty: { start: 20, loved: ['chin', 'cheek'], liked: ['head'], disliked: ['tail', 'paw'], roll: 95, belly: 'swat' },
+    belly: { start: 30, loved: ['belly', 'chin'], liked: ['head', 'back', 'cheek'], disliked: ['tail'], roll: 60, belly: 'love' },
+    tsundere: { start: 10, loved: [], liked: ['head'], disliked: ['back', 'tail', 'belly'], roll: Infinity, belly: '' },
+    kitten: { start: 25, loved: [], liked: ['head', 'back'], disliked: ['tail'], roll: 60, belly: 'play', like: 6 },
+    sleepy: Object.assign({}, SWEET, { start: 0 })
+  };
+  const GAIN = { loved: 12, liked: 8, neutral: 3, disliked: -15 };
+  const likes = (ch, z) => (ch.loved.includes(z) ? 'loved' : ch.liked.includes(z) ? 'liked' : ch.disliked.includes(z) ? 'disliked' : 'neutral');
 
   // ======== the cat drawn (stage units). Its head in its own units (its middle at 0 0, 120 across), set on the body by the pose ========
   const HEAD = 'M-60 6 C-61 -27 -34 -50 0 -50 C34 -50 61 -27 60 6 C59 18 56 25 51 30 L57 33 L48 35 C40 42 22 46 0 46 C-22 46 -40 42 -48 35 L-57 33 L-51 30 C-56 25 -59 18 -60 6 Z';   // round, wider than tall, a tuft of cheek either side
@@ -97,12 +115,14 @@ const NADE = (() => {
         <circle cx="${f1(x - 4 * w)}" cy="${f1(EY - 4.8 * w)}" r="${f1(3.9 * w)}" fill="#fff"/><circle cx="${f1(x + 4.2 * w)}" cy="${f1(EY + 5.6 * w)}" r="${f1(1.8 * w)}" fill="#fff"/>${state === 'wide' ? `<circle cx="${x + 5}" cy="${EY - 6}" r="1.3" fill="#fff"/>` : ''}`; };
     return one(-1) + one(1);
   }
-  // the nose and mouth: ω, a meow (open, its tongue), a little bite (its fangs)
+  // the nose and mouth: ω, a meow (open, its tongue), a little bite (its fangs), a lick (ω, the tongue's tip out)
   function mouth(co, state) {
     const ink = inkOf(co), nose = `<path d="M-6.6 14 Q0 11.8 6.6 14 Q3.8 20.4 0 21.4 Q-3.8 20.4 -6.6 14 Z" fill="${co.dark ? '#c48290' : '#e98a92'}"/><path d="M0 21.2 V24.6" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+    const w = `<path d="M-11.6 23.6 Q-5.8 31.6 0 24.6 Q5.8 31.6 11.6 23.6" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     if (state === 'meow') return nose + '<path d="M-9.4 24.4 Q0 22.4 9.4 24.4 Q7.8 40 0 41.2 Q-7.8 40 -9.4 24.4 Z" fill="#8a3438"/><path d="M-5.4 35.6 Q0 31.6 5.4 35.6 Q4 40.4 0 40.8 Q-4 40.4 -5.4 35.6 Z" fill="#f08a96"/>';
     if (state === 'bite') return nose + '<path d="M-12 24 Q0 21.4 12 24 Q9.4 37.6 0 38.6 Q-9.4 37.6 -12 24 Z" fill="#8a3438"/><path d="M-4.6 35 Q0 32.4 4.6 35 Q2.8 38 0 38.2 Q-2.8 38 -4.6 35 Z" fill="#f08a96"/><path d="M-8 24.2 L-5.6 31 L-3.4 23.6 Z M3.4 23.6 L5.6 31 L8 24.2 Z" fill="#fffdf8"/>';
-    return nose + `<path d="M-11.6 23.6 Q-5.8 31.6 0 24.6 Q5.8 31.6 11.6 23.6" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (state === 'lick') return nose + `<path d="M-4.8 26.4 Q-5.6 37.6 0 38.4 Q5.6 37.6 4.8 26.4 Z" fill="#f08a96" stroke="#c8606e" stroke-width="1.4"/><path d="M0 28.6 V33.4" stroke="#c8606e" stroke-width="1.2" stroke-linecap="round"/>${w}`;
+    return nose + w;
   }
   const whiskers = (co) => `<path d="M-27 20 L-71 12 M-27 25.6 L-73 26.4 M-27 31 L-69 40 M27 20 L71 12 M27 25.6 L73 26.4 M27 31 L69 40" stroke="${co.dark ? '#ece6dc' : '#8a7868'}" stroke-opacity="${co.dark ? 0.8 : 0.6}" stroke-width="1.7" stroke-linecap="round"/>`;
   const blush = (co) => `<ellipse cx="-38" cy="20" rx="10" ry="5.6" fill="#f49aa6" fill-opacity="${co.dark ? 0.32 : 0.55}"/><ellipse cx="38" cy="20" rx="10" ry="5.6" fill="#f49aa6" fill-opacity="${co.dark ? 0.32 : 0.55}"/>`;
@@ -168,32 +188,43 @@ const NADE = (() => {
       : `<path d="M-6 -8 V-1 M6 -8 V-1" stroke="${line(c)}" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>`}</g>`;
   }
   const leg = (co, d, c = co.c) => `<path d="${d}" fill="none" stroke="${line(c)}" stroke-width="24" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="19.6" stroke-linecap="round"/>`;
-  // the paws: rest (tucked; on its back, curled in the air), knead (one pressing), swat (one out at the hand), clamp (both together, holding)
+  // the paws, where they are drawn and touched: rest (tucked; on its back, curled in the air), knead (one pressing), swat (one out at the
+  // hand), clamp (both together, holding), lick (one up at its mouth). The loaf's two front ones [x, y, turn, pads, its leg up to it]; on
+  // its back all four on their legs [the leg's foot x y, its path, the paw x y, turn], the front two first (nade-fore), the back ones
+  // (nade-hind) after — each paw with its leg a group of its own (CSS: kneading, the kicks, a lick)
+  const LOAF_PAWS = {
+    rest: [[102, 396, 0], [152, 398, 0]],
+    knead: [[100, 380, -14, 1], [152, 398, 0]],
+    swat: [[102, 396, 0], [216, 322, -34, 1, 'M170 392 C182 370 196 346 210 330']],
+    clamp: [[110, 360, 30, 0, 'M104 396 C102 384 104 374 108 366'], [148, 360, -30, 0, 'M152 396 C156 384 154 374 150 366']],
+    lick: [[102, 396, 0], [152, 362, -36, 1, 'M158 398 C160 388 158 376 154 368']]
+  };
+  const HIND = [[262, 322, 'C262 300 264 288 266 278', 266, 274, 175], [288, 332, 'C294 310 300 298 304 288', 304, 284, 205]];
+  const BELLY_PAWS = {
+    rest: [[184, 322, 'C180 300 176 288 174 280', 174, 276, 150], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...HIND],
+    knead: [[184, 322, 'C182 298 180 280 178 266', 178, 262, 180], [210, 314, 'C212 292 212 274 212 260', 212, 256, 180], ...HIND],
+    swat: [[184, 322, 'C166 300 150 286 134 276', 130, 272, 120], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...HIND],
+    clamp: [[184, 322, 'C184 302 188 290 194 282', 192, 278, 196], [210, 314, 'C208 298 204 290 200 282', 206, 278, 164], [262, 322, 'C258 308 260 298 266 292', 266, 288, 176], [288, 332, 'C292 318 296 308 300 302', 300, 298, 196]]
+  };
   function paws(co, pose, state) {
     const fur = co.w !== co.c ? co.w : co.c;
-    if (pose === 'loaf') {
-      if (state === 'knead') return `${paw(co, 100, 380, -14, true)}${paw(co, 152, 398)}<path d="M72 374 q-6 -6 -3 -14 M128 376 q6 -6 3 -14" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>`;
-      if (state === 'swat') return `${paw(co, 102, 396)}${leg(co, 'M170 392 C182 370 196 346 210 330', fur)}${paw(co, 216, 322, -34, true)}`;
-      if (state === 'clamp') return `${leg(co, 'M104 396 C102 384 104 374 108 366', fur)}${leg(co, 'M152 396 C156 384 154 374 150 366', fur)}${paw(co, 110, 360, 30)}${paw(co, 148, 360, -30)}`;
-      return paw(co, 102, 396) + paw(co, 152, 398);
-    }
-    const back = [[262, 322, 'C262 300 264 288 266 278', 266, 274, 175], [288, 332, 'C294 310 300 298 304 288', 304, 284, 205]];
-    const up = { rest: [[184, 322, 'C180 300 176 288 174 280', 174, 276, 150], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...back],
-      knead: [[184, 322, 'C182 298 180 280 178 266', 178, 262, 180], [210, 314, 'C212 292 212 274 212 260', 212, 256, 180], ...back],
-      swat: [[184, 322, 'C166 300 150 286 134 276', 130, 272, 120], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...back],
-      clamp: [[184, 322, 'C184 302 188 290 194 282', 192, 278, 196], [210, 314, 'C208 298 204 290 200 282', 206, 278, 164], [262, 322, 'C258 308 260 298 266 292', 266, 288, 176], [288, 332, 'C292 318 296 308 300 302', 300, 298, 196]] }[state] || [];
-    return up.map(([x, y, d, px, py, a], i) => leg(co, `M${x} ${y} ${d}`) + paw(co, px, py, a, true, i < 2 ? 0.86 : 0.92)).join('');
+    if (pose === 'loaf') return (LOAF_PAWS[state] || LOAF_PAWS.rest).map(([x, y, a, pads, d]) => `<g>${d ? leg(co, d, fur) : ''}${paw(co, x, y, a, Boolean(pads))}</g>`).join('')
+      + (state === 'knead' ? `<path d="M72 374 q-6 -6 -3 -14 M128 376 q6 -6 3 -14" fill="none" stroke="${INK}" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>` : '');
+    return (BELLY_PAWS[state] || BELLY_PAWS.rest).map(([x, y, d, px, py, a], i) => `<g class="${i < 2 ? 'nade-fore' : 'nade-hind'}">${leg(co, `M${x} ${y} ${d}`)}${paw(co, px, py, a, true, i < 2 ? 0.86 : 0.92)}</g>`).join('');
   }
+  // where the paws are in a state (stage units, a grown cat's): what a touch finds there
+  const pawSpots = (pose, state) => (pose === 'loaf' ? (LOAF_PAWS[state] || LOAF_PAWS.rest).map(([x, y]) => [x, y, 22, 13, 0]) : (BELLY_PAWS[state] || BELLY_PAWS.rest).map((l) => [l[3], l[4], 16, 15, 0]));
   // a kitten: the whole of it smaller about where it lies (k), its head bigger for its body (head)
   const KIT = { k: 0.84, at: [200, 404], head: 1.12 };
   const headAt = (pose, lean, kit) => { const [hx, hy, ha, hk] = POSE[pose].head; return `translate(${hx} ${hy}) rotate(${f1(ha + lean)}) scale(${f1(hk * (kit ? KIT.head : 1) * 1000) / 1000})`; };
-  // the whole cat in a pose, each moving part in its group (the head's own parts inside it)
+  // the whole cat in a pose, each moving part in its group (the head's own parts inside it); the hero's hand (nade-hand) between its
+  // head and its paws, so paws that clamp hold it
   function catArt(cat, st, uid, kit) {
     const co = cat.coat, P = POSE[st.pose], [gx, gy, grx, gry] = P.ground;
     const art = `<ellipse cx="${gx}" cy="${gy}" rx="${grx}" ry="${gry}" fill="${INK}" fill-opacity=".16"/>
       <g class="nade-body">${body(co, st.pose, uid + 'b')}</g><g class="nade-tail">${tail(co, st.pose, st.tail)}</g>
       <g class="nade-head" transform="${headAt(st.pose, st.lean, kit)}"><g class="nade-ears">${ears(co, st.ears)}</g>${face(co, uid + 'h')}<g class="nade-blush">${blush(co)}</g>
-        <g class="nade-eyes">${eyes(co, st.eyes)}</g><g class="nade-mouth">${mouth(co, st.mouth)}</g><g class="nade-whiskers">${whiskers(co)}</g></g><g class="nade-paws">${paws(co, st.pose, st.paws)}</g>`;
+        <g class="nade-eyes">${eyes(co, st.eyes)}</g><g class="nade-mouth">${mouth(co, st.mouth)}</g><g class="nade-whiskers">${whiskers(co)}</g></g><g class="nade-hand"></g><g class="nade-paws">${paws(co, st.pose, st.paws)}</g>`;
     return kit ? `<g transform="translate(${KIT.at[0]} ${KIT.at[1]}) scale(${KIT.k}) translate(${-KIT.at[0]} ${-KIT.at[1]})">${art}</g>` : art;
   }
 
@@ -241,26 +272,42 @@ const NADE = (() => {
   // ======== the close-up open: cur (null when none) ========
   let cur = null, uidN = 0;
   const $ = (s) => cur && cur.el.querySelector(s);
-  // the stage drawn whole: the backdrop, the hero (his face set on his bust), what the cat lies on, the cat
+  const catG = () => cur.svg.querySelector('.nade-cat');
+  const PARTS = ['eyes', 'ears', 'mouth', 'tail', 'paws'];
+  // the stage drawn whole: the backdrop, the hero (his face set on his bust), what the cat lies on, the cat (what each part shows, on it:
+  // CSS)
   function draw() {
     const B = BG[cur.cat.place] || BG.nekojima, st = cur.st;
     cur.svg.innerHTML = `<g class="nade-back">${B.back()}</g><g class="nade-hero" data-face="${st.face}" transform="translate(36 0) scale(.8)">${EATSCENE.bust(state.look)}<g class="nade-face">${EATSCENE.face(st.face).art}</g></g>
-      <g class="nade-front">${B.front}</g><g class="nade-cat" data-pose="${st.pose}">${catArt(cur.cat, st, cur.uid, cur.kit)}</g>`;
+      <g class="nade-front">${B.front}</g><g class="nade-cat" data-pose="${st.pose}" ${PARTS.map((k) => `data-${k}="${st[k]}"`).join(' ')}>${catArt(cur.cat, st, cur.uid, cur.kit)}</g>`;
   }
   const part = (cls, html) => { const g = cur && cur.svg.querySelector('.' + cls); if (g) g.innerHTML = html; };
-  // the parts, each redrawn alone (spec §3.3); Task 2's mood drives them
-  function pose(name) { if (!cur || !POSE[name]) return; cur.st.pose = name; const g = cur.svg.querySelector('.nade-cat'); g.dataset.pose = name; g.innerHTML = catArt(cur.cat, cur.st, cur.uid + (++uidN), cur.kit); }
-  function eyes_(s) { if (!cur) return; cur.st.eyes = s; part('nade-eyes', eyes(cur.cat.coat, s)); }
-  function ears_(s) { if (!cur) return; cur.st.ears = s; part('nade-ears', ears(cur.cat.coat, s)); }
-  function mouth_(s) { if (!cur) return; cur.st.mouth = s; part('nade-mouth', mouth(cur.cat.coat, s)); }
-  function tail_(s) { if (!cur) return; cur.st.tail = s; part('nade-tail', tail(cur.cat.coat, cur.st.pose, s)); }
-  function paws_(s) { if (!cur) return; cur.st.paws = s; part('nade-paws', paws(cur.cat.coat, cur.st.pose, s)); }
-  function lean(deg) { if (!cur) return; cur.st.lean = Math.max(-12, Math.min(12, deg)); const g = cur.svg.querySelector('.nade-head'); if (g) g.setAttribute('transform', headAt(cur.st.pose, cur.st.lean, cur.kit)); }
-  function heroFace(m) { if (!cur) return; cur.st.face = m; const g = cur.svg.querySelector('.nade-hero'); g.dataset.face = m; g.querySelector('.nade-face').innerHTML = EATSCENE.face(m).art; }
+  // the parts, each redrawn alone (spec §3.3) when what it shows changes, and named on the cat for CSS
+  function set(k, v, html) { if (!cur || cur.st[k] === v) return; cur.st[k] = v; catG().dataset[k] = v; part('nade-' + k, html(v)); }
+  function pose(name) { if (!cur || !POSE[name]) return; cur.st.pose = name; const g = catG(); g.dataset.pose = name; g.innerHTML = catArt(cur.cat, cur.st, cur.uid + (++uidN), cur.kit); drawHand(); }
+  const eyes_ = (s) => set('eyes', s, (v) => eyes(cur.cat.coat, v));
+  const ears_ = (s) => set('ears', s, (v) => ears(cur.cat.coat, v));
+  const mouth_ = (s) => set('mouth', s, (v) => mouth(cur.cat.coat, v));
+  const tail_ = (s) => set('tail', s, (v) => tail(cur.cat.coat, cur.st.pose, v));
+  const paws_ = (s) => set('paws', s, (v) => paws(cur.cat.coat, cur.st.pose, v));
+  function lean(deg) { if (!cur) return; const d = Math.max(-12, Math.min(12, deg)); if (Math.abs(d - cur.st.lean) < 0.05 && d) return; cur.st.lean = d; const g = cur.svg.querySelector('.nade-head'); if (g) g.setAttribute('transform', headAt(cur.st.pose, d, cur.kit)); }
+  function heroFace(m) { if (!cur || cur.st.face === m) return; cur.st.face = m; const g = cur.svg.querySelector('.nade-hero'); g.dataset.face = m; g.querySelector('.nade-face').innerHTML = EATSCENE.face(m).art; }
 
-  // ---- the hero's lines: one at a time in the bubble, said in his voice; one asked for while another shows waits its turn; never the
-  // same line of a key twice running ----
-  const holdFor = (ja) => T(1300 + 110 * plain(ja).replace(/\s/g, '').length);
+  // ---- every timer of a close-up, paced (NADE.setPace); a named one replaces its last; all of them cleared as it closes ----
+  const pending = new Set();
+  function stop(key) { const me = cur, id = me && me.keys[key]; if (!id) return; clearTimeout(id); pending.delete(id); me.ids.delete(id); delete me.keys[key]; }
+  function after(ms, f, key) {
+    const me = cur; if (!me) return 0;
+    if (key) stop(key);
+    const id = setTimeout(() => { pending.delete(id); me.ids.delete(id); if (key && me.keys[key] === id) delete me.keys[key]; if (cur === me) f(); }, T(ms));
+    pending.add(id); me.ids.add(id); if (key) me.keys[key] = id;
+    return id;
+  }
+  const since = (t) => performance.now() - t;   // against T(ms), paced as the timers
+
+  // ---- the hero's lines: one at a time in the bubble, said in his voice; one asked for while another shows waits its turn (then: once
+  // it has been shown its time); never the same line of a key twice running; once(): a line a close-up says once ----
+  const holdFor = (ja) => 1300 + 110 * plain(ja).replace(/\s/g, '').length;
   function show([ja, zh]) {
     const p = $('.nade-say'), z = $('.nade-zh'), b = $('.nade-bubble'); if (!p) return;
     p.innerHTML = ruby(ja); z.textContent = zh || ''; z.hidden = !cur.zh || !zh;
@@ -268,61 +315,318 @@ const NADE = (() => {
     if (!cur.still) { b.classList.remove('nade-pop-in'); void b.offsetWidth; b.classList.add('nade-pop-in'); }
   }
   function next() {
-    if (!cur) return; const l = cur.q.shift(); cur.lineT = 0;
-    if (!l) return;
-    show(l); cur.lineT = setTimeout(next, holdFor(l[0]));
+    if (!cur) return; const it = cur.q.shift();
+    if (it) { show(it.l); after(holdFor(it.l[0]), () => { if (it.then) it.then(); next(); }, 'line'); }
   }
-  function say(key) {
-    const ls = LN('say')[key]; if (!cur || cur.closing || !ls || !ls.length) return;   // its goodbye said: nothing more
+  function say(key, then) {
+    const ls = LN('say')[key]; if (!cur || cur.closing) return;   // its goodbye said: nothing more
+    if (!ls || !ls.length) { if (then) then(); return; }
     let i = Math.floor(Math.random() * ls.length);
     if (ls.length > 1 && i === cur.last[key]) i = (i + 1 + Math.floor(Math.random() * (ls.length - 1))) % ls.length;
-    cur.last[key] = i; cur.q.push(ls[i]);
-    if (!cur.lineT) next();
+    cur.last[key] = i; cur.q.push({ l: ls[i], then });
+    if (!cur.keys.line) next();
   }
-  // a word that rises over the stage, never read out: the cat's sounds (katakana), a part's name (its Chinese under it on 中文); stay:
-  // until taken off (the sleeper's Zz)
+  const once = (key) => { if (cur && !cur.said[key]) { cur.said[key] = true; say(key); } };
+  // a word that rises over the stage, never read out: the cat's sounds (katakana), his いたっ！, a part's name (label: its Chinese under
+  // it on 中文); stay: until taken off (the sleeper's Zz)
   function pop(text, [x, y], o = {}) {
     const box = $('.nade-pops'); if (!box) return null;
-    const el = document.createElement('span'); el.className = 'nade-pop' + (o.stay ? ' nade-stay' : '');
+    const el = document.createElement('span'); el.className = 'nade-pop' + (o.stay ? ' nade-stay' : '') + (o.label ? ' nade-label' : '');
     el.style.left = `${f1(x / 3.6)}%`; el.style.top = `${f1(y / 4.2)}%`; el.lang = 'ja';
     el.innerHTML = ruby(text) + (o.zh ? `<small class="nade-pop-zh" lang="zh-Hant">${esc(o.zh)}</small>` : '');
     box.appendChild(el);
-    if (!o.stay) setTimeout(() => el.remove(), T(o.ms || 1400));
+    if (!o.stay) after(o.ms || 1400, () => el.remove());
     return el;
   }
-  // stage units from a point on the screen, and back
+  // stage units from a point on the screen, and back; a grown cat's units (POSE, the paws) where a kitten is drawn (atCat), and back
+  // (inCat); a point by its head (dx, dy from its middle)
   function stageXY(cx, cy) { const svg = cur && cur.svg, m = svg && svg.getScreenCTM(); if (!m) return [NaN, NaN]; const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; }
   function clientXY(x, y) { const m = cur.svg.getScreenCTM(), p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; }
+  const atCat = ([x, y]) => (cur && cur.kit ? [KIT.at[0] + KIT.k * (x - KIT.at[0]), KIT.at[1] + KIT.k * (y - KIT.at[1])] : [x, y]);
+  const inCat = ([x, y]) => (cur && cur.kit ? [KIT.at[0] + (x - KIT.at[0]) / KIT.k, KIT.at[1] + (y - KIT.at[1]) / KIT.k] : [x, y]);
+  const atHead = (dx, dy) => { const [hx, hy] = POSE[cur.st.pose].head; return atCat([hx + dx, hy + dy]); };
 
-  // ======== where a touch lands (spec §3.4): each pose's zones in stage units — ellipses [x, y, rx, ry, turn]; the head's worked out
-  // from its own (where it sits in the pose); a kitten's those of its smaller drawing (zones()); the first whose shape holds the point,
-  // the small ones first ========
+  // ======== where a touch lands (spec §3.4): the parts as drawn now — ellipses [x, y, rx, ry, turn] in stage units: the head's worked out
+  // from its own (where it sits in the pose, leant as it is), the tail's as it is held (round the front, thumping, up), the paws where
+  // they are, a kitten's those of its smaller drawing; the first whose shape holds the point, the small ones first ========
   const HEAD_ZONES = { head: [[0, -28, 34, 18, 0]], ear: [[-38, -56, 13, 22, -16], [38, -56, 13, 22, 16]], cheek: [[-44, 17, 16, 17, 0], [44, 17, 16, 17, 0]], chin: [[0, 40, 22, 11, 0]] };
-  const BODY_ZONES = {
-    loaf: { back: [[232, 280, 34, 17, -6], [276, 284, 30, 18, 10], [312, 310, 18, 24, 30]], tail: [[300, 398, 26, 12, 0], [246, 401, 30, 10, 0], [196, 393, 16, 12, 0]], paw: [[102, 396, 22, 13, 0], [152, 398, 22, 13, 0]] },
-    belly: { belly: [[210, 336, 74, 22, 0]], back: [[208, 384, 84, 13, 0]], tail: [[312, 388, 22, 13, 0], [334, 366, 12, 18, 0]], paw: [[174, 276, 16, 15, 0], [206, 268, 16, 15, 0], [266, 274, 16, 15, 0], [304, 284, 16, 15, 0]] }
+  const BODY_ZONES = { loaf: { back: [[232, 280, 34, 17, -6], [276, 284, 30, 18, 10], [312, 310, 18, 24, 30]] }, belly: { belly: [[210, 336, 74, 22, 0]], back: [[208, 384, 84, 13, 0]] } };
+  const TAIL_ZONES = {
+    loaf: { sway: [[300, 398, 26, 12, 0], [246, 401, 30, 10, 0], [196, 393, 16, 12, 0]], thump: [[304, 396, 24, 12, 0], [256, 401, 32, 10, 0], [210, 398, 18, 10, 0]], up: [[322, 286, 13, 24, 15], [331, 244, 13, 22, 0], [316, 210, 15, 11, 0]] },
+    belly: { sway: [[312, 388, 22, 13, 0], [334, 366, 12, 18, 0]], thump: [[316, 393, 30, 11, 14]], up: [[310, 366, 20, 12, -30], [329, 330, 11, 22, 0], [318, 300, 11, 9, 0]] }
   };
   const r1 = (z) => z.map((v) => Math.round(v * 10) / 10);
-  const onHead = (pose, [x, y, rx, ry, a], boost) => { const [hx, hy, ha, hk0] = POSE[pose].head, hk = hk0 * boost, r = ha * Math.PI / 180; return [hx + hk * (x * Math.cos(r) - y * Math.sin(r)), hy + hk * (x * Math.sin(r) + y * Math.cos(r)), rx * hk, ry * hk, a + ha]; };
+  const onHead = (pose, [x, y, rx, ry, a], boost, lean) => { const [hx, hy, ha, hk0] = POSE[pose].head, hk = hk0 * boost, t = ha + lean, r = t * Math.PI / 180; return [hx + hk * (x * Math.cos(r) - y * Math.sin(r)), hy + hk * (x * Math.sin(r) + y * Math.cos(r)), rx * hk, ry * hk, a + t]; };
   const shrink = ([x, y, rx, ry, a]) => [KIT.at[0] + KIT.k * (x - KIT.at[0]), KIT.at[1] + KIT.k * (y - KIT.at[1]), rx * KIT.k, ry * KIT.k, a];
-  const zonesOf = (kit) => Object.fromEntries(Object.keys(BODY_ZONES).map((p) => {
-    const Z = {}, fit = (z) => r1(kit ? shrink(z) : z);
-    Object.entries(BODY_ZONES[p]).forEach(([k, ls]) => { Z[k] = ls.map(fit); });
-    Object.entries(HEAD_ZONES).forEach(([k, ls]) => { Z[k] = ls.map((z) => fit(onHead(p, z, kit ? KIT.head : 1))); });
-    return [p, Z]; }));
-  const ZONES = zonesOf(false), ZONES_KIT = zonesOf(true);   // ZONES[pose][name]; a kitten's in ZONES_KIT
-  const zones = () => (cur && cur.kit ? ZONES_KIT : ZONES);
+  function zonesOf(pose, st, kit) {
+    const fit = (z) => r1(kit ? shrink(z) : z), Z = {};
+    Object.entries(BODY_ZONES[pose]).forEach(([k, ls]) => { Z[k] = ls.map(fit); });
+    Z.tail = (TAIL_ZONES[pose][st.tail] || TAIL_ZONES[pose].sway).map(fit);
+    Z.paw = pawSpots(pose, st.paws).map(fit);
+    Object.entries(HEAD_ZONES).forEach(([k, ls]) => { Z[k] = ls.map((z) => fit(onHead(pose, z, kit ? KIT.head : 1, st.lean || 0))); });
+    return Z;
+  }
+  const zones = (pose) => (cur ? zonesOf(pose || cur.st.pose, cur.st, cur.kit) : zonesOf(pose || 'loaf', { tail: 'sway', paws: 'rest', lean: 0 }, false));
   const ORDER = ['ear', 'chin', 'cheek', 'head', 'paw', 'tail', 'belly', 'back'];
   const inside = ([px, py], [x, y, rx, ry, a]) => { const r = -a * Math.PI / 180, dx = px - x, dy = py - y, u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r); return (u / rx) ** 2 + (v / ry) ** 2 <= 1; };
-  function zoneAt(pt, pose = cur ? cur.st.pose : 'loaf') { const Z = zones()[pose]; return ORDER.find((k) => (Z[k] || []).some((z) => inside(pt, z))) || null; }
+  function zoneAt(pt, pose) { const Z = zones(pose); return ORDER.find((k) => (Z[k] || []).some((z) => inside(pt, z))) || null; }
   const SLEEP_AT = [70, 232];   // the sleeper's Zz, over its head
+
+  // ======== the mood (spec §3.5): a stroke adds the part's gain for the cat's character; past each mark — 30, 50, 70, 85 and where it
+  // rolls over — it answers, and takes it back only 5 under it; left 2 s, it falls 3 a second to where it began ========
+  const MARKS = [30, 50, 70, 85, 'roll'];
+  function setMood(v, falling) {
+    const me = cur; me.st.mood = Math.max(0, Math.min(100, v));
+    if (!falling) after(2000, fall, 'fall');
+    MARKS.forEach((k) => {
+      if (cur !== me) return;
+      const at = k === 'roll' ? me.ch.roll : k, was = Boolean(me.on[k]), is = was ? me.st.mood >= at - 5 : me.st.mood >= at;
+      if (is === was) return;
+      me.on[k] = is;
+      if (is) rise(k); else if (k === 'roll') roll(false);
+    });
+    if (cur === me) look();
+  }
+  function fall() { const me = cur; if (me.st.leaving || me.st.mood <= me.floor) return; setMood(Math.max(me.floor, me.st.mood - 1), true); after(1000 / 3, fall, 'fall'); }
+  // past a mark: 30 — ゴロゴロ (its eyes half shut, the purr's start); 50 — his purr line, the hearts; 70 — it kneads (フミフミ), blinks
+  // slowly now and then, his fumi line; 85 — one スリスリ; its roll. A chatty cat or a kitten meows at 50, 70 and 85
+  function rise(k) {
+    const me = cur;
+    if (k === 30) pop('ゴロゴロ', atHead(70, 12));
+    if (k === 50) { once('purr'); heart(); }
+    if (k === 70) { const [a, b] = pawSpots(me.st.pose, 'rest'); pop('フミフミ', atCat(me.st.pose === 'loaf' ? [a[0] - 46, a[1] - 24] : [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 40])); once('fumi'); blinkSoon(); }   // by its paws
+    if (k === 85) suri();
+    if (k === 'roll') roll(true);
+    if ((me.cat.char === 'chatty' || me.kit) && (k === 50 || k === 70 || k === 85)) meow();
+  }
+  // what shows, from the mood's marks, and what a moment holds (fx: a reaction's eyes, ears, mouth, tail, paws, his face); his face:
+  // star eyes till touched, ^ ^ as he strokes, heart eyes from 70 (or as he rubs a belly that loves it)
+  function look() {
+    const me = cur, on = me.on, fx = me.fx;
+    eyes_(fx.eyes || (me.asleep ? 'shut' : on[50] ? 'squint' : on[30] || me.woke ? 'half' : 'open'));
+    ears_(fx.ears || 'up'); mouth_(fx.mouth || 'w'); tail_(fx.tail || 'sway'); paws_(fx.paws || (on[70] ? 'knead' : 'rest'));
+    heroFace(fx.face || (on[70] || me.full ? 'bliss' : me.touched ? 'hold' : 'drool'));
+    purr();
+  }
+  function hold(k, v, ms) { const me = cur; me.fx[k] = v; look(); after(ms, () => { if (me.fx[k] === v) delete me.fx[k]; look(); }, 'fx-' + k); }
+  // the purr (spec §3.7): none under 30, then up in a line to all of it at 100 (all of it as a belly that loves it is rubbed; none as it
+  // walks off) — its loop, as loud as that; quiet while the page is hidden
+  function purr() {
+    const me = cur, st = me.st, v = st.leaving ? 0 : me.full ? 1 : Math.max(0, (st.mood - 30) / 70);
+    st.purr = Math.round(v * 1000) / 1000;
+    if (v > 0 && !me.loop) me.loop = SND.loop('purr-loop');
+    const out = document.hidden ? 0 : st.purr;
+    if (me.loop && me.heard !== out) { me.heard = out; me.loop.set(out); }
+  }
+  // from 50 the hearts rise off its head, the higher its mood the more often
+  function heart() {
+    const me = cur; if (!me.on[50] || me.st.leaving) return;
+    const box = $('.nade-pops'), [x, y] = atHead(-40 + Math.random() * 80, -76 + Math.random() * 16), el = document.createElement('span');
+    el.className = 'nade-heart'; el.style.left = `${f1(x / 3.6)}%`; el.style.top = `${f1(y / 4.2)}%`;
+    el.innerHTML = `<svg viewBox="-2 -2 24 21" aria-hidden="true"><path d="${EATSCENE.HEART}" fill="#f2708a" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+    box.appendChild(el); after(1600, () => el.remove());
+    after(1700 - 1100 * Math.min(1, (me.st.mood - 50) / 50), heart, 'heart');
+  }
+  function blinkSoon() { after(3600 + Math.random() * 900, () => { if (!cur.on[70] || cur.st.leaving) return; if (!cur.fx.eyes) hold('eyes', 'blink', 450); blinkSoon(); }, 'blink'); }
+  function meow() { SND.play('meow', cur.kit ? { rate: 1.5 } : undefined); hold('mouth', 'meow', 600); pop('ニャー', atHead(66, -60)); }
+  // スリスリ: one head-bump against the hand (its head leant right over to it, pushed at it: CSS), its tail up and quivering
+  function suri() {
+    const me = cur, [hx, hy] = atHead(0, 0), p = me.ptr ? me.ptr.at : me.lastAt || [hx + 80, hy - 30], dx = p[0] - hx, dy = p[1] - hy, d = Math.hypot(dx, dy) || 1, g = catG();
+    pop('スリスリ', atHead(dx < 0 ? -64 : 64, -66)); once('suri');
+    me.bump = dx < 0 ? -12 : 12; lean(me.bump); hold('tail', 'up', 1500);
+    g.style.setProperty('--nade-bx', `${f1(dx / d * 12)}px`); g.style.setProperty('--nade-by', `${f1(dy / d * 12)}px`);
+    g.classList.remove('nade-suri'); void g.getBoundingClientRect(); g.classList.add('nade-suri');
+    after(900, () => { g.classList.remove('nade-suri'); me.bump = 0; follow(me.ptr && me.ptr.in ? me.ptr.at : null); }, 'suri');
+  }
+  // onto its back (へそ天, its roll line once) or back into the loaf; the finger under it finds what is there now
+  function roll(on) {
+    const me = cur, g = catG(); if (on === (me.st.pose === 'belly')) return;
+    if (on) once('roll'); else me.full = false;
+    stop('belly'); if (me.ptr) { me.ptr.zone = null; me.ptr.travel = 0; }
+    g.classList.remove('nade-rolling'); void g.getBoundingClientRect(); g.classList.add('nade-rolling'); after(500, () => g.classList.remove('nade-rolling'), 'rolling');
+    pose(on ? 'belly' : 'loaf');
+  }
+  // its back legs kicking, twice (CSS: nade-hind)
+  function kick() { const g = catG(); g.classList.remove('nade-kick'); void g.getBoundingClientRect(); g.classList.add('nade-kick'); after(900, () => g.classList.remove('nade-kick'), 'kick'); }
+
+  // ======== what it does as it is touched (spec §3.5) ========
+  // a stroke (60 units along one part): its gain — the back with the fur (head to tail) 1.5 times, against it a half; now and then, a
+  // liked or loved one, the hero's stroke line (one in 5 s at most, none while another line shows); the grey one walks off at its fifth
+  function stroke(zone, dir) {
+    const me = cur, like = likes(me.ch, zone);
+    if (me.busy || me.asleep || me.st.leaving) return;
+    if (like === 'disliked') { dislike(zone); return; }
+    me.strokes++;
+    if (me.cat.char === 'tsundere' && me.strokes >= 5) { leave(); return; }
+    const g = (like === 'liked' && me.ch.like) || GAIN[like];
+    setMood(me.st.mood + g * (zone === 'back' ? (dir < 0 ? 0.5 : 1.5) : 1));
+    if (cur === me && (like === 'loved' || like === 'liked') && !me.keys.line && since(me.strokeSaid) >= T(5000) && Math.random() < 0.5) { me.strokeSaid = performance.now(); say('stroke'); }
+  }
+  // the finger on a part: its name rises the first time a close-up; an ear flicks; a part it dislikes, at once; its belly, on its back,
+  // waited on 1.2 s
+  function touch(zone, at, quiet) {
+    const me = cur;
+    if (!me.seen[zone]) { me.seen[zone] = true; const n = LN('part')[zone]; if (n) pop(n[0], [at[0], at[1] - 46], { zh: n[1], label: true, ms: 1600 }); }
+    if (quiet || me.busy || me.st.leaving) return;
+    if (zone === 'ear') hold('ears', 'flick', 320);
+    if (likes(me.ch, zone) === 'disliked') dislike(zone);
+    else if (zone === 'belly' && me.st.pose === 'belly') after(1200, bellyHold, 'belly');
+  }
+  // a part it dislikes (the tail, for every cat): its tail thumps twice, its ears go flat 1.5 s, its mood falls 15 (his tail line, once);
+  // taken to 0 it walks off — the grey one at the first such touch
+  function dislike(zone) {
+    const me = cur; if (since(me.huffAt) < T(700)) return;   // one huff at a time
+    me.huffAt = performance.now();
+    if (me.cat.char === 'tsundere') { leave(); return; }
+    hold('tail', 'thump', 700); hold('ears', 'flat', 1500);
+    if (zone === 'tail') once('tail');
+    setMood(me.st.mood - 15);
+    if (cur === me && me.st.mood <= 0) leave();
+  }
+  // the sleeper's first touch, anywhere: awake, its eyes half open, his wake line; 15, and from then on as a sweet cat
+  function wake() { const me = cur; me.asleep = false; me.woke = true; me.floor = 15; if (me.zz) { me.zz.remove(); me.zz = null; } say('wake'); setMood(15); }
+  // its belly held 1.2 s, on its back, by its character
+  function bellyHold() {
+    const me = cur, p = me.ptr; if (me.st.pose !== 'belly' || me.busy || me.st.leaving || !p || p.zone !== 'belly') return;
+    ({ love, trap, swat, play }[me.ch.belly] || (() => {}))();
+  }
+  // loved: all of the purr, his heart eyes, his belly line once, the mood up as for a loved part
+  function love() { const me = cur; me.full = true; once('belly'); setMood(me.st.mood + GAIN.loved); }
+  // the trap (a sweet cat, a sleeper): its paws clamp the hand, its back legs kick twice, ガブッ — his > < and 「いたっ！」 (a word, never
+  // read out: memory no flat TTS for emotion), his bite line a second on; it rolls back into the loaf at 45 and licks a paw 2 s (照れ隠し)
+  const HERO_AT = [272, 108];   // by his face
+  function trap() {
+    const me = cur; me.busy = true; me.held = true;
+    hold('paws', 'clamp', 1300); hold('mouth', 'bite', 1000); hold('face', 'ouch', 1000); kick(); drawHand();
+    pop('ガブッ', atHead(34, -70)); pop('いたっ！', HERO_AT); SND.play('pon');
+    after(1000, () => once('bite'));
+    after(1300, () => { me.busy = false; me.held = false; setMood(45); if (cur !== me) return; hold('paws', 'lick', 2000); hold('mouth', 'lick', 2000); drawHand(); });
+  }
+  // a chatty cat's swat: ニャッ！, back into the loaf at 40
+  function swat() {
+    const me = cur; me.busy = true;
+    hold('paws', 'swat', 700); hold('mouth', 'meow', 700); hold('ears', 'flat', 900); pop('ニャッ！', atHead(40, -70)); SND.play('pon');
+    after(700, () => { me.busy = false; setMood(40); });
+  }
+  // a kitten's play: its back legs kick, カプッ, his caught line (one in 10 s at most); still on its back, the hand still there: again
+  function play() {
+    const me = cur; me.busy = true;
+    kick(); hold('mouth', 'bite', 700); pop('カプッ', atHead(44, -60)); SND.play('pon'); caught();
+    after(800, () => { me.busy = false; onBelly(); });
+  }
+  const onBelly = () => { const p = cur.ptr; if (p && p.zone === 'belly' && cur.st.pose === 'belly') after(1200, bellyHold, 'belly'); };   // the hand still on it: waited on again
+  function caught() { const me = cur; if (since(me.caughtAt) < T(10000)) return; me.caughtAt = performance.now(); say('caught'); }
+  // a kitten and a hand held still within reach of its paws: it stares (wide eyes) and, 0.7 s on, pounces — its paws clamp the hand,
+  // カプッ, his caught line (one in 10 s at most); a hand still held still is pounced on again
+  const HOLD = { loaf: [129, 350], belly: [199, 274] };   // where clamping paws hold the hand
+  const reach = () => { const me = cur, p = me.ptr; return Boolean(p && p.in && !me.busy && !me.st.leaving && pawSpots(me.st.pose, 'rest').some((s) => { const [x, y] = atCat(s); return Math.hypot(p.at[0] - x, p.at[1] - y) <= 80; })); };
+  function still() {
+    const me = cur; if (!me.kit) return;
+    if (me.fx.eyes === 'wide' && !me.busy) { delete me.fx.eyes; look(); }
+    after(300, () => { if (reach()) hold('eyes', 'wide', 1600); }, 'stare');
+    after(700, () => { if (reach()) pounce(); }, 'still');
+  }
+  function pounce() {
+    const me = cur, [x, y] = atCat(HOLD[me.st.pose]); me.busy = true; me.held = true; stop('belly');
+    hold('paws', 'clamp', 1100); hold('mouth', 'bite', 900); hold('eyes', 'wide', 1100); drawHand();
+    pop('カプッ', [x + 30, y - 48]); SND.play('pon'); caught();
+    after(1100, () => { me.busy = false; me.held = false; drawHand(); if (me.ptr) { still(); onBelly(); } });
+  }
+  // walking off (spec §3.5): プイッ, his sad face, it turns and walks off the stage (1.2 s), he says his leave line, and the card closes
+  function leave() {
+    const me = cur, g = catG(); if (me.st.leaving) return;
+    me.st.leaving = true; me.busy = true; me.held = false; me.full = false; me.ptr = null;
+    ['still', 'stare', 'belly', 'heart', 'blink', 'fall', 'suri'].forEach(stop);
+    me.el.querySelector('.nade-ok').disabled = true;
+    me.fx = { face: 'aww' }; me.bump = 0; lean(0); look(); drawHand();
+    pop('プイッ', atHead(0, -86));
+    g.classList.add('nade-leave');
+    after(1200, () => { g.classList.add('nade-gone'); say('leave', () => close('left')); });
+  }
+
+  // ======== the hero's hand (memory: chibi limbs don't stretch — no arm, no sleeve): a round mitten in his skin, its fingers where the
+  // finger is, tilted along the stroke; shown while a finger is down on the stage, held where clamping paws hold it ========
+  function mitten() {   // its fingers' pads at 0 0, the back of the hand above them, the thumb out to the left
+    const c = ((typeof HERO === 'object' && HERO.norm(state.look || {})) || {}).skin || '#f3d1b5', ln = line(c);
+    return `<path d="M-14 -22 C-27 -28 -35 -15 -29 -6 C-26 -1 -19 -2 -15 -6 Z" fill="${c}" stroke="${ln}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M-21 -12 C-22 -30 -11 -38 1 -38 C14 -38 23 -29 22 -12 C21 2 12 10 0 10 C-12 10 -21 2 -21 -12 Z" fill="${c}" stroke="${ln}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M22 -12 C21 2 12 10 0 10 C11 5 17 -3 18 -16 Z" fill="${INK}" fill-opacity=".08"/><path d="M-12 -29 C-9 -34 -3 -35.4 2 -35.4" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-8 9 Q-8.6 4 -7.4 -.4 M1.2 10 Q.6 5 1.6 .4 M10 7.6 Q9.6 3 10.6 -.8" fill="none" stroke="${ln}" stroke-opacity=".6" stroke-width="1.7" stroke-linecap="round"/>`;
+  }
+  function drawHand() {
+    const me = cur, g = me && me.svg.querySelector('.nade-hand'); if (!g) return;
+    const p = me.st.leaving ? null : me.held ? HOLD[me.st.pose] : me.ptr && me.ptr.in ? inCat(me.ptr.at) : null;
+    if (!p) { g.removeAttribute('data-on'); return; }
+    if (!g.firstChild) g.innerHTML = mitten();
+    g.setAttribute('transform', `translate(${f1(p[0])} ${f1(p[1])})${me.kit ? ` scale(${f1(1000 / KIT.k) / 1000})` : ''} rotate(${f1(me.held ? 0 : me.tilt)})`);
+    if (!g.hasAttribute('data-on')) g.setAttribute('data-on', '');
+  }
+  // its head toward the hand (from 50, up to 12°; a kitten's always, its eyes after it too, a mouse's hover as well)
+  function follow(pt) {
+    const me = cur; if (me.st.leaving || me.bump) return;
+    if (!pt || !(me.kit || me.on[50])) { if (me.st.lean) lean(0); if (me.kit) gaze(null); return; }
+    const [hx] = atHead(0, 0);
+    lean(me.st.lean + (12 * Math.max(-1, Math.min(1, (pt[0] - hx) / 90)) - me.st.lean) * 0.3);
+    if (me.kit) gaze(pt);
+  }
+  function gaze(pt) {
+    const g = cur.svg.querySelector('.nade-eyes'); if (!g) return;
+    if (!pt) { g.removeAttribute('transform'); return; }
+    const [hx, hy] = atHead(0, 0), r = -(POSE[cur.st.pose].head[2] + cur.st.lean) * Math.PI / 180, dx = pt[0] - hx, dy = pt[1] - hy;
+    const u = dx * Math.cos(r) - dy * Math.sin(r), v = dx * Math.sin(r) + dy * Math.cos(r), d = Math.hypot(u, v) || 1, k = Math.min(1, d / 60) * 3.4;
+    g.setAttribute('transform', `translate(${f1(u / d * k)} ${f1(v / d * k)})`);
+  }
+
+  // ======== the finger (spec §3.4): pressed on the stage (held to it: setPointerCapture), moved, lifted or cancelled anywhere — or a
+  // mouse's button found up (let go outside the window), or the window left. Every 60 stage units along one part a stroke; another part
+  // or a lift starts the count again ========
+  function down(e) {
+    const me = cur; if (me.closing || me.st.leaving || me.ptr || e.isPrimary === false || e.button > 0) return;
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer holds */ }
+    const at = stageXY(e.clientX, e.clientY);
+    me.ptr = { id: e.pointerId, at, zone: null, travel: 0, dx: 0, still: at, in: true }; me.touched = true;
+    const woke = me.asleep;
+    if (woke) wake();
+    if (cur !== me) return;
+    track(at, woke); still(); look();
+  }
+  function track(at, quiet) {
+    const me = cur, p = me.ptr, last = p.at, on = at[0] >= 0 && at[0] <= 360 && at[1] >= 0 && at[1] <= 420;
+    const zone = on ? zoneAt(at) : null;
+    p.in = on;
+    if (zone !== p.zone) { if (p.zone === 'belly') stop('belly'); p.zone = zone; p.travel = 0; p.dx = 0; if (zone) touch(zone, at, quiet); }
+    else if (zone) {
+      p.travel += Math.hypot(at[0] - last[0], at[1] - last[1]); p.dx += at[0] - last[0];
+      if (p.travel >= 60) { p.travel -= 60; const dir = p.dx < 0 ? -1 : 1; p.dx = 0; stroke(zone, dir); }
+    }
+    if (cur !== me || me.ptr !== p) return;
+    me.tilt += (Math.max(-22, Math.min(22, (at[0] - last[0]) * 2.2)) - me.tilt) * 0.35;
+    p.at = at; me.lastAt = at;
+    if (Math.hypot(at[0] - p.still[0], at[1] - p.still[1]) > 4) { p.still = at; still(); }
+    follow(on ? at : null); drawHand();
+  }
+  function moved(e) {
+    const me = cur, p = me.ptr;
+    if (!p) { if (me.kit && e.pointerType === 'mouse' && me.stage.contains(e.target) && !me.st.leaving) follow(stageXY(e.clientX, e.clientY)); return; }   // a kitten watches a mouse go by
+    if (e.pointerId !== p.id) return;
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) { lift(); return; }
+    track(stageXY(e.clientX, e.clientY));
+  }
+  function lift(e) {
+    const me = cur, p = me && me.ptr; if (!p || (e && e.pointerId !== p.id)) return;
+    if (p.zone === 'belly') stop('belly');
+    me.ptr = null; me.full = false; stop('still'); stop('stare');
+    if (me.fx.eyes === 'wide' && !me.busy) delete me.fx.eyes;
+    follow(null); drawHand(); look();
+  }
 
   // ======== opening and closing ========
   function open(yard, id) {
     const cat = CATS[id]; if (!cat || !yard || !yard.isConnected) return;
     if (document.querySelector('.eat-scene, .talk-card')) return;   // not over the 円 screens or a talk
     if (cur) end();   // one already open: replaced quietly
-    const kind = LN('kind')[cat.kind] || [cat.kind, ''], still = calm();
+    const kind = LN('kind')[cat.kind] || [cat.kind, ''], still = calm(), ch = CHAR[cat.char] || SWEET;
     const el = document.createElement('div'); el.className = 'nade-scene' + (still ? ' nade-still' : '');
     el.innerHTML = `<div class="nade-card" role="dialog" aria-modal="true" aria-label="摸貓"><p class="nade-title" lang="ja">${ruby(kind[0])}</p>
       <div class="nade-stage"><svg viewBox="0 0 360 420" role="img" aria-label="${esc(plain(kind[0]))}"></svg><div class="nade-pops" aria-hidden="true"></div></div>
@@ -330,15 +634,23 @@ const NADE = (() => {
       <div class="nade-foot"><button type="button" class="zh-btn nade-zh-btn" aria-pressed="false">中文</button><button type="button" class="btn btn-primary nade-ok" lang="ja">またね</button></div></div>`;
     document.body.appendChild(el);
     const sleepy = cat.char === 'sleepy';
-    cur = { id, cat, el, svg: el.querySelector('svg'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false, q: [], lineT: 0, last: {}, closing: false, byeT: 0,
-      st: { mood: START[cat.char] || 0, pose: 'loaf', eyes: sleepy ? 'shut' : 'open', ears: 'up', mouth: 'w', tail: 'sway', paws: 'rest', lean: 0, face: 'drool', leaving: false, purr: 0 } };
+    cur = { id, cat, ch, el, svg: el.querySelector('svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,
+      q: [], last: {}, said: {}, keys: {}, ids: new Set(), on: {}, fx: {}, seen: {}, closing: false,
+      asleep: sleepy, woke: false, touched: false, full: false, held: false, busy: false, bump: 0, tilt: 0, ptr: null, lastAt: null, strokes: 0, floor: ch.start,
+      huffAt: -1e9, strokeSaid: -1e9, caughtAt: -1e9, loop: null, heard: -1,
+      st: { mood: ch.start, pose: 'loaf', eyes: sleepy ? 'shut' : 'open', ears: 'up', mouth: 'w', tail: 'sway', paws: 'rest', lean: 0, face: 'drool', leaving: false, purr: 0 } };
     draw();
     const me = cur, ok = el.querySelector('.nade-ok'), zb = el.querySelector('.nade-zh-btn');
     ok.addEventListener('click', () => { if (cur === me) close('bye'); });
     zb.addEventListener('click', () => { if (cur !== me) return; me.zh = !me.zh; zb.setAttribute('aria-pressed', String(me.zh)); el.classList.toggle('nade-zh-on', me.zh); const z = el.querySelector('.nade-zh'); z.hidden = !me.zh || !z.textContent; });
     me.key = (e) => { if (e.key === 'Escape' && cur === me) { e.preventDefault(); e.stopPropagation(); close('bye'); } };
     me.route = () => { if (cur === me) close('route'); };
+    me.move = (e) => { if (cur === me) moved(e); }; me.up = (e) => { if (cur === me) lift(e); }; me.blur = () => { if (cur === me) lift(); }; me.vis = () => { if (cur === me) purr(); };
+    me.stage.addEventListener('pointerdown', (e) => { if (cur === me) down(e); });
+    me.stage.addEventListener('pointerleave', () => { if (cur === me && !me.ptr && me.kit) follow(null); });
     document.addEventListener('keydown', me.key, true); window.addEventListener('hashchange', me.route);
+    document.addEventListener('pointermove', me.move); document.addEventListener('pointerup', me.up); document.addEventListener('pointercancel', me.up);
+    window.addEventListener('blur', me.blur); document.addEventListener('visibilitychange', me.vis);
     ok.focus({ preventScroll: true });
     if (sleepy) me.zz = pop('Zz', SLEEP_AT, { stay: true });   // asleep: nothing said till it wakes
     else say(cat.char === 'kitten' ? 'kitten' : 'open');
@@ -354,20 +666,25 @@ const NADE = (() => {
   }
   function end() {
     if (!cur) return; const c = cur; cur = null;
-    clearTimeout(c.lineT); clearTimeout(c.byeT);
+    c.ids.forEach((id) => { clearTimeout(id); pending.delete(id); }); c.ids.clear();
+    if (c.loop) c.loop.stop();
     document.removeEventListener('keydown', c.key, true); window.removeEventListener('hashchange', c.route);
+    document.removeEventListener('pointermove', c.move); document.removeEventListener('pointerup', c.up); document.removeEventListener('pointercancel', c.up);
+    window.removeEventListener('blur', c.blur); document.removeEventListener('visibilitychange', c.vis);
     c.el.remove();
   }
-  // bye: the hero's goodbye at once, the card a second later, the cat's own doing in the scene; left: the cat walked off (hai's nj-away
-  // in the scene, any other just stays); route: at once, nothing said
+  // bye: the hero's goodbye at once, the card a second later, the cat's own doing in the scene (a cat walking off: gone at once, nothing
+  // said); left: the cat walked off (hai's nj-away in the scene, any other just stays); route: at once, nothing said
   function close(how = 'bye') {
     if (!cur) return;
     const me = cur, cat = me.cat;
     if (how === 'bye') {
-      if (me.closing) return; me.closing = true;
-      me.el.querySelector('.nade-ok').disabled = true; me.q = []; clearTimeout(me.lineT); me.lineT = 0;
+      if (me.closing) return;
+      if (me.st.leaving) { close('left'); return; }
+      me.closing = true; lift();
+      me.el.querySelector('.nade-ok').disabled = true; me.q = []; stop('line');
       const bye = (LN('say').bye || [])[0]; if (bye) show(bye);
-      me.byeT = setTimeout(() => { if (cur !== me) return; end(); answer(cat, cat.fxc, useOf(cat).ms || 1800, true); }, T(1000));
+      after(1000, () => { end(); answer(cat, cat.fxc, useOf(cat).ms || 1800, true); });
       return;
     }
     if (how === 'route') stopSpeaking();
@@ -377,9 +694,11 @@ const NADE = (() => {
   // what is said aloud here, for the generator (talkLines): the hero's lines
   function lines(add) { Object.values(LN('say')).forEach((ls) => ls.forEach((l) => add('hero', l[0]))); }
   const now = () => (cur ? { id: cur.id, mood: cur.st.mood, pose: cur.st.pose, eyes: cur.st.eyes, ears: cur.st.ears, mouth: cur.st.mouth, leaving: cur.st.leaving, purr: cur.st.purr, face: cur.st.face } : null);
-  // a zone's middle on the screen (tests: where to touch)
-  function spot(zone) { if (!cur) return null; const z = (zones()[cur.st.pose][zone] || [])[0]; return z ? clientXY(z[0], z[1]) : null; }
-  // the internal parts by name, for tests and the screenshots (a page script)
-  const RUN = { pose, eyes: eyes_, ears: ears_, mouth: mouth_, tail: tail_, paws: paws_, lean, heroFace, say, pop, stageXY, zoneAt };
+  // a part's middle on the screen as it is drawn now (tests: where to touch)
+  function spot(zone) { if (!cur) return null; const z = (zones()[zone] || [])[0]; return z ? clientXY(z[0], z[1]) : null; }
+  // the internal parts by name, for tests and the screenshots (a page script): the parts, a line, a word, the mood set (as strokes would
+  // take it there), a finger down or not, the timers still waiting
+  const RUN = { pose, eyes: eyes_, ears: ears_, mouth: mouth_, tail: tail_, paws: paws_, lean, heroFace, say, pop, stageXY, zoneAt,
+    mood: (v) => { if (cur) setMood(v); }, down: () => Boolean(cur && cur.ptr), timers: () => pending.size };
   return { open, close, now, lines, CATS, spot, setPace: (k) => { pace = k > 0 ? k : 1; }, run: (name, ...a) => (RUN[name] ? RUN[name](...a) : undefined) };
 })();
