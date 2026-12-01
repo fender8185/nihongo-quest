@@ -136,6 +136,7 @@ const TOWNEV = (() => {
   function whereIs(id, h = sceneHour(), day = sceneDate()) {
     const c = T().CAST[id]; if (!c || (c.art === 'npc' && !met(id))) return null;   // 小春, ムギ: once they have come by
     if (c.shift && Math.abs(h - now()) < 1 / 60 && dateStr(day) === dateStr(today()) && document.querySelector('.cls.wk-' + c.shift[0])) return { place: c.shift[1], spot: c.shift[2] };   // on a shift of their job, now, while its card is up (千代 in 桜の間, spec §4: back in the lobby once it is shut — taken up again there); asked of another hour, their hours
+    if (c.ferry && yPlace === c.ferry[0] && Math.abs(h - now()) < 1 / 60 && dateStr(day) === dateStr(today()) && NEKO.away()) return { place: c.ferry[0], spot: c.ferry[1] };   // by their boat on the island they took the hero over to, while he is there, whatever the hour (健二 on 猫島, 2026-12-01); asked of another hour, their hours
     const we = day.getDay() === 0 || day.getDay() === 6;
     const at = c.hours.find(([from, to, , , days]) => (!days || (days === 'we') === we) && inside(h, [from, to]));
     return at ? { place: at[2], spot: at[3] } : null;
@@ -193,7 +194,7 @@ const TOWNEV = (() => {
   const linesOf = (e) => (e.met && state.town.done[e.met.if] ? e.met.head.concat(e.lines.slice(e.met.from)) : e.lines);
   // the people at a place now: those met, where their hours put them, and whoever an event there waits on (marked ！); in the
   // 日本語教室 and 中華街 everyone there, met or not (a class one walks into, a street of stalls)
-  const SEEN_UNMET = ['kyoshitsu', 'chinatown', 'chinadori', 'rairai', 'platform', 'sushi', 'onsen', 'yudori', 'yubatake', 'ryokan', 'washitsu'];   // 湯の花温泉 (2026-11-23): あかり at her window from the first, the street's, the 湯畑's and 旅館「花月」's people too
+  const SEEN_UNMET = ['kyoshitsu', 'chinatown', 'chinadori', 'rairai', 'platform', 'sushi', 'onsen', 'yudori', 'yubatake', 'ryokan', 'washitsu', 'nekojima'];   // 湯の花温泉 (2026-11-23): あかり at her window from the first, the street's, the 湯畑's and 旅館「花月」's people too; 猫島's 健二, who brought the hero (2026-12-01)
   function here(place) {
     const out = [];
     Object.keys(T().CAST).forEach((id) => {
@@ -222,12 +223,13 @@ const TOWNEV = (() => {
   ADJ.chinatown.push('chinadori'); ADJ.chinadori = ['chinatown', 'rairai']; ADJ.rairai = ['chinadori'];
   ADJ.harbor.push('sushi'); ADJ.sushi = ['harbor'];   // みなと寿司's door on the harbour (2026-11-23)
   ADJ.harbor.push('deck'); ADJ.deck = ['harbor', 'dining']; ADJ.dining = ['deck'];   // up the liner's gangway, its deck's door into its dining room (2026-12-01)
+  ADJ.harbor.push('nekojima'); ADJ.nekojima = ['harbor'];   // 健二's boat over to 猫島 and back (2026-12-01)
   ADJ.station.push('platform'); ADJ.platform = ['station'];   // up through 駅前's 改札 to みなと駅's platform (2026-11-20)   // through 中華街's 牌樓 into 大通り (2026-11-14), and into らいらいけん (2026-11-15)
   // 湯の花温泉 (2026-11-23): a ring of its own — the station's square, 湯けむり通り off it, the 湯畑 at its end — joined to the town's by the
   // train only (RIDE), never on foot
   ADJ.onsen = ['yudori']; ADJ.yudori = ['onsen', 'yubatake']; ADJ.yubatake = ['yudori'];
   ADJ.yudori.push('ryokan'); ADJ.ryokan = ['yudori', 'washitsu']; ADJ.washitsu = ['ryokan'];   // 旅館「花月」 by its gate on 湯けむり通り, 桜の間 up its stairs (2026-11-24)
-  const PLACE_NAME = { yard: '院子', town: '小鎮', beach: '海邊', street: '公車站', harbor: 'みなと漁港', park: 'ひだまり公園', shokudo: 'まんぷく食堂', izakaya: '居酒屋とり吉', station: '駅前', sento: '月の湯', shrine: '稲荷神社', castle: '白鷺城', oku: '稲荷山・奥社', kominkan: '公民館', kyoshitsu: '日本語教室', chinatown: '中華街', chinadori: '中華街大通り', rairai: 'らいらいけん', platform: 'みなと駅ホーム', sushi: 'みなと寿司', onsen: '湯の花駅前', yudori: '湯けむり通り', yubatake: '湯畑', ryokan: '旅館「花月」', washitsu: '花月・桜の間', deck: '郵輪甲板', dining: 'レストラン かもめ' };
+  const PLACE_NAME = { yard: '院子', town: '小鎮', beach: '海邊', street: '公車站', harbor: 'みなと漁港', park: 'ひだまり公園', shokudo: 'まんぷく食堂', izakaya: '居酒屋とり吉', station: '駅前', sento: '月の湯', shrine: '稲荷神社', castle: '白鷺城', oku: '稲荷山・奥社', kominkan: '公民館', kyoshitsu: '日本語教室', chinatown: '中華街', chinadori: '中華街大通り', rairai: 'らいらいけん', platform: 'みなと駅ホーム', sushi: 'みなと寿司', onsen: '湯の花駅前', yudori: '湯けむり通り', yubatake: '湯畑', ryokan: '旅館「花月」', washitsu: '花月・桜の間', deck: '郵輪甲板', dining: 'レストラン かもめ', nekojima: '猫島' };
   function hop(from, to) {
     if (from === to || !ADJ[from]) return null;
     const first = { [from]: null }, q = [from];   // breadth first: the first step of the way each place was reached by
@@ -275,8 +277,10 @@ const TOWNEV = (() => {
       // their greeting, and what the hero says back picked as a reply is (2026-11-20, the user: no blue button, the talk goes on
       // from the line picked): ordering, working (yes to their はたらく？ — or asked for, after a shop's greeting), or just a word
       const gift = !e && YEN.giftAsk(id, yard.dataset.place), give = gift && YEN.gifts()[gift];   // a word that brings a gift (ハル: おなかが すきました, 2026-11-22)
+      const ferry = !e && NEKO.ask(id, yard.dataset.place);   // 健二's boat over to 猫島 and back (2026-12-01): his question, the hero's replies
       const pick = [sells && [...sells.ask, sells.go, 'order'], job && [...WORK.ask(id, !sells), () => WORK.intro(yard, job), 'work'], give && [...give.ask, () => TALK.open(yard, id, give.give, () => YEN.gift(gift)), 'gift'], [...DROP_BY, chat, 'chat']].filter(Boolean);
       if (e) TALK.open(yard, id, linesOf(e), ended, null, { ev: true });
+      else if (ferry) TALK.open(yard, id, [[id, ferry.ask[0], ferry.ask[1], { pick: ferry.pick }]], null, null, { ev: true });
       else if (pick.length > 1) { const hi = sells ? sells.hello : WORK.hello(id); TALK.open(yard, id, [[id, hi[0], hi[1], { pick }]], null, null, { ev: true }); }
       else chat();
     });
@@ -587,6 +591,7 @@ function talkLines() {
   Object.values(NPC.DOOR).forEach((ls) => ls.forEach((l) => add('hero', l[0])));
   DIARY.PAGES.forEach((p) => add('granny', DIARY.said(p)));
   add('hero', TOWNEV.DROP_BY[0]); CRUISE.lines(add); YEN.lines(add); CLASS.lines(add); CHINA.lines(add); WORK.lines(add); RIDE.lines(add);   // the cruise's, buying with 円, 日本語教室's かるた and singing
+  if (typeof NEKO === 'object') NEKO.lines(add);   // 健二's boat over to 猫島 and back (2026-12-01)
   if (typeof YUDORI === 'object') add('hero', YUDORI.BUY);   // buying a 浴衣 at ゆかた屋 (2026-11-25)
   if (TOWN.ONSEN && TOWN.ONSEN.welcome) add('akari', TOWN.ONSEN.welcome[0]);   // 湯の花's ようこそ, the first time (2026-11-23)
   if (TOWN.ONSEN && TOWN.ONSEN.bell) add('sato', TOWN.ONSEN.bell[0]);   // 旅館「花月」's front desk bell answered (2026-11-24)
@@ -1535,7 +1540,7 @@ function streetHtml() {
 // between the places out of doors (test, 2026-11-09): the yard's path down to the main road, the yard's left edge along to the
 // beach. The hero walks to the way out (out), fades, and the other place opens with him coming in (in: where he appears, where
 // he walks to; yh.arrive)
-const PLACE_ROUTE = { yard: '#/outside', street: '#/street', beach: '#/beach', town: '#/town', harbor: '#/harbor', park: '#/park', shokudo: '#/shokudo', izakaya: '#/izakaya', station: '#/station', sento: '#/sento', shrine: '#/shrine', castle: '#/castle', oku: '#/oku', kominkan: '#/kominkan', kyoshitsu: '#/kyoshitsu', chinatown: '#/chinatown', chinadori: '#/chinadori', rairai: '#/rairai', platform: '#/platform', sushi: '#/sushi', onsen: '#/onsen', yudori: '#/yudori', yubatake: '#/yubatake', ryokan: '#/ryokan', washitsu: '#/washitsu', deck: '#/deck', dining: '#/dining' };
+const PLACE_ROUTE = { yard: '#/outside', street: '#/street', beach: '#/beach', town: '#/town', harbor: '#/harbor', park: '#/park', shokudo: '#/shokudo', izakaya: '#/izakaya', station: '#/station', sento: '#/sento', shrine: '#/shrine', castle: '#/castle', oku: '#/oku', kominkan: '#/kominkan', kyoshitsu: '#/kyoshitsu', chinatown: '#/chinatown', chinadori: '#/chinadori', rairai: '#/rairai', platform: '#/platform', sushi: '#/sushi', onsen: '#/onsen', yudori: '#/yudori', yubatake: '#/yubatake', ryokan: '#/ryokan', washitsu: '#/washitsu', deck: '#/deck', dining: '#/dining', nekojima: '#/nekojima' };
 // where a place's sight stands, for the camera to look at on the way in (2026-11-10: 白鷺城 was off the screen of a phone)
 const PLACE_LOOK = { castle: 280, shokudo: 130 };
 // a sight too big for a phone's screen, seen whole (yWide): [x0, x1, top] in the land's units — 白鷺城's keeps, their walls to the
@@ -1583,6 +1588,9 @@ const WAYS = {
   'deck>harbor': { out: () => [SHIP.gate() - 600, 128], in: () => { const [x, y] = CRUISE.gangway.foot; return [[x, y], [x - 34, 100]]; } },
   'deck>dining': { out: () => [SHIP.door() - 600, 128], in: () => [isoXY(...ISO.door), isoXY(...ISO.in)] },
   'dining>deck': { out: () => isoXY(...ISO.door), in: () => { const x = SHIP.door() - 600; return [[x, 128], [x, 100]]; } },
+  // 健二's boat (2026-12-01; a stop's go: 'boat', NEKO.ride): off it onto 猫島's quay by where it is moored; at みなと漁港 off it onto the
+  // quay before it (the harbour's red boat, harborHtml's boat at x 470), clear of the fish box and the cat
+  'boat>nekojima': { in: () => NEKO.ARRIVE.map((q) => q.slice()) }, 'boat>harbor': { in: () => [[-112, 122], [-88, 100]] },
   // 駅前's 改札 ↔ the platform (2026-11-20): through the gate and up; down the stairs at the platform's right end
   'station>platform': { out: () => [-20, 126], in: () => [[493, 120], [430, 96]] },
   'platform>station': { out: () => [493, 122], in: () => [[-20, 126], [-20, 92]] },
@@ -1609,18 +1617,21 @@ const YARD_GATE = { beach: [-470, 204], town: [480, 214] };   // the yard's edge
 // a door shut at this hour (2026-11-14): 公民館 opens 9–22, らいらいけん 10–20 (TOWN.HOURS) — what the hero says and the note;
 // らいらいけん open all the same to the cruise's group on its way in for lunch (CRUISE.opens, as the town's shops; 2026-11-23, t4)
 // ロイヤル・かもめ号's deck and dining room (2026-12-01): only while a tour is aboard (CRUISE.aboard) — out of the dining room onto its
-// deck always, the deck sending one down to the quay if the tour has gone (placeLanding)
+// deck always, the deck sending one down to the quay if the tour has gone (placeLanding); 猫島 only with someone to have brought the
+// hero (NEKO.open: a tour's group there or on its way, 健二's boat)
 const PLACE_SHUT = { kyoshitsu: () => !TOWNEV.isOpen('kominkan', TOWNEV.now()), rairai: () => !TOWNEV.isOpen('rairai', TOWNEV.now()) && !CRUISE.opens('rairai'), sushi: () => !SUSHI.open(),
-  deck: () => !CRUISE.aboard() && yPlace !== 'dining', dining: () => !CRUISE.aboard() };
+  deck: () => !CRUISE.aboard() && yPlace !== 'dining', dining: () => !CRUISE.aboard(), nekojima: () => !NEKO.open() };
 const ABOARD_SAY = ['のれない…', '現在不能上船'];
-const PLACE_SHUT_SAY = { kyoshitsu: ['へいかん…', '公民館已經關門了（9:00〜22:00 開）。'], rairai: ['しまってる…', 'らいらいけん 10:00〜20:00 營業。'], sushi: () => ['じゅんびちゅう…', SUSHI.shutSay()], deck: ABOARD_SAY, dining: ABOARD_SAY };   // みなと寿司 (2026-11-23): when it opens next, from 源さん's hours
-// a place a reload or a typed URL may not open now (2026-12-01): the ship's deck and dining room with no tour aboard — route() goes to
-// where one lands instead (the quay), the note said as a tap on the gangway says it; '' for any other
-const PLACE_LAND = { deck: 'harbor', dining: 'harbor' };
+const PLACE_SHUT_SAY = { kyoshitsu: ['へいかん…', '公民館已經關門了（9:00〜22:00 開）。'], rairai: ['しまってる…', 'らいらいけん 10:00〜20:00 營業。'], sushi: () => ['じゅんびちゅう…', SUSHI.shutSay()], deck: ABOARD_SAY, dining: ABOARD_SAY,   // みなと寿司 (2026-11-23): when it opens next, from 源さん's hours
+  nekojima: () => ['とおい…', NEKO.shutSay()] };
+// a place a reload or a typed URL may not open now (2026-12-01): the ship's deck and dining room with no tour aboard, 猫島 with no one to
+// have brought the hero there — route() goes to where one lands instead (the quay), the note said as a tap on its way says it; '' for
+// any other. [where one lands, open now]
+const PLACE_LAND = { deck: ['harbor', () => CRUISE.aboard()], dining: ['harbor', () => CRUISE.aboard()], nekojima: ['harbor', () => NEKO.open()] };
 function placeLanding(name) {
-  if (!PLACE_LAND[name] || CRUISE.aboard()) return '';
+  const land = PLACE_LAND[name]; if (!land || land[1]()) return '';
   const said = PLACE_SHUT_SAY[name]; toast((typeof said === 'function' ? said() : said)[1], 3200);
-  return PLACE_ROUTE[PLACE_LAND[name]];
+  return PLACE_ROUTE[land[0]];
 }
 function yGo(el, to) {
   yNamed(el);
@@ -2504,7 +2515,7 @@ function witchCoins(yard, at, n) {
 }
 // a place's own sky by day (2026-11-10, the user: every place had the same sky): its clouds (heights, sizes, pace), where the
 // plane is, and birds of its own — gulls over the sea, crows by the shrine and the castle — worked out from its name
-const SKY_LOCAL = { beach: 'gull', harbor: 'gull', shrine: 'crow', castle: 'crow', oku: 'crow', deck: 'gull' };
+const SKY_LOCAL = { beach: 'gull', harbor: 'gull', shrine: 'crow', castle: 'crow', oku: 'crow', deck: 'gull', nekojima: 'gull' };
 function placeSky(place) {
   if (place === 'yard') return { clouds: [[10, 1, 110, 20], [24, 0.7, 140, 80], [5, 0.85, 125, 55], [34, 0.6, 160, 120]], plane: [7, 20], fliers: [] };
   let a = [...place].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
@@ -2547,7 +2558,7 @@ function yardHtml(pct, place = 'yard') {
         <div class="birds"><div class="flock">${[[52, 14], [38, 6], [38, 22], [24, 0], [24, 28]].map(([x, y]) => `<i style="left:${x}px;top:${y}px"></i>`).join('')}</div></div>
       </div>
       <div class="yworld" style="width:${yw}px;margin-left:${-yw / 2}px">
-      ${place === 'beach' ? beachHtml() : place === 'town' ? townHtml() : place === 'harbor' ? harborHtml() : place === 'park' ? parkHtml() : place === 'shokudo' ? shokudoHtml() : place === 'izakaya' ? izakayaHtml() : place === 'station' ? stationHtml() : place === 'sento' ? sentoHtml() : place === 'shrine' ? shrineHtml() : place === 'castle' ? castleHtml() : place === 'oku' ? okuHtml() : place === 'kominkan' ? kominkanHtml() : place === 'kyoshitsu' ? kyoshitsuHtml() : place === 'chinatown' ? chinatownHtml() : place === 'chinadori' ? chinadoriHtml() : place === 'rairai' ? rairaiHtml() : place === 'platform' ? platformHtml() : place === 'sushi' ? sushiHtml() : place === 'onsen' ? onsenHtml() : place === 'yudori' ? yudoriHtml() : place === 'yubatake' ? yubatakeHtml() : place === 'ryokan' ? ryokanHtml() : place === 'washitsu' ? washitsuHtml() : place === 'deck' ? SHIP.deckHtml() : place === 'dining' ? SHIP.diningHtml() : street ? streetHtml() : `<svg class="mtn" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
+      ${place === 'beach' ? beachHtml() : place === 'town' ? townHtml() : place === 'harbor' ? harborHtml() : place === 'park' ? parkHtml() : place === 'shokudo' ? shokudoHtml() : place === 'izakaya' ? izakayaHtml() : place === 'station' ? stationHtml() : place === 'sento' ? sentoHtml() : place === 'shrine' ? shrineHtml() : place === 'castle' ? castleHtml() : place === 'oku' ? okuHtml() : place === 'kominkan' ? kominkanHtml() : place === 'kyoshitsu' ? kyoshitsuHtml() : place === 'chinatown' ? chinatownHtml() : place === 'chinadori' ? chinadoriHtml() : place === 'rairai' ? rairaiHtml() : place === 'platform' ? platformHtml() : place === 'sushi' ? sushiHtml() : place === 'onsen' ? onsenHtml() : place === 'yudori' ? yudoriHtml() : place === 'yubatake' ? yubatakeHtml() : place === 'ryokan' ? ryokanHtml() : place === 'washitsu' ? washitsuHtml() : place === 'deck' ? SHIP.deckHtml() : place === 'dining' ? SHIP.diningHtml() : place === 'nekojima' ? NEKO.html() : street ? streetHtml() : `<svg class="mtn" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
         <defs><radialGradient id="shopGlow"><stop offset="0" stop-color="rgba(255,196,110,.55)"/><stop offset=".5" stop-color="rgba(255,196,110,.16)"/><stop offset="1" stop-color="rgba(255,196,110,0)"/></radialGradient></defs>
         <path class="m-far" d="M520 600 V340 C560 330 600 314 640 304 C670 296 700 294 730 298 C770 306 810 328 860 342 V600 Z"/>
         <path class="m-main" d="${HILL} V600 Z"/><path class="m-shade" d="M482 250 C494 248 506 256 520 268 C552 296 594 326 646 350 V372 C590 340 548 306 516 280 C502 268 492 258 482 250 Z"/><path class="m-rim" d="${HILL}"/>

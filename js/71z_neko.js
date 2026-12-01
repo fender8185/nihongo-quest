@@ -1,0 +1,395 @@
+'use strict';
+// ---------- 猫島 (2026-12-01; docs/superpowers/specs/2026-12-01-cruise-t7-t10-design.md §1.2, §2.3) ----------
+// A little fishing island off みなと, seen side on as the places out of doors are (F: the line its quay's edge, its seawall and its
+// houses stand on), by day and by night (hc). Only by boat — 健二's red fishing boat (the harbour's, x 470) moored at its concrete quay
+// on the left: a tour's (a stop's go: 'boat', 71k_cruise.js), or the hero alone once t9 is done (ride: 健二 asks at the harbour in his
+// hours there and takes him back from here at any hour, waiting by his boat meanwhile; nq_neko on this device while he is over here).
+// Shut otherwise: PLACE_SHUT, and a reload or a typed URL lands on the harbour (placeLanding, 71c_town.js).
+// Left to right: みなと's far shore on the horizon (its lighthouse); the quay, its bollards, the boat; the seawall (堤防) with an old
+// black pine leaning over it and a bench under the pine; fish crates stacked, two low ones to sit on, a net heaped with its floats;
+// the utility pole with its lamp and the hand-written sign 「ねこに えさを あげないで ください」; three old wooden houses under tin roofs
+// (no one comes out), a stone wall before one; up the hill on the right stone steps to a little cat shrine — its red torii, its
+// hokora, a pair of stone cats — a stone lantern at their foot. Ten cats about it all, each of its own coat and pose and doing
+// something of its own when tapped (PLACE_USE). By night the pole's lamp, a window, the lantern, the boat's cabin and the far shore
+// lit, the moon on the sea.
+const NEKO = (() => {
+  const F = 236, f = (n) => n.toFixed(1);
+  const KEY = 'nq_neko';
+  const local = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
+  const setLocal = (v) => { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch (e) { /* no storage: this visit only */ } };
+  // a colour by day and its own by night: the island's things far toward the night's blue (as the town's are), its cats less so (seen
+  // about it still, dimmer); lighter ones staying lighter
+  const nite = (c) => mixHex(c, '#1c1f44', 0.8), pet = (c) => mixHex(c, '#2a2e56', 0.58);
+  const C = (c) => hc(c, nite(c)), S = (c) => hs(c, nite(c)), K = (c) => hc(c, pet(c)), KS = (c) => hs(c, pet(c));
+  const KX = (cls, c, more = '') => hcx(cls, c, pet(c), more), KSX = (cls, c, more = '') => hsx(cls, c, pet(c), more);   // with a class of its own (a part that moves)
+  const shade = (o) => `fill="#2b1c12" fill-opacity="${o}"`;
+  const seq = (s) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);   // a seeded stream: the island the same each time it is drawn
+
+  // ---- where things are (land x, y down) ----
+  const BOAT = { x: 200, y: 212 };   // 健二's boat: its middle, its gunwale (moored along the quay's edge)
+  const BOLLARDS = [104, 292];
+  const WALL = { x0: 300, x1: 452, top: 212 };   // the seawall: its ends, its top (sat on)
+  const PINE = 462;   // the black pine's foot, behind the seawall's right end
+  const BENCH = { x: 362, y: 288, foot: 58 };   // the bench under the pine: its left end, its seat's top, its foot (Y up)
+  const STACK = [[470, 3, ['#3f7ac8', '#e6a23c', '#3f7ac8']], [512, 2, ['#e6a23c', '#3f7ac8']]];   // the crates stacked: [left edge, how many, colours]
+  const HAKO = [[474, '#3f7ac8'], [522, '#e6c23a']], HAKO_TOP = 268;   // the two low crates to sit on (upside down): left edges, their top
+  const NET = [556, 642];   // the net heaped at the back
+  const POLE = 652, SIGN = [622, 158, 58, 50];   // the utility pole; the sign wired to it: x, y, w, h
+  const HOUSES = [{ x: 672, w: 112, h: 76, roof: '#a8503a', wall: '#6e5644', door: 740 }, { x: 794, w: 104, h: 104, roof: '#55788e', wall: '#806a54', door: 852, up: 1 },
+    { x: 908, w: 58, h: 62, roof: '#6a8a5a', wall: '#776652', shed: 1 }];
+  const STONE = [672, 738, 26];   // the stone wall before the first house: from x, to x, how high
+  const STEPS = { x: 1046, top: 166, n: 7, w0: 96, w1: 52 };   // the stone steps up to the shrine: their middle, the landing's edge
+  const STATUES = [1000, 1092], LANTERN = 968;
+  // the cats: [x, y (the ground or the thing under it), size, facing (1 right, -1 left)]
+  const CAT_AT = { tora: [490, 170, 0.74, 1], mike: [704, 236 - STONE[2], 0.78, -1], kuro: [786, 330, 1.18, 1], shiro: [990, 266, 0.86, -1], chatora: [124, 306, 1.1, 1],
+    hai: [1118, STEPS.top - 2, 0.7, -1], hachi: [842, 132, 0.66, 1], ko1: [584, 270, 0.86, 1], ko2: [630, 278, 0.82, -1], ko3: [676, 272, 0.82, 1] };
+  const ARRIVE = [[BOAT.x - 604, 126], [BOAT.x - 584, 96]];   // off the boat onto the quay's edge, a few steps up it
+
+  // ---- the sea, the far shore, the hill ----
+  function sea() {
+    const r = seq(7); let town = '';
+    for (let x = 16; x < 318; x += 7 + r() * 6) { const h = 2.4 + r() * 3, y = 113 - (x > 90 && x < 250 ? 3 + r() * 3 : r() * 2);
+      town += `<rect x="${f(x)}" y="${f(y - h)}" width="${f(3 + r() * 3)}" height="${f(h)}" ${C(r() < 0.5 ? '#e8e2d6' : '#d8d2c4')}/>${r() < 0.55 ? `<rect class="lit" x="${f(x + 1)}" y="${f(y - h + 0.8)}" width="1.2" height="1.1"/>` : ''}`; }
+    return `<path class="sea-far" d="M-20 108 H1220 V124 H-20 Z"/>
+      <path class="isle" d="M-20 116 C20 108 50 101 92 102 C130 96 170 94 208 99 C242 94 280 100 312 107 C330 110 350 113 372 116 Z"/>${town}
+      <g><rect x="252" y="98" width="3.4" height="14" ${C('#f4f1ea')}/><rect x="252" y="101" width="3.4" height="2.6" ${C('#d0453c')}/><rect x="252" y="106" width="3.4" height="2.6" ${C('#d0453c')}/><circle class="fx-blink glow" cx="253.7" cy="97" r="5" fill="#fff3b0"/></g>
+      <path class="sea" d="M-20 122 H1220 V${F} H-20 Z"/>
+      ${[[40, 150, 40], [180, 140, 30], [300, 168, 44], [120, 196, 36], [330, 214, 26], [60, 226, 30]].map(([x, y, l], i) => `<path class="glint" d="M${x} ${y} h${l}" style="--w:-${(i * 0.7).toFixed(1)}s"/>`).join('')}
+      ${moonGlitter(170, 128, 226)}`;
+  }
+  // the island's hill behind the village and the shrine: green, its woods evergreen — pines and round trees, a few cherries in spring and
+  // maples in autumn among them — rocks at its foot
+  const HILL = [[452, F], [470, 206], [500, 168], [548, 128], [610, 96], [690, 70], [780, 50], [870, 36], [950, 34], [1030, 46], [1110, 66], [1170, 84], [1230, 96]];
+  function hill() {
+    let d = `M${HILL[0][0]} ${F} L${HILL[0][0]} ${HILL[0][1]}`;
+    for (let i = 1; i < HILL.length - 1; i++) { const [x, y] = HILL[i], [nx, ny] = HILL[i + 1]; d += ` Q${x} ${y} ${f((x + nx) / 2)} ${f((y + ny) / 2)}`; }
+    d += ` L1230 96 L1230 ${F} Z`;
+    const lerp = (x) => { const i = Math.max(0, HILL.findIndex((q) => q[0] > x) - 1), [x0, y0] = HILL[i], [x1, y1] = HILL[i + 1] || HILL[i]; return y0 + (y1 - y0) * ((x - x0) / ((x1 - x0) || 1)); };
+    const m = (typeof sceneDate === 'function' ? sceneDate() : new Date()).getMonth() + 1, leaves = typeof seasonLeaves === 'function' ? seasonLeaves(m) : ['#7fa86a', '#6f9a5c', '#8ab86e'];
+    const turned = (m >= 3 && m <= 5) || (m >= 9 && m <= 11);   // the island's woods evergreen but a few cherries in spring, maples in autumn
+    const r = seq(19); let woods = '';
+    for (let x = 476; x < 1230; x += 10 + r() * 6) {
+      const top = lerp(x);
+      for (let row = 0; row < 3; row++) { const y = top + 8 + row * 18 + r() * 8; if (y > F - 30) continue;
+        if (r() < 0.42) { const h = 16 + r() * 10; woods += `<path d="M${f(x)} ${f(y - h)} L${f(x + h * 0.32)} ${f(y + 2)} H${f(x - h * 0.32)} Z" ${C(r() < 0.5 ? '#3f6a4c' : '#4a7656')}/><path d="M${f(x)} ${f(y - h)} L${f(x + h * 0.32)} ${f(y + 2)} H${f(x)} Z" ${shade('.12')}/>`; }
+        else { const rr = 6 + r() * 5, c = turned && r() < 0.14 ? leaves[Math.floor(r() * 2)] : r() < 0.5 ? '#5f8a5c' : '#6e9866'; woods += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(rr)}" ${C(c)}/><path d="${crescentD(x, y, rr, 20, 160)}" ${shade('.14')}/>`; } } }
+    const rocks = [[476, F - 6, 14], [498, F - 14, 9], [1186, F - 10, 16], [1160, F - 4, 11]].map(([x, y, w]) => `<path d="M${x - w} ${y + 6} Q${x - w * 0.8} ${y - w * 0.5} ${x} ${y - w * 0.6} Q${x + w * 0.9} ${y - w * 0.4} ${x + w} ${y + 6} Z" ${C('#9a968c')}/><path d="M${x} ${y - w * 0.6} Q${x + w * 0.9} ${y - w * 0.4} ${x + w} ${y + 6} H${x + w * 0.3} Z" ${shade('.14')}/>`).join('');
+    return `<path d="${d}" ${C('#7aa070')}/><path d="${d}" fill="#fff" style="opacity:calc(.08 * var(--day))"/>${woods}${rocks}`;
+  }
+
+  // ---- 健二's boat, as the harbour draws it (x 470, red): its hull with a white rail, its cabin with two windows (lit by night), the
+  // mast with its light and derrick; it bobs at its moorings, two ropes to the quay's bollards ----
+  function boat() {
+    const { x, y } = BOAT, c = '#d0574b';
+    return `<path d="M${x - 44} ${y + 23} h28 M${x - 8} ${y + 25.4} h22 M${x + 22} ${y + 22.6} h16" fill="none" ${S(c)} stroke-width="1.6" stroke-opacity=".22"/>
+      <g class="fx-bob" style="animation-duration:3s"><path d="M${x + 30} ${y - 50} L${x + 57} ${y - 5}" ${S('#6e4f3a')} stroke-width=".8"/>
+      <path d="M${x + 30} ${y} V${y - 50}" ${S('#6e4f3a')} stroke-width="3"/><path d="M${x + 25} ${y - 41} h10" ${S('#6e4f3a')} stroke-width="1.6"/><circle cx="${x + 30}" cy="${y - 51.6}" r="1.9" ${hc('#f6f3ec', '#fff0b0')}/><circle class="glow" cx="${x + 30}" cy="${y - 51.6}" r="9" fill="url(#glw)"/>
+      <path d="M${x + 30} ${y - 46} l17 8.5" ${S('#d0453c')} stroke-width="2.6"/><path d="M${x + 47} ${y - 37.5} l3 1.5" ${S('#f6f3ec')} stroke-width="2.6"/><path d="M${x + 50} ${y - 36} v9 q0 2 -2 2" fill="none" ${S('#4a4a55')} stroke-width=".8"/>
+      <rect x="${x - 14}" y="${y - 26}" width="34" height="27" rx="2" ${C('#f4f3ee')}/><rect x="${x + 14.6}" y="${y - 24}" width="5.4" height="25" ${shade('.08')}/><rect x="${x - 16}" y="${y - 28.4}" width="38" height="4" rx="1.6" ${C(c)}/><path d="M${x - 9} ${y - 28.4} v-7.4 M${x - 5} ${y - 28.4} l2.4 -5" ${S('#4a4a55')} stroke-width="1"/><circle cx="${x - 9}" cy="${y - 36.2}" r="1.1" ${C('#d0453c')}/>
+      <rect x="${x - 9}" y="${y - 20}" width="10" height="8.6" rx="1" ${hc('#9fc6d6', '#ffe2a0')}/><rect x="${x + 4.6}" y="${y - 20}" width="9" height="8.6" rx="1" ${hc('#9fc6d6', '#ffe2a0')}/><path d="M${x - 7.6} ${y - 18.2} l3 -1 M${x + 6} ${y - 18.2} l3 -1" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><circle class="glow" cx="${x + 3}" cy="${y - 15}" r="16" fill="url(#glw)"/>
+      <path d="M${x - 60} ${y - 1} Q${x + 10} ${y + 2} ${x + 60} ${y - 6} L${x + 46} ${y + 20} H${x - 46} Z" ${C(c)}/><path d="M${x - 50} ${y + 13} H${x + 50} L${x + 46} ${y + 20} H${x - 46} Z" ${shade('.22')}/>
+      <path d="M${x - 56} ${y + 4} Q${x + 10} ${y + 7} ${x + 55} ${y}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/><path d="M${x - 59.4} ${y - 1} Q${x + 10} ${y + 2} ${x + 59.4} ${y - 6}" fill="none" ${S('#f4f3ee')} stroke-width="2.2"/>
+      ${[-30, 0].map((d) => `<circle cx="${x + d}" cy="${y + 6.4}" r="2.8" fill="none" ${S('#2b2b33')} stroke-width="1.8"/>`).join('')}</g>
+      <path d="M${x - 52} ${y + 4} Q${x - 80} ${y + 14} ${BOLLARDS[0] + 2} ${F + 3} M${x + 54} ${y - 2} Q${x + 74} ${y + 12} ${BOLLARDS[1] - 2} ${F + 3}" fill="none" ${S('#c9b48a')} stroke-width="1.4"/>`;
+  }
+  // a bollard on the quay (as the harbour's: a waist and a cap)
+  const bollard = (x) => `<rect x="${x - 9}" y="${F + 11}" width="18" height="3" rx="1" ${C('#3a3a44')}/><path d="M${x - 6} ${F + 11.4} Q${x - 4.6} ${F + 7} ${x - 5.6} ${F + 3.4} H${x + 5.6} Q${x + 4.6} ${F + 7} ${x + 6} ${F + 11.4} Z" ${C('#4a4a55')}/><path d="M${x - 8.6} ${F + 4} Q${x - 8.6} ${F - 0.2} ${x} ${F - 0.2} Q${x + 8.6} ${F - 0.2} ${x + 8.6} ${F + 4} Z" ${C('#4a4a55')}/><path d="M${x - 3.4} ${F + 10.4} Q${x - 2.8} ${F + 7.4} ${x - 3.6} ${F + 5}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>`;
+
+  // ---- the seawall (its top sat on: PLACE_USE teibo) and the black pine behind its end, leaning out over it and the bench ----
+  function seawall() {
+    const { x0, x1, top } = WALL, joints = Array.from({ length: 3 }, (_, i) => x0 + (i + 1) * (x1 - x0) / 4);
+    return `<rect x="${x0}" y="${top}" width="${x1 - x0}" height="${F - top}" ${C('#c4beb2')}/><rect x="${x0 - 1}" y="${top - 4}" width="${x1 - x0 + 2}" height="5" rx="1" ${C('#dcd6ca')}/>
+      <path d="M${x0} ${top + 2} H${x1}" stroke="#2b1c12" stroke-opacity=".14" stroke-width="1.4"/><path d="${joints.map((x) => `M${f(x)} ${top} V${F}`).join(' ')}" ${S('#a8a296')} stroke-width="1"/>
+      <path d="M${x0 + 14} ${top + 8} q3 6 1 13 M${x0 + 96} ${top + 6} q-2 7 1 14 M${x1 - 20} ${top + 9} q2 5 0 11" fill="none" stroke="#2b1c12" stroke-opacity=".1" stroke-width="1.2"/>
+      <rect x="${x0}" y="${F - 6}" width="${x1 - x0}" height="6" fill="#4a6a5a" style="opacity:calc(.18 + .1 * var(--day))"/>`;
+  }
+  function pine() {
+    const x = PINE, pad = (cx, cy, w, h) => `<path d="M${f(cx - w)} ${f(cy + h * 0.3)} Q${f(cx - w * 0.7)} ${f(cy - h)} ${f(cx - w * 0.1)} ${f(cy - h * 0.9)} Q${f(cx + w * 0.5)} ${f(cy - h * 1.2)} ${f(cx + w)} ${f(cy + h * 0.2)} Q${f(cx)} ${f(cy + h * 0.7)} ${f(cx - w)} ${f(cy + h * 0.3)} Z" ${C('#3c6448')}/><path d="M${f(cx - w * 0.8)} ${f(cy - h * 0.2)} Q${f(cx - w * 0.3)} ${f(cy - h * 0.95)} ${f(cx + w * 0.5)} ${f(cy - h * 0.7)}" fill="none" ${S('#5e8a62')} stroke-width="${f(h * 0.5)}" stroke-linecap="round"/><path d="M${f(cx - w * 0.9)} ${f(cy + h * 0.25)} Q${f(cx)} ${f(cy + h * 0.65)} ${f(cx + w * 0.95)} ${f(cy + h * 0.2)}" fill="none" ${S('#2c4a36')} stroke-width="1.6"/>`;
+    return `<path d="M${x - 9} ${F} C${x - 6} ${F - 30} ${x - 2} ${F - 52} ${x - 18} ${F - 76} C${x - 34} ${F - 98} ${x - 58} ${F - 104} ${x - 82} ${F - 112} L${x - 80} ${F - 118} C${x - 52} ${F - 112} ${x - 26} ${F - 102} ${x - 10} ${F - 80} C${x + 4} ${F - 58} ${x + 6} ${F - 30} ${x + 9} ${F} Z" ${C('#6e5844')}/>
+      <path d="M${x + 3} ${F - 4} C${x + 1} ${F - 30} ${x - 2} ${F - 56} ${x - 12} ${F - 74}" fill="none" ${shade('.18')} stroke-width="4"/><path d="M${x - 5} ${F - 20} l4 -2 M${x - 7} ${F - 44} l5 -1 M${x - 20} ${F - 82} l4 -3" ${S('#4a3a2c')} stroke-width="1.2"/>
+      <path d="M${x - 20} ${F - 80} C${x - 8} ${F - 96} ${x + 10} ${F - 104} ${x + 30} ${F - 108}" fill="none" ${S('#6e5844')} stroke-width="4" stroke-linecap="round"/><path d="M${x - 50} ${F - 104} C${x - 60} ${F - 120} ${x - 52} ${F - 134} ${x - 40} ${F - 140}" fill="none" ${S('#6e5844')} stroke-width="3.4" stroke-linecap="round"/>
+      <g class="nj-pine">${pad(x - 92, F - 112, 30, 10)}${pad(x - 58, F - 132, 26, 9)}${pad(x - 26, F - 104, 22, 8)}${pad(x + 30, F - 110, 24, 9)}${pad(x - 38, F - 146, 20, 8)}${pad(x + 4, F - 126, 18, 7)}</g>`;
+  }
+
+  // ---- fish crates (as the harbour's: a lit rim, hand holes, ribs), stacked; two upside down on the quay to sit on; the net heaped ----
+  const crate = (x, y, c, up) => `<rect x="${x}" y="${y}" width="40" height="22" rx="2" ${C(c)}/><rect x="${x}" y="${up ? y + 17.6 : y}" width="40" height="4.4" rx="2" ${shade('.16')}/><path d="M${x + 2.4} ${up ? y + 2 : y + 4.9} h35.2" stroke="#fff" stroke-opacity=".4" stroke-width="1"/>
+    <path d="M${x + 10} ${y + 8} V${y + 18} M${x + 20} ${y + 8} V${y + 18} M${x + 30} ${y + 8} V${y + 18}" stroke="#2b1c12" stroke-opacity=".12" stroke-width="1.4"/><rect x="${x + 3}" y="${y + 7}" width="5" height="2.6" rx="1.3" ${shade('.38')}/><rect x="${x + 32}" y="${y + 7}" width="5" height="2.6" rx="1.3" ${shade('.38')}/>`;
+  function stack() {
+    return STACK.map(([x, n, cs]) => cs.slice(0, n).map((c, i) => crate(x, F - 22 * (i + 1), c)).join('')).join('')
+      + `<path d="M${STACK[1][0] - 1} ${F - 44} Q${STACK[1][0] + 20} ${F - 50} ${STACK[1][0] + 41} ${F - 44} L${STACK[1][0] + 43} ${F - 20} Q${STACK[1][0] + 38} ${F - 30} ${STACK[1][0] + 30} ${F - 34} Q${STACK[1][0] + 14} ${F - 30} ${STACK[1][0] + 2} ${F - 36} Z" ${C('#4f7a6a')} fill-opacity=".9"/>
+      <path d="M${STACK[1][0] + 4} ${F - 44} l6 9 M${STACK[1][0] + 12} ${F - 46} l6 10 M${STACK[1][0] + 22} ${F - 47} l6 11 M${STACK[1][0] + 32} ${F - 46} l5 10" ${S('#2f5446')} stroke-width=".8"/>`;
+  }
+  function netHeap() {
+    const [a, b] = NET, m = (a + b) / 2, mesh = Array.from({ length: 12 }, (_, i) => { const x = a + 4 + i * 6.6; return `M${f(x)} ${F - 2} L${f(x + 9)} ${f(F - 18 - Math.sin(i / 11 * Math.PI) * 10)}`; }).join(' ');
+    return `${groundShade(m, F + 1, (b - a) / 2 + 4, 2.6)}<path d="M${a} ${F} Q${a + 6} ${F - 20} ${m - 12} ${F - 30} Q${m + 10} ${F - 36} ${b - 12} ${F - 22} Q${b} ${F - 12} ${b} ${F} Z" ${C('#4f7a6a')}/>
+      <path d="${mesh}" ${S('#2f5446')} stroke-width=".8"/><path d="M${a + 8} ${F - 14} Q${m} ${F - 30} ${b - 10} ${F - 10}" fill="none" ${S('#e6c23a')} stroke-width="1.6"/>
+      ${[[a + 14, F - 16], [m - 6, F - 28], [m + 16, F - 24], [b - 10, F - 12]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="2.6" ${C('#f08a3a')}/><ellipse cx="${x - 1}" cy="${y - 0.8}" rx="1.6" ry=".8" fill="#fff" fill-opacity=".4"/>`).join('')}
+      <path d="M${b - 4} ${F} a9 3.6 0 1 0 1 0 a6 2.4 0 1 0 1 0" fill="none" ${S('#c9b48a')} stroke-width="2"/>`;
+  }
+
+  // ---- the utility pole: its lamp out over the quay (lit by night), its wires off over the roofs; the hand-written sign wired to it ----
+  function pole() {
+    const x = POLE, [sx, sy, sw, sh] = SIGN;
+    return `<rect x="${x - 3}" y="40" width="6" height="${F - 40}" ${C('#8a8274')}/><rect x="${x + 1}" y="40" width="2" height="${F - 40}" ${shade('.14')}/><path d="${[70, 110, 150, 190].map((y) => `M${x - 3} ${y} h6`).join(' ')}" ${S('#6e685c')} stroke-width="1"/>
+      <rect x="${x - 22}" y="52" width="44" height="4" rx="1" ${C('#6e685c')}/>${[x - 18, x - 6, x + 6, x + 18].map((cx) => `<rect x="${cx - 1.6}" y="47" width="3.2" height="5" rx="1" ${C('#e8e4dc')}/>`).join('')}
+      <path d="M${x - 18} 48 Q${x - 120} 70 ${x - 230} 60 M${x + 18} 48 Q${x + 120} 64 ${x + 250} 54 M${x - 6} 48 Q${x - 90} 64 ${x - 200} 52 M${x + 6} 48 Q${x + 100} 60 ${x + 230} 48" fill="none" ${S('#4a4a55')} stroke-width=".8"/>
+      <path d="M${x - 2} 92 q-14 -2 -24 6" fill="none" ${S('#6e685c')} stroke-width="2.4"/><path d="M${x - 33} 96 h16 l-3 5 h-10 Z" ${C('#4a4a55')}/><rect x="${x - 30}" y="101" width="10" height="2.4" rx="1" ${hc('#e8e4dc', '#fff3c0')}/><circle class="glow" cx="${x - 25}" cy="104" r="40" fill="url(#glw)"/>
+      <g transform="rotate(-2 ${sx + sw / 2} ${sy + sh / 2})"><path d="M${x - 3} ${sy + 10} h-4 M${x - 3} ${sy + sh - 10} h-4" ${S('#8a8a92')} stroke-width="1.2"/>
+        <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="2" ${C('#e8d8b2')}/><rect x="${sx}" y="${sy + sh - 4}" width="${sw}" height="4" rx="1.4" ${shade('.12')}/><path d="M${sx + 6} ${sy + 3} q20 -1.6 44 .8 M${sx + 4} ${sy + 25} q10 1 22 0" fill="none" ${S('#c8b48c')} stroke-width=".8"/>
+        <g font-weight="800" text-anchor="middle" ${C('#3a2a20')} font-family="'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif">
+          <text x="${sx + sw / 2}" y="${sy + 12}" font-size="8.6">ねこに えさを</text><text x="${sx + sw / 2}" y="${sy + 23}" font-size="8.6">あげないで</text><text x="${sx + sw / 2}" y="${sy + 34}" font-size="8.6">ください</text></g>
+        <path d="M${sx + 18} ${sy + 42} q6 -5 12 0 q-6 5 -12 0 Z M${sx + 30} ${sy + 42} l4 -3 v6 Z" ${C('#5a7a96')}/><path d="M${sx + 16} ${sy + 37.6} l20 9 M${sx + 36} ${sy + 37.6} l-20 9" ${S('#c8322a')} stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="${sx + 45}" cy="${sy + 42}" r="4.2" fill="none" ${S('#3a2a20')} stroke-width="1"/><path d="M${sx + 41.8} ${sy + 39} l.6 -2.6 l1.8 1.6 M${sx + 48.2} ${sy + 39} l-.6 -2.6 l-1.8 1.6" fill="none" ${S('#3a2a20')} stroke-width="1"/><path d="M${sx + 43.6} ${sy + 42.4} q1.4 1 2.8 0" fill="none" ${S('#3a2a20')} stroke-width=".8"/></g>`;
+  }
+
+  // ---- the houses: old wooden walls (boards lapped, dark with years), tin roofs in rust red, faded blue and green with their ridges
+  // and rust; frosted windows (one lit by night upstairs, one down), sliding doors shut, an eave over each; a propane pair, buoys hung
+  // up, a polystyrene box of greens, a bucket — no one comes out ----
+  function house({ x, w, h, roof, wall, door, up, shed }) {
+    const top = F - h, boards = Array.from({ length: Math.floor(h / 6) }, (_, i) => `M${x} ${top + 4 + i * 6} H${x + w}`).join(' ');
+    const rh = 24, ridge = top - rh, corr = Array.from({ length: Math.floor((w + 20) / 4.4) }, (_, i) => `M${f(x - 10 + i * 4.4)} ${top + 2} L${f(x - 4 + i * 4.3)} ${ridge + 1}`).join(' ');
+    const roofD = shed ? `M${x - 8} ${top - 14} L${x + w + 8} ${top - 2} L${x + w + 8} ${top + 4} L${x - 8} ${top - 8} Z` : `M${x - 10} ${top + 3} H${x + w + 10} L${x + w + 2} ${ridge} H${x - 2} Z`;
+    const win = (wx, wy, ww, wh, lit) => `<rect x="${wx - 1.6}" y="${wy - 1.6}" width="${ww + 3.2}" height="${wh + 3.2}" ${C('#5a4434')}/><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" ${C('#cdd8d6')}/>${lit ? `<rect class="lit" x="${wx}" y="${wy}" width="${ww}" height="${wh}"/>` : ''}
+      <path d="M${wx + ww / 2} ${wy} v${wh} M${wx} ${wy + wh / 2} h${ww}" ${S('#5a4434')} stroke-width="1.2"/><path d="M${wx + 2} ${wy + 2} l4 5" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`;
+    const doorArt = door ? `<path d="M${door - 6} ${F - 40} h40 l-4 -6 h-32 Z" ${C(roof)}/><rect x="${door}" y="${F - 38}" width="28" height="38" ${C('#5a4434')}/>${[0, 1].map((k) => `<rect x="${door + 2 + k * 12.4}" y="${F - 36}" width="11.6" height="34" ${C('#c9d4d2')}/>`).join('')}
+      <path d="M${door + 2} ${F - 24.6} h24 M${door + 2} ${F - 13.2} h24 M${door + 7.8} ${F - 36} v34 M${door + 20.2} ${F - 36} v34" ${S('#5a4434')} stroke-width=".9"/><rect x="${door - 2}" y="${F - 2.4}" width="32" height="2.4" ${C('#9a9488')}/>` : '';
+    const wins = up ? win(x + 12, top + 12, 26, 20, true) + win(x + 62, top + 12, 26, 20, false) + win(x + 10, F - 40, 30, 22, false) : shed ? '' : win(x + 14, top + 18, 30, 22, x < 700);
+    const rust = [0.16, 0.42, 0.7, 0.88].map((t, i) => `<ellipse cx="${f(x + w * t)}" cy="${top - 2 - (i % 2) * 5}" rx="${6 + (i % 3) * 2}" ry="2.6" fill="#7a3a20" fill-opacity=".2"/>`).join('');
+    return `<rect x="${x}" y="${top}" width="${w}" height="${h}" ${C(wall)}/><path d="${boards}" ${S('#2b1c12')} stroke-opacity=".22" stroke-width="1"/><rect x="${x}" y="${top}" width="${w}" height="${h}" fill="#fff" style="opacity:calc(.06 * var(--day))"/>
+      <rect x="${x}" y="${top}" width="3" height="${h}" ${C('#4a3828')}/><rect x="${x + w - 3}" y="${top}" width="3" height="${h}" ${C('#4a3828')}/><rect x="${x}" y="${top}" width="${w}" height="5" ${shade('.18')}/>
+      ${wins}${doorArt}
+      ${shed ? `<path d="M${x} ${top - 8} L${x + w} ${top + 2} V${top} H${x} Z" ${C(wall)}/><path d="${roofD}" ${C(roof)}/><path d="${Array.from({ length: Math.floor((w + 16) / 4.4) }, (_, i) => { const px = x - 8 + i * 4.4, py = top - 14 + (px - x + 8) * 12 / (w + 16); return `M${f(px)} ${f(py)} v6`; }).join(' ')}" stroke="#2b1c12" stroke-opacity=".18" stroke-width="1"/>
+        <rect x="${x + 14}" y="${F - 44}" width="26" height="44" ${C('#8a6e50')}/><path d="M${x + 20.5} ${F - 44} v44 M${x + 27} ${F - 44} v44 M${x + 33.5} ${F - 44} v44 M${x + 14} ${F - 30} h26" ${S('#5a4434')} stroke-width="1"/><circle cx="${x + 36}" cy="${F - 22}" r="1.3" ${C('#3a3a44')}/>`
+        : `<path d="${roofD}" ${C(roof)}/><path d="${corr}" stroke="#2b1c12" stroke-opacity=".22" stroke-width="1.2"/><path d="${corr}" transform="translate(1.8 0)" stroke="#fff" stroke-opacity=".16" stroke-width=".9"/>${rust}<path d="M${x - 2} ${ridge} H${x + w + 2}" ${S('#3a3a44')} stroke-width="2.4"/><path d="M${x - 10} ${top + 3} H${x + w + 10}" stroke="#2b1c12" stroke-opacity=".25" stroke-width="1.6"/>`}`;
+  }
+  function village() {
+    const [h1, h2, h3] = HOUSES, [s0, s1, sh] = STONE, stones = [];
+    const r = seq(3); for (let row = 0; row < 3; row++) for (let x = s0 + (row % 2) * 7; x < s1 - 4;) { const w = 11 + r() * 7, y = F - sh + row * (sh / 3); stones.push(`<rect x="${f(x)}" y="${f(y + 0.6)}" width="${f(Math.min(w, s1 - x))}" height="${f(sh / 3 - 1.2)}" rx="2.4" ${C(['#a8a296', '#b6b0a4', '#9a958a'][Math.floor(r() * 3)])}/>`); x += w + 1.2; }
+    const buoys = [0, 1, 2, 3].map((k) => `<circle cx="${h1.x + 60 + k * 9}" cy="${F - 56 + (k % 2) * 3}" r="3.6" ${C(['#f08a3a', '#e6c23a', '#3f7ac8', '#d0453c'][k])}/>`).join('');
+    const propane = [0, 1].map((k) => { const x = h2.x + h2.w + 1 + k * 8; return `<rect x="${x}" y="${F - 26}" width="7" height="24" rx="3" ${C('#b8bcc4')}/><rect x="${x + 2}" y="${F - 30}" width="3" height="4" ${C('#6e7480')}/><rect x="${x + 4.6}" y="${F - 24}" width="1.6" height="20" ${shade('.12')}/>`; }).join('');
+    const garden = `<rect x="${h3.x + 4}" y="${F - 12}" width="22" height="12" ${C('#f4f4f0')}/><path d="M${h3.x + 8} ${F - 12} q2 -8 5 -10 M${h3.x + 14} ${F - 12} q0 -9 4 -12 M${h3.x + 20} ${F - 12} q1 -7 4 -8" fill="none" ${S('#5a9a52')} stroke-width="2.2" stroke-linecap="round"/>`;
+    const bucket = `<path d="M${h1.x + 90} ${F} l-2 -12 h12 l-2 12 Z" ${C('#5a8ab8')}/><path d="M${h1.x + 88} ${F - 12} q6 -6 12 0" fill="none" ${S('#8a8a92')} stroke-width=".8"/>`;
+    return HOUSES.map(house).join('') + `<path d="M${s0} ${F} V${F - sh} H${s1} V${F} Z" ${C('#8a857a')}/>${stones.join('')}<path d="M${s0} ${F - sh} H${s1}" ${S('#6a8a5a')} stroke-width="2" stroke-dasharray="6 4 2 8"/>${buoys}<path d="M${h1.x + 56} ${F - 58} q18 6 34 0" fill="none" ${S('#c9b48a')} stroke-width=".8"/>${propane}${garden}${bucket}`;
+  }
+
+  // ---- the shrine up the hill: grass banks either side of the stone steps, the landing, the red torii, the hokora with its bell and
+  // rope (its bell rung: njJinja) and little cat figures left at it, a pair of stone cats (狛猫) on their pedestals, a stone lantern
+  // at the steps' foot (lit by night) ----
+  function shrine() {
+    const { x, top, n, w0, w1 } = STEPS, hstep = (F - top) / n;
+    let steps = '';
+    for (let i = 0; i < n; i++) { const yb = F - i * hstep, yt = yb - hstep, wb = w0 - (w0 - w1) * i / n, wt = w0 - (w0 - w1) * (i + 1) / n;
+      steps += `<path d="M${f(x - wb / 2)} ${f(yb)} H${f(x + wb / 2)} L${f(x + wt / 2)} ${f(yt + 2.4)} H${f(x - wt / 2)} Z" ${C(i % 2 ? '#a8a49a' : '#b2aea4')}/><path d="M${f(x - wt / 2)} ${f(yt + 2.4)} H${f(x + wt / 2)} L${f(x + wt / 2 - 1)} ${f(yt)} H${f(x - wt / 2 + 1)} Z" ${C('#cfcbc0')}/>
+        <path d="M${f(x - wb / 2 + 4)} ${f(yb - 1)} H${f(x + wb / 2 - 4)}" stroke="#2b1c12" stroke-opacity=".16" stroke-width="1.2"/>`; }
+    const bank = (s) => `<path d="M${x + s * (w0 / 2 + 30)} ${F} L${x + s * (w0 / 2)} ${F} L${x + s * (w1 / 2)} ${top} L${x + s * (w1 / 2 + 46)} ${top - 4} Q${x + s * (w0 / 2 + 40)} ${top + 30} ${x + s * (w0 / 2 + 30)} ${F} Z" ${C('#6f9a64')}/>`;
+    const [L, R] = STATUES, statue = (sx, s) => `<rect x="${sx - 9}" y="${top - 12}" width="18" height="12" ${C('#a8a49a')}/><rect x="${sx - 10}" y="${top - 13}" width="20" height="3" ${C('#bdb9ae')}/>
+      <g transform="translate(${sx} ${top - 13}) scale(${s * 0.62} .62)">${catSit({ c: '#b4b0a6', m: '#9a968c', w: '#c4c0b6', ear: '#a8a49a', eye: '#8a867c', stone: 1 }, { shut: 1 })}<path d="M-6 -16.6 Q0 -14.6 6 -16.6 L4.4 -10 Q0 -8.4 -4.4 -10 Z" ${C('#d0453c')}/><path d="M-6 -16.6 Q0 -14.6 6 -16.6" fill="none" ${S('#a8352e')} stroke-width="1.2"/></g><path d="M${sx - 6} ${top - 3} q4 -2 8 0" fill="none" ${S('#6a8a5a')} stroke-width="1.6"/>`;
+    const tx = x, kasagi = `M${tx - 33} ${top - 51} Q${tx} ${top - 47} ${tx + 33} ${top - 51} L${tx + 30} ${top - 46} Q${tx} ${top - 43} ${tx - 30} ${top - 46} Z`;
+    const torii = `<path d="M${tx - 19} ${top} V${top - 44} M${tx + 19} ${top} V${top - 44}" ${S('#d0453c')} stroke-width="4"/><path d="M${tx - 26} ${top - 36} H${tx + 26}" ${S('#d0453c')} stroke-width="3"/>
+      <path d="${kasagi}" ${C('#2b2b33')}/><path d="M${tx - 29} ${top - 46} Q${tx} ${top - 43} ${tx + 29} ${top - 46} L${tx + 28} ${top - 43} Q${tx} ${top - 40} ${tx - 28} ${top - 43} Z" ${C('#d0453c')}/>
+      <rect x="${tx - 4}" y="${top - 42}" width="8" height="7" ${C('#2b2b33')}/><text x="${tx}" y="${top - 36.6}" text-anchor="middle" font-size="5.4" font-weight="700" ${hc('#e6c23a', '#8a7a4a')} ${SERIF}>猫</text>
+      <path d="M${tx - 19} ${top} h-3 M${tx + 19} ${top} h3" ${S('#2b2b33')} stroke-width="2"/>`;
+    const hk = `<rect x="${tx - 14}" y="${top - 8}" width="28" height="8" ${C('#9a968c')}/><rect x="${tx - 11}" y="${top - 24}" width="22" height="16" ${C('#a07850')}/><rect x="${tx - 6}" y="${top - 21}" width="12" height="13" ${C('#6e4f3a')}/><path d="M${tx} ${top - 21} v13" ${S('#4a3424')} stroke-width=".8"/>
+      <path d="M${tx - 17} ${top - 23} L${tx} ${top - 33} L${tx + 17} ${top - 23} Z" ${C('#5a8a7a')}/><path d="M${tx - 17} ${top - 23} H${tx + 17}" ${S('#3a5a50')} stroke-width="1.4"/>
+      <g data-fx="njJinja"><g class="nj-rope"><path d="M${tx} ${top - 25} v8" ${S('#d0453c')} stroke-width="1.2"/><path d="M${tx + 0.8} ${top - 25} v8" stroke="#fff" stroke-width=".6" stroke-dasharray="1 1"/><circle cx="${tx}" cy="${top - 26}" r="2.4" ${C('#e6c23a')}/></g></g>
+      ${[[-9, 0], [-4.6, 1], [5, 0], [9.4, 1]].map(([dx, k]) => `<g transform="translate(${tx + dx} ${top - 8}) scale(.2)">${catSit(k ? { c: '#fbfaf6', w: '#fbfaf6', ear: '#f0b4ac', eye: '#3a3230' } : { c: '#f2c84a', m: '#d8a42a', w: '#fbf0d0', ear: '#f0b4ac', eye: '#3a3230' }, { maneki: 1 })}</g>`).join('')}`;
+    const lantern = (lx) => { const b = F; return `${groundShade(lx, b + 1, 12, 2)}<rect x="${lx - 8}" y="${b - 6}" width="16" height="6" ${C('#a8a49a')}/><rect x="${lx - 3}" y="${b - 26}" width="6" height="20" ${C('#b2aea4')}/><rect x="${lx - 7}" y="${b - 30}" width="14" height="4" ${C('#a8a49a')}/>
+      <rect x="${lx - 6}" y="${b - 42}" width="12" height="12" ${C('#b2aea4')}/><rect x="${lx - 3.4}" y="${b - 39.6}" width="6.8" height="7" ${hc('#5a564e', '#ffd98a')}/><circle class="glow" cx="${lx}" cy="${b - 36}" r="22" fill="url(#glw)"/>
+      <path d="M${lx - 11} ${b - 42} L${lx} ${b - 51} L${lx + 11} ${b - 42} Z" ${C('#a8a49a')}/><circle cx="${lx}" cy="${b - 52}" r="2" ${C('#9a968c')}/>`; };
+    return `${bank(-1)}${bank(1)}${steps}<rect x="${x - 62}" y="${top - 4}" width="124" height="6" ${C('#bdb9ae')}/><path d="M${x - 62} ${top + 1.6} H${x + 62}" stroke="#2b1c12" stroke-opacity=".16" stroke-width="1.4"/>
+      ${hk}${torii}${statue(L, 1)}${statue(R, -1)}${lantern(LANTERN)}`;
+  }
+
+  // ---- the cats (grown from 湯けむり通り's on ゆかた屋's step): a coat — { c: its colour, m: its stripes (a tabby's), w: its muzzle,
+  // chest and paws, p: its patches (a calico's), tux: a tuxedo's white, ear, eye (two: odd eyes) } — and a pose, drawn about the spot
+  // under it (y up negative) facing right; the parts that move their own classes (nj-tail, nj-head, nj-eo / nj-ec: eyes open / shut,
+  // nj-mo: its mouth open, nj-paw, nj-body), each cat's own [data-fx] round it (fx) ----
+  const COAT = {
+    tora: { c: '#a8865e', m: '#6a4e34', w: '#eee2cc', ear: '#e6a8a0', eye: '#c8a23a' },
+    mike: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#c8a23a' },
+    kuro: { c: '#36323c', w: '#36323c', ear: '#7a6068', eye: '#e8c23a', dark: 1 },
+    shiro: { c: '#fbfaf6', w: '#fbfaf6', ear: '#f0b4ac', eye: ['#5aa0d8', '#e8c23a'] },
+    chatora: { c: '#eaa452', m: '#c0702a', w: '#fbe8cc', ear: '#f0a8a0', eye: '#9ab83a' },
+    hai: { c: '#8e96a2', m: '#747b88', w: '#c4c8d0', ear: '#d0a0a6', eye: '#7ab86a' },
+    hachi: { c: '#36323c', w: '#fbfaf6', tux: 1, ear: '#7a6068', eye: '#e8c23a', dark: 1 },
+    ko1: { c: '#a89e8c', m: '#6e6454', w: '#efe8dc', ear: '#f0b4ac', eye: '#6a9ad0' },
+    ko2: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#6a9ad0' },
+    ko3: { c: '#fbfaf6', w: '#fbfaf6', p: ['#9aa0aa'], ear: '#f0b4ac', eye: '#6a9ad0' }
+  };
+  const ink = (co) => (co.dark ? '#c8c0b4' : '#4a3a2c');   // a face's lines (light on a black cat)
+  const OUT = 'stroke="#2b1c12" stroke-opacity=".22" stroke-width=".7"';
+  // a head seen from the front (its middle hx, hy; r round): ears pink inside, the face, its markings, eyes open and shut, nose, ω mouth
+  // and an open one, whiskers and a blush. o: shut (asleep: the shut eyes shown), squint
+  function head(co, hx, hy, r, o = {}) {
+    const e = Array.isArray(co.eye) ? co.eye : [co.eye, co.eye], k = r / 8.8;
+    const P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`;
+    const ears = `<path d="M${P(-8.8, -1)} L${P(-8.2, -10)} Q${P(-7.8, -11)} ${P(-7, -10.4)} L${P(-2.8, -6.6)} Z" ${K(co.p ? co.p[1] || co.p[0] : co.c)} ${OUT}/><path d="M${P(8.8, -1)} L${P(8.2, -10)} Q${P(7.8, -11)} ${P(7, -10.4)} L${P(2.8, -6.6)} Z" ${K(co.c)} ${OUT}/>
+      <path d="M${P(-7.6, -3.6)} L${P(-7.4, -8.2)} L${P(-4.6, -6)} Z M${P(7.6, -3.6)} L${P(7.4, -8.2)} L${P(4.6, -6)} Z" ${K(co.ear)}/>`;
+    const face = `<ellipse cx="${f(hx)}" cy="${f(hy)}" rx="${f(8.8 * k)}" ry="${f(7.6 * k)}" ${K(co.c)} ${OUT}/>`;
+    let marks = '';
+    if (co.m) marks += `<path d="M${P(0, -7.2)} v2.6 M${P(-2.6, -7)} l.7 2.2 M${P(2.6, -7)} l-.7 2.2 M${P(-8.4, -1)} h2.6 M${P(-8.6, 1.4)} h2.4 M${P(8.4, -1)} h-2.6 M${P(8.6, 1.4)} h-2.4" fill="none" ${KS(co.m)} stroke-width="${f(1.1 * k)}" stroke-linecap="round"/>`;
+    if (co.p) marks += `<path d="M${P(-8.6, -2)} Q${P(-8, -7.4)} ${P(-2.4, -7.4)} Q${P(-1.6, -3)} ${P(-4.6, -1.4)} Q${P(-7, 0)} ${P(-8.6, -2)} Z" ${K(co.p[0])}/>${co.p[1] ? `<path d="M${P(3.4, -7.2)} Q${P(8, -6.6)} ${P(8.6, -2)} Q${P(6, -3.4)} ${P(3.4, -7.2)} Z" ${K(co.p[1])}/>` : ''}`;
+    if (co.tux) marks += `<path d="M${P(-3.6, 7.4)} Q${P(-4.6, 0.6)} ${P(0, -3.6)} Q${P(4.6, 0.6)} ${P(3.6, 7.4)} Q${P(0, 8.4)} ${P(-3.6, 7.4)} Z" ${K(co.w)}/>`;
+    if (co.w && co.w !== co.c && !co.tux) marks += `<ellipse cx="${f(hx)}" cy="${f(hy + 3.6 * k)}" rx="${f(4.2 * k)}" ry="${f(3 * k)}" ${K(co.w)}/>`;
+    const eye = (s, c) => `<ellipse cx="${f(hx + s * 3.3 * k)}" cy="${f(hy - 0.4 * k)}" rx="${f(1.4 * k)}" ry="${f((o.squint ? 0.8 : 1.8) * k)}" ${K(co.stone ? c : '#2a2620')}/>${co.stone ? '' : `<ellipse cx="${f(hx + s * 3.3 * k)}" cy="${f(hy - 0.4 * k)}" rx="${f(0.7 * k)}" ry="${f(1.2 * k)}" ${K(c)} fill-opacity=".55"/><circle cx="${f(hx + s * 3.3 * k + 0.4 * k)}" cy="${f(hy - 1.1 * k)}" r="${f(0.5 * k)}" fill="#fff"/>`}`;
+    const open = `<g class="nj-eo"${o.shut ? ' style="opacity:0"' : ''}>${eye(-1, e[0])}${eye(1, e[1])}</g>`;
+    const shut = `<path d="M${P(-4.8, 0)} q${f(1.5 * k)} ${f(1.4 * k)} ${f(3 * k)} 0 M${P(1.8, 0)} q${f(1.5 * k)} ${f(1.4 * k)} ${f(3 * k)} 0" fill="none" ${KSX('nj-ec', ink(co), o.shut ? '' : 'opacity:0')} stroke-width="${f(0.9 * k)}"/>`;
+    const mouth = `<path d="M${P(-0.9, 2.2)} h${f(1.8 * k)} l${f(-0.9 * k)} ${f(1 * k)} Z" ${K(co.stone ? '#8a867c' : '#d98080')}/><path d="M${P(-1.6, 3.6)} q${f(0.8 * k)} ${f(0.8 * k)} ${f(1.6 * k)} 0 q${f(0.8 * k)} ${f(0.8 * k)} ${f(1.6 * k)} 0" fill="none" ${KSX('nj-mw', ink(co))} stroke-width="${f(0.8 * k)}"/>
+      <path d="M${P(-1.6, 3.6)} Q${P(0, 7.4)} ${P(1.6, 3.6)} Z" ${KX('nj-mo', '#b84a4a', 'opacity:0')}/>`;
+    const whisk = co.stone ? '' : `<path d="M${P(-6.4, 2)} l${f(-5 * k)} ${f(-1 * k)} M${P(-6.4, 3)} l${f(-5 * k)} ${f(0.8 * k)} M${P(6.4, 2)} l${f(5 * k)} ${f(-1 * k)} M${P(6.4, 3)} l${f(5 * k)} ${f(0.8 * k)}" ${KS(co.dark ? '#a8a098' : '#8a7a66')} stroke-width="${f(0.45 * k)}"/>`;
+    const blush = co.stone || co.dark ? '' : `<ellipse cx="${f(hx - 5.6 * k)}" cy="${f(hy + 2.6 * k)}" rx="${f(1.7 * k)}" ry="${f(1 * k)}" fill="#f0a0a0" fill-opacity=".45"/><ellipse cx="${f(hx + 5.6 * k)}" cy="${f(hy + 2.6 * k)}" rx="${f(1.7 * k)}" ry="${f(1 * k)}" fill="#f0a0a0" fill-opacity=".45"/>`;
+    return `${ears}${face}${marks}${open}${shut}${mouth}${whisk}${blush}`;
+  }
+  // stripes across a body (a tabby's), within it: arcs at those x, from its top down a little
+  const stripes = (co, xs, y, h) => (co.m ? `<path d="${xs.map((x) => `M${f(x)} ${f(y)} q1.4 ${f(h / 2)} -.6 ${f(h)}`).join(' ')}" fill="none" ${KS(co.m)} stroke-width="1.6" stroke-linecap="round"/>` : '');
+  const patches = (co, spots) => (co.p ? spots.map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${K(co.p[i % co.p.length])}/>`).join('') : '');
+  // sitting up, facing us (as the harbour's cat sits): its tail curled up at its side (nj-tail, swaying); o.groom: a paw up at its
+  // mouth (nj-paw), eyes shut, licking; o.bat: a paw raised to swipe; o.maneki: a little beckoning figure (the shrine's)
+  function catSit(co, o = {}) {
+    const tail = `<g class="nj-tail" style="transform-origin:0% 100%"><path d="M8 -2.4 C15.6 -2.4 18.6 -8.6 15.4 -15" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.6 -6 l2.4 .4 M16.6 -10 l2.4 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}${co.p ? `<path d="M17.4 -9.4 C17.8 -11.6 17 -13.6 15.4 -15" fill="none" ${KS(co.p[co.p.length - 1])} stroke-width="3.2" stroke-linecap="round"/>` : ''}</g>`;
+    const body = `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[5, -11, 3.6, 4.4], [-5.6, -6, 2.8, 3.4]])}${co.m ? `<path d="M-7.4 -9 q2 1 3 4 M7.4 -9 q-2 1 -3 4 M-8.4 -4 q2 .6 2.6 2.6 M8.4 -4 q-2 .6 -2.6 2.6" fill="none" ${KS(co.m)} stroke-width="1.2"/>` : ''}
+      <path d="M-4.4 -15 Q0 -9.6 4.4 -15 Q3.4 -6 0 -4 Q-3.4 -6 -4.4 -15 Z" ${K(co.tux ? '#fbfaf6' : co.w)}/>`;
+    const paws = `<ellipse cx="-3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>${o.groom || o.bat ? '' : `<ellipse cx="3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>`}`;
+    const up = o.groom ? `<g class="nj-paw"><path d="M4 -9 Q6 -14 3.4 -19.6" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/><ellipse cx="3" cy="-20.4" rx="2.2" ry="1.6" ${K(co.w)} ${OUT}/></g>`
+      : o.bat ? `<g class="nj-paw"><path d="M4 -9 Q9 -12 11 -17" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/><ellipse cx="11.4" cy="-17.8" rx="2" ry="1.6" ${K(co.w)} ${OUT}/></g>` : '';
+    if (o.maneki) return `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${head(co, 0, -23, 8.8, { squint: 1 })}<path d="M6 -10 Q10 -16 8 -22" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/><circle cx="0" cy="-14" r="2" ${K('#e6c23a')}/>`;
+    return `<ellipse cx="1" cy=".6" rx="13" ry="1.8" ${shade('.14')}/>${tail}<g class="nj-body">${body}${paws}</g><g class="nj-head">${head(co, 0, -23, 8.8, { shut: o.shut || o.groom })}${o.groom ? `<path d="M1 -19.4 q.8 1.6 1.8 0" ${KX('nj-lick', '#e87a8a')}/>` : ''}</g>${up}`;
+  }
+  // curled up asleep (on the crates, on a roof): its body round, its head down on its paws at the front, the tail round its front
+  function catCurl(co) {
+    return `<ellipse cx="0" cy=".4" rx="15" ry="2" ${shade('.14')}/><g class="nj-body"><ellipse cx="1" cy="-6.6" rx="13.4" ry="7" ${K(co.c)} ${OUT}/>${stripes(co, [-2, 3, 8], -13, 6)}${patches(co, [[4, -9, 4.6, 3], [-3, -5, 3, 2.4]])}${co.tux ? `<path d="M-8 -1 Q-4 -5 2 -1 Z" ${K('#fbfaf6')}/>` : ''}</g>
+      <g class="nj-tail" style="transform-origin:85% 0%"><path d="M13 -4 C17 1 6 2.6 -6 1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M10 1.4 l1 -2.4 M4 2 l.6 -2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>
+      <g class="nj-head">${head(co, -9.4, -8.6, 6.2, { shut: 1 })}</g><ellipse cx="-11" cy="-1.6" rx="3" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/><path d="M-16 -20 h3 l-3 3.4 h3" fill="none" ${KSX('nj-zz', '#7a8aa8', 'opacity:0')} stroke-width=".9"/>`;
+  }
+  // stretching (伸び), side on: front legs out along the ground, chest down, rump and tail up; eyes screwed up
+  function catStretch(co) {
+    return `<ellipse cx="2" cy=".4" rx="18" ry="1.8" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 100%"><path d="M-12 -17 C-17 -24 -20 -30 -14 -36" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/></g>
+      <g class="nj-body"><path d="M-14 0 V-8 C-15 -15 -12 -19 -6 -18 C2 -16 6 -9 12 -6 L19 -1.6 L19 0 H13 L9 -3 C4 -4 -2 -5 -6 -6 L-8 0 Z" ${K(co.c)} ${OUT}/>${stripes(co, [-9, -4, 1], -18, 6)}
+        <path d="M12 -2 h8 M-14 -1 h5" ${KS(co.w)} stroke-width="2.4" stroke-linecap="round"/></g>
+      <g class="nj-head">${head(co, 13, -10.6, 6.6, { squint: 1 })}</g>`;
+  }
+  // lying on its back in the sun (へそ天), side on: its belly up, its paws curled in the air (nj-paw), its head turned on its side at the
+  // right (ears to the right, the face to us, eyes shut), its tail out along the ground to the left
+  function catBelly(co) {
+    const paw = (d, x, y) => `<path d="${d}" fill="none" ${KS(co.c)} stroke-width="3.6" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.1" ${K(co.w)} ${OUT}/>`;
+    return `<ellipse cx="0" cy=".4" rx="18" ry="2" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 50%"><path d="M-12 -3 C-18 -2 -22 -4 -26 -1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M-17 -4.6 l.4 2.6 M-21.6 -4.2 l.4 2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>
+      <g class="nj-body"><ellipse cx="0" cy="-6" rx="13.4" ry="6.6" ${K(co.c)} ${OUT}/><path d="M-10.6 -8.4 Q0 -14.4 10.6 -8.4 Q0 -5.2 -10.6 -8.4 Z" ${K(co.w)}/>${co.m ? `<path d="M-6 -1.2 q1 -2.6 0 -4.4 M-1 -.6 q1 -2.6 0 -4.6 M4 -1 q1 -2.4 0 -4.2" fill="none" ${KS(co.m)} stroke-width="1.5" stroke-linecap="round"/>` : ''}</g>
+      <g class="nj-paw">${paw('M-7 -11 Q-9 -16 -6 -18.6', -6, -19)}${paw('M-3 -12.4 Q-3 -17 0 -18.4', 0, -18.8)}${paw('M5 -12.4 Q7 -17 10 -17', 10.4, -17)}${paw('M8.6 -10.6 Q12 -13 14 -11', 14.4, -10.8)}</g>
+      <g transform="rotate(72 16 -6.6)"><g class="nj-head">${head(co, 16, -6.6, 6.6, { shut: 1 })}</g></g>`;
+  }
+  // crouched to pounce, side on: low, rump up a little, ears forward, eyes wide; the tail out behind, twitching
+  function catCrouch(co) {
+    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 100%"><path d="M-9 -6 C-14 -7 -17 -10 -19 -8" fill="none" ${KS(co.c)} stroke-width="2.8" stroke-linecap="round"/></g>
+      <g class="nj-body"><path d="M-10 0 V-5 C-10 -10 -4 -11 2 -9 C6 -8 8 -6 9 -3 L9 0 H5 L3 -2 H-4 L-6 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[-4, -8, 3.4, 2], [2, -7, 2.6, 1.8]])}${stripes(co, [-6, -2], -10, 4)}</g>
+      <g class="nj-head">${head(co, 9.6, -8, 6.4)}</g>`;
+  }
+  // a kitten on its side playing with a bit of rope (nj-paw batting at it)
+  function catRoll(co) {
+    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 50%"><path d="M-9 -3 C-13 -2 -15 -5 -17 -3" fill="none" ${KS(co.c)} stroke-width="2.6" stroke-linecap="round"/></g>
+      <g class="nj-body"><ellipse cx="-1" cy="-4.6" rx="9.4" ry="4.8" ${K(co.c)} ${OUT}/>${patches(co, [[-3, -6, 3.4, 2.4], [3, -3.6, 2.4, 1.8]])}</g>
+      <g class="nj-paw"><path d="M3 -8 l2 -5 M6 -7 l4 -4" ${KS(co.c)} stroke-width="2.4" stroke-linecap="round"/><path d="M5 -13.6 Q12 -18 16 -12" fill="none" ${KS('#e6c23a')} stroke-width="1.4"/></g>
+      <g class="nj-head">${head(co, 9.4, -6.6, 6, { squint: 1 })}</g>`;
+  }
+  // a kitten sat up batting at a float hung off the net (nj-float swinging when it is hit)
+  const catBat = (co) => `<g class="nj-float"><path d="M14 -34 V-22" ${KS('#c9b48a')} stroke-width=".8"/><ellipse cx="14" cy="-19.6" rx="3.4" ry="2.6" ${K('#f08a3a')}/></g>${catSit(co, { bat: 1 })}`;
+  const POSE = { tora: catCurl, mike: catSit, kuro: catStretch, shiro: (co) => catSit(co, { groom: 1 }), chatora: catBelly, hai: catSit, hachi: catCurl, ko1: catBat, ko2: catCrouch, ko3: catRoll };
+  const FX = (id) => 'nj' + id[0].toUpperCase() + id.slice(1);   // its moving part's name (PLACE_USE fx)
+  // a cat where it is: its [data-fx] (what a tap sets moving), inside it the cat placed (nj-cat: moved whole — rolled over, walked off)
+  function cat(id) {
+    const [x, y, k, face] = CAT_AT[id];
+    return `<g data-fx="${FX(id)}"><g transform="translate(${x} ${y}) scale(${f(k * face)} ${f(k)})"><g class="nj-cat">${POSE[id](COAT[id])}</g></g></g>`;
+  }
+  // the cats on the ground before the walk's top, each a layer of its own (drawn over whoever stands behind them): their box
+  const GROUND_CATS = ['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3'];
+  const catBox = (id) => { const [x, y, k] = CAT_AT[id], w = 26 * k, h = 40 * k; return [x - w, y - h, x + w, y + 4]; };
+
+  // ---- the ground: old concrete all along — the quay's edge and its joints, cracks, weeds at the walls' feet ----
+  function ground() {
+    const joints = [150, 300, 450].map((x) => `M${x} ${F + 2} L${x - 12} 370`).join(' ');
+    return `<rect x="-20" y="${F}" width="1240" height="134" ${C('#cec7b9')}/><path d="M${WALL.x1} ${F + 1} H1220" stroke="#2b1c12" stroke-opacity=".06" stroke-width="3"/>
+      <path d="M-20 ${F + 2} H${WALL.x0}" ${S('#9a958a')} stroke-width="4"/><path d="${joints}" ${S('#b4aea2')} stroke-width="1"/><path d="M60 ${F + 40} l14 10 l-4 12 l10 9 M896 ${F + 96} l-10 12 l6 14" fill="none" stroke="#2b1c12" stroke-opacity=".12" stroke-width="1"/>
+      ${[[WALL.x0 + 6, F + 1], [STEPS.x - 70, F + 1], [STEPS.x + 64, F + 1], [HOUSES[0].x - 4, F + 1], [HOUSES[2].x + 60, F + 1]].map(([x, y]) => `<path d="M${x} ${y} q2 -9 4 -2 M${x + 4} ${y} q3 -7 5 0 M${x + 8} ${y} q1 -6 3 0" fill="none" ${S('#7f9d6c')} stroke-width="1.6"/>`).join('')}
+      <rect x="-20" y="${F}" width="1240" height="134" fill="#fff" style="opacity:calc(.05 * var(--day))"/>`;
+  }
+  // gulls over the sea (as the deck's: a beat of the wings, a long glide about)
+  const gull = (x, y, k) => `<g transform="translate(${x} ${y})"><g class="fx-gull" style="animation-delay:-${k * 5.5}s;animation-duration:${16 + k * 3}s"><g class="fx-wing gullwing" style="animation-delay:-${k * 0.2}s"><path d="M-13 0 q6.5 -8 13 0 q6.5 -8 13 0" ${S('#f6f6f2')} stroke-width="2.8" fill="none"/></g></g></g>`;
+
+  function html() {
+    const front = GROUND_CATS.map((id) => { const b = catBox(id); return landProp(370 - CAT_AT[id][1], cat(id), null, b); }).join('');
+    const back = Object.keys(CAT_AT).filter((id) => !GROUND_CATS.includes(id)).map(cat).join('');
+    return `<svg class="land tall nj-land" viewBox="0 -400 1200 770" preserveAspectRatio="xMidYMax slice">${GLOW_DEFS}
+        ${sea()}${hill()}${pine()}${boat()}${seawall()}${stack()}${netHeap()}${village()}${pole()}${shrine()}${ground()}
+        ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${back}
+        ${gull(120, -60, 0)}${gull(380, -120, 1)}${gull(860, -150, 2)}
+      </svg>
+      ${benchProps(BENCH.x, BENCH.y, BENCH.foot)}
+      ${HAKO.map(([x, c]) => landProp(370 - HAKO_TOP - 22, `${groundShade(x + 20, HAKO_TOP + 23, 22, 2.4)}${crate(x, HAKO_TOP, c, 1)}`, null, [x - 2, HAKO_TOP - 2, x + 42, HAKO_TOP + 26])).join('')}
+      ${front}
+      ${yHeroHtml()}
+      ${TOWNEV.castHtml('nekojima')}
+      <div class="ysel"></div>`;
+  }
+
+  // ---- by boat: 健二's off a tour (the fade, then there off his boat) — over to the island (nq_neko: here, brought by him) and back ----
+  const away = () => local() === '1';
+  const open = () => away() || CRUISE.bound('nekojima');   // a reload, a typed URL, a tap: only with someone to have brought him
+  // (nq_neko changed as the screen has faded out, not before: a redraw of the island meanwhile — the talk closing draws the hour's changes —
+  // would find it shut and land him on the harbour, his way off the boat lost)
+  function ride(to) {
+    CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; go(PLACE_ROUTE[to]); });
+  }
+  // 健二's question, when he has one (TOWNEV.talk): at the harbour (in his hours there: drawn there) once t9 is done, to sail over; on the
+  // island, to sail back — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
+  function ask(id, place) {
+    const F2 = TOWN.FERRY; if (!F2 || id !== F2.who) return null;
+    const yard = () => document.querySelector('#view .yard'), said = (l, then) => TALK.open(yard(), F2.who, [[F2.who, l[0], l[1]]], then || null, null, { ev: true });
+    const sail = (to) => () => said(F2.go, () => ride(to));
+    if (place === 'harbor' && ((state.cruise || {}).done || {})[F2.after]) return { ask: F2.ask, pick: [[...F2.yes, sail('nekojima'), 'boat'], [...F2.no, () => said(F2.fine), 'later']] };
+    if (place === 'nekojima' && away()) return { ask: F2.back, pick: [[...F2.yes, sail('harbor'), 'boat'], [...F2.notYet, () => said(F2.waits), 'stay']] };
+    return null;
+  }
+  // his boat tapped (PLACE_USE fune): off a tour, over to him for his question; a tour's (its group here), they go back together
+  function boatTap(yard) {
+    const k = yard.querySelector('.npc[data-npc="kenji"]');
+    if (away() && k) { TOWNEV.talk(k); return; }
+    toast('健二的漁船：導覽的最後，大家一起坐這艘船回みなと漁港。', 3600);
+  }
+  const shutSay = () => (((state.cruise || {}).done || {})[(TOWN.FERRY || {}).after] ? '猫島只能坐健二的船去：10:00〜14:00 到漁港找他。' : '猫島只能坐船去。');
+  // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
+  function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
+  return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
+    html, away, open, ride, ask, boatTap, shutSay, lines };
+})();
+
+// ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates ----
+WALK_BLOCK.nekojima = [[NEKO.BENCH.x - 604, NEKO.BENCH.x - 506, NEKO.BENCH.foot - 6, NEKO.BENCH.foot + 12],
+  [NEKO.HAKO[0][0] - 604, NEKO.HAKO[1][0] + 44 - 600, 370 - NEKO.HAKO_TOP - 22 - 4, 370 - NEKO.HAKO_TOP - 22 + 16]];
+
+// ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, walking
+// off, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the shrine
+// (a bow, its bell), the sign (read), 健二's boat (back to みなと with him) ----
+PLACE_USE.nekojima = (() => {
+  const { F, CAT_AT, FX, catBox, GROUND_CATS, BENCH, WALL, HAKO, HAKO_TOP, SIGN, STEPS, BOAT } = NEKO;
+  const near = (id, dx = -42) => { const [x, y] = CAT_AT[id]; return [x - 600 + dx, GROUND_CATS.includes(id) ? Math.max(16, 370 - y) : 122]; };   // beside one on the ground; a step to the side of one up on a thing (not in front of it: it hidden behind him)
+  const box = (id) => { const [x0, y0, x1, y1] = catBox(id).map(Math.round), w = Math.max(34, x1 - x0), h = Math.max(30, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; return [Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(cx + w / 2), Math.round(cy + h / 2)]; };
+  const cat = (id, name, more) => Object.assign({ id, name, box: box(id), kind: 'do', go: near(id), back: GROUND_CATS.includes(id) ? 0 : 1, pose: GROUND_CATS.includes(id) ? 'crouch' : 'look', fx: FX(id), over: 1 }, more);
+  return [
+    cat('tora', '虎斑貓', { say: 'ゴロゴロ…', fxc: 'nj-purr', ms: 2600 }),
+    cat('mike', '三花貓', { say: 'ニャーン！', fxc: 'nj-meow', ms: 1800 }),
+    cat('kuro', '黑貓', { say: 'ふわぁ〜', fxc: 'nj-yawn', ms: 2200, go: near('kuro', -50) }),
+    cat('shiro', '白貓', { say: '…ペロッ', fxc: 'nj-blink', ms: 2600, go: near('shiro', 42), toast: '白貓的眼睛一藍一黃（オッドアイ），慢慢眨了一下眼——貓的「我喜歡你」。' }),
+    cat('chatora', '橘貓', { say: 'ゴロ〜ン', fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }),
+    cat('hai', '灰貓', { say: 'プイッ', fxc: 'nj-away', ms: 4200, go: [STEPS.x - 600 + 40, 124], toast: '石像旁邊坐著一隻一動也不動的灰貓……原來是真的貓！' }),
+    cat('hachi', '黑白貓', { say: 'ニャ…？', fxc: 'nj-wake', ms: 2400 }),
+    cat('ko1', '小貓', { say: 'ミャッ！', fxc: 'nj-bat', ms: 1800 }),
+    cat('ko2', '小貓', { say: 'ミャー！', fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }),
+    cat('ko3', '小貓', { say: 'ミィ…', fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }),
+    { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + 90, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
+    { id: 'teibo', name: '堤防', box: [WALL.x0, WALL.top - 10, WALL.x1, F], kind: 'sit', seats: [20, 58, 96, 134].map((d) => WALL.x0 + d - 600), top: 370 - WALL.top, dep: 130, say: 'うみの かぜ…' },
+    { id: 'hako', name: '魚箱', box: [HAKO[0][0], HAKO_TOP - 6, HAKO[1][0] + 40, HAKO_TOP + 24], kind: 'sit', seats: HAKO.map(([x]) => x + 20 - 600), top: 370 - HAKO_TOP, dep: 370 - HAKO_TOP - 22 },
+    { id: 'jinja', name: '貓神社', box: [STEPS.x - 64, STEPS.top - 60, STEPS.x + 64, F], kind: 'do', go: [STEPS.x - 600, 124], back: 1, pose: 'bow', say: 'カランカラン', then: 'パンパン 🙏', fx: 'njJinja', fxc: 'nj-ring', ms: 2000,
+      toast: '貓神社：島上的漁夫把貓當成守護神，祈求大漁和出海平安。兩邊不是狛犬，是一對石頭刻的貓（狛猫）；祠前放著大家供奉的小招財貓。' },
+    { id: 'fuda', name: '牌子', box: [SIGN[0] - 4, SIGN[1] - 4, SIGN[0] + SIGN[2] + 4, SIGN[1] + SIGN[3] + 4], kind: 'do', go: [SIGN[0] + SIGN[2] / 2 - 600, 124], back: 1, pose: 'look', say: 'えさは だめ…',
+      toast: '手寫的牌子：「ねこに えさを あげないで ください」——請不要餵貓。' },
+    { id: 'fune', name: '健二的船', box: [BOAT.x - 62, BOAT.y - 56, BOAT.x + 62, F - 2], kind: 'do', go: NEKO.ARRIVE[0].slice(), back: 1, pose: 'look', open: (y) => NEKO.boatTap(y) }];
+})();

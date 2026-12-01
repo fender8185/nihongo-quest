@@ -7,7 +7,7 @@
 const TOWN = {
   // the places index.html draws people in (a new one goes here when it is drawn: street, station, sento, shrine, castle; 奥社 —
   // drawn since 2026-11-14 — with t5's stops there, 2026-11-23)
-  PLACES: ['beach', 'town', 'shokudo', 'izakaya', 'street', 'station', 'sento', 'shrine', 'castle', 'harbor', 'park', 'kominkan', 'kyoshitsu', 'chinatown', 'chinadori', 'rairai', 'platform', 'sushi', 'oku', 'onsen', 'yudori', 'yubatake', 'ryokan', 'washitsu', 'deck', 'dining'],
+  PLACES: ['beach', 'town', 'shokudo', 'izakaya', 'street', 'station', 'sento', 'shrine', 'castle', 'harbor', 'park', 'kominkan', 'kyoshitsu', 'chinatown', 'chinadori', 'rairai', 'platform', 'sushi', 'oku', 'onsen', 'yudori', 'yubatake', 'ryokan', 'washitsu', 'deck', 'dining', 'nekojima'],
   // names of people, shops and places: no gloss needed
   NAMES: ['浜田', 'ハル', '白鷺', '美玖', '健太', '森', '陽菜', '日向', '林', '美玲', '小春', '台湾', '東京', '渚', '健二', '鉄平', '剛', '大山', 'タロウ', '原田', '小林', 'みなと', '駅前', '松', '源三', '月の湯', '美咲', '中村', '佐藤', '鈴木', '茂', 'アレックス', 'ドイツ', '千早', 'タツ', '稲荷', '白鷺城', '沖縄', '高橋', 'ソフィア', 'フランス', '西村', 'あかり', '和子', '佐野', '金田', '梅子', '吉本', '健', '愛', '道山', '大阪', 'ロイヤル・かもめ', '影山', '水野', '星野', '味村', '陳', '宇翔', 'チェン', 'マリア', 'サントス', 'ルーカス', 'ブラジル', '堀', '文蔵', '公民館', '王', '福明', '龍鳳', '中華街', '源', '湯の花', '森下', '花月', 'ゆのはな堂', '湯けむり通り', '湯畑', '花村', '千代', '竹内', '桜の間', '菊の間', '松の間', '湯の花の湯', '金子', '吉川', '岸本', '水田', '水口', '木村', '野村'],
   // the shops' hours (the world's time: the phone's, or where a sleep moved it on; to < from runs past midnight)
@@ -42,13 +42,15 @@ const TOWN = {
     yudori: { yunohanado: { X: -66, Y: 126, roam: [8, 3] } },   // 湯けむり通り (2026-11-23): before ゆのはな堂 by its steamers (竹内, 9–21: TOWN.HOURS.yunohanado; YUDORI)
     ryokan: { desk: { u: 6.6, v: 1.35 }, lobby: { u: 8.4, v: 9.2 } },   // 旅館「花月」 (2026-11-24), at 45° as the town's rooms: 佐藤 behind the front desk, 千代 in the lobby (RYOKAN)
     washitsu: { nakai: { u: 18.4, v: 8.2 } },   // 桜の間 (2026-11-24): 千代 by the 押し入れ while a 仲居 shift's card is up (CAST.chiyo.shift)
+    nekojima: { boat: { X: -334, Y: 118, roam: 0 } },   // 猫島 (2026-12-01): 健二 on the quay by his boat, waiting to take the hero back (CAST.kenji.ferry)
     kyoshitsu: { teach: { u: 4.6, v: 3.6 }, desk1: { u: 5.6, v: 5.85, sit: 1, pose: 'turn flip' }, desk2: { u: 13, v: 5.85, sit: 1, pose: 'turn flip' }, desk3: { u: 16.6, v: 5.85, sit: 1, pose: 'turn flip' }, tatami: { u: 19.4, v: 12.4, h: 0.5, kneel: 1, pose: 'turn flip' } }
   },
   // shop: the shop they keep (its door says 準備中 until they are met); art 'npc': drawn by index.html (小春, ムギ: NPCS), shown once they
   // have come by; size: smaller than the hero
   // hours: [from, to, place, spot, days] — the first that fits now; days 'wd' weekdays, 'we' the weekend, none every day.
   // away: gone from the town once that event is done, seen again only while an event of theirs waits (陽菜 to Tokyo, 2026-11-12,
-  // the user: till Tokyo is a place of its own); helps: who answers at that shop when its keeper is not there
+  // the user: till Tokyo is a place of its own); helps: who answers at that shop when its keeper is not there; ferry: [place, spot] —
+  // where they wait, whatever the hour, while the hero they took over there in their boat is there (健二 on 猫島: FERRY, NEKO)
   CAST: {
     koharu: { name: '小春', kana: 'こはる', role: '美容師', art: 'npc', shop: 'salon',
       bio: ['在小鎮開美容院「美容室こはる」，27 歲。開朗、愛聊八卦、很會照顧人，可是完全不會煮飯，晚餐都在外面吃。', '小時候外婆讓她剪頭髮，是她當美容師的開始。'],
@@ -104,7 +106,7 @@ const TOWN = {
       hours: [[7, 9, 'station', 'plaza'], [19, 24, 'izakaya', 'seat2']] },
     kenji: { name: '林 健二', kana: 'はやし けんじ', role: '漁師', look: { face: 'pointed', skin: '#a9714d', cheeks: 'none', fringe: 'none', sides: 'above', hairBack: 'short', hairTop: 'none', hairColor: '#2a2524', eyes: 'sharp', eyeColor: '#2a2730', brows: 'thick', mouth: 'flat', beard: 'stubble', topStyle: 'tee', top: '#4f6f9e', bottomStyle: 'wide', bottom: '#6b7a45', shoeStyle: 'boots', shoe: '#2b2b33' }, wear: { head: 'nejiri', body: 'apron', apron: '#4f7a4a' },
       bio: ['林美玲的先生，46 歲，漁夫。話很少，一開口就是常體短句。', '以前跟鉄平一起出海。天還沒亮就在海邊整理漁網。'],
-      hours: [[5, 10, 'beach', 'shore'], [10, 14, 'harbor', 'net'], [19, 23, 'izakaya', 'seat1']] },
+      hours: [[5, 10, 'beach', 'shore'], [10, 14, 'harbor', 'net'], [19, 23, 'izakaya', 'seat1']], ferry: ['nekojima', 'boat'] },
     suzuki: { name: '鈴木 茂', kana: 'すずき しげる', role: 'タクシー運転手', look: { face: 'chubby', skin: '#e8bd98', cheeks: 'none', fringe: 'swept', sides: 'above', hairBack: 'short', hairTop: 'none', hairColor: '#3b2f2a', eyes: 'happy', eyeColor: '#2a2730', brows: 'thick', mouth: 'grin', beard: 'mustache', topStyle: 'shirt', top: '#ecebe6', bottomStyle: 'pants', bottom: '#3f4660', shoeStyle: 'loafer', shoe: '#2b2b33' }, wear: { head: 'cap', cap: '#2b2b33', neck: 'necktie', tie: '#3f4660' },
       bio: ['計程車司機，56 歲。這一帶每條路都熟，最愛教人怎麼走。', '每天中午在まんぷく食堂吃同一份炸雞定食。說話是大叔常體。'],
       hours: [[8, 12, 'station', 'taxi'], [12, 15, 'shokudo', 'table2'], [15, 19, 'station', 'taxi']] },
@@ -2381,6 +2383,12 @@ const TOWN = {
       ['hero', '……おばあちゃん、ただいま。{日本語|にほんご}で {話|はな}せるように なったよ。', '……外婆，我回來了。我會用日文說話了喔。'],
       ['mugi', 'ワン！ ……おかえり。', '汪！……歡迎回來。'], ['granny', '（{風|かぜ|風}の {中|なか}で）……おかえり。{大|おお}きく なったね。', '（風中）……歡迎回來。長大了呢。']] }
   ],
+  // 健二's boat to 猫島 (2026-12-01, docs/superpowers/specs/2026-12-01-cruise-t7-t10-design.md §2.3): once trip t9 is done (after), at
+  // the harbour in his hours there he asks (ask) — the hero's yes: 乗れ (go) and over in his boat, free (NEKO.ride); no: そうか (fine).
+  // On the island he waits by his boat whatever the hour (CAST.kenji.ferry) and asks again (back) — yes: back to みなと; not yet: he
+  // waits (waits). [Japanese, 中文]; his terse plain words, the hero's polite replies; all in kana but 乗 and 待 (N5)
+  FERRY: { who: 'kenji', after: 't9', ask: ['ねこじま、いくか？', '要去貓島嗎？'], back: ['かえるか？', '要回去了嗎？'], go: ['{乗|の}れ。', '上船吧。'], fine: ['そうか。', '這樣啊。'], waits: ['おう。{待|ま}ってる。', '好。我等你。'],
+    yes: ['はい、おねがいします。', '好，麻煩你了。'], no: ['いいえ、また こんど。', '不了，下次吧。'], notYet: ['いいえ、もう すこし います。', '不了，我再待一下。'] },
   // the cruise ship (test, 2026-11-12; docs/superpowers/specs/2026-11-12-cruise-tour-design.md): ロイヤル・かもめ号 comes once a
   // unit (TRIPS: t1 = m1, t2 = m2 …), lies far out off みなと漁港, and tapped comes in; its passengers — a fixed group that only
   // grows, one more each trip (PEOPLE: from, the trip they join; one written before their trip is on none till it is) — come
@@ -2393,7 +2401,7 @@ const TOWN = {
   // eat: a meal out of doors — they sit on the place's seats (PLACE_USE's sit), the rest stand round); lost: [who, [X, Y]] —
   // someone wanders off there and is found in the talk; need: who has to have been met (else passed by); cast: { who: [X, Y] } —
   // townsfolk in the stop, brought out if not about; shop: a town shop open for them; go: how they get there from a place not next
-  // to it ('bus', 'train', 'walk'); lines as an event's ('all': the passengers together); after: what they chatter once it is
+  // to it ('bus', 'train', 'walk'; 'boat': 健二's, to 猫島 and back, 2026-12-01); lines as an event's ('all': the passengers together); after: what they chatter once it is
   // over; bye: seen off
   CRUISE: {
     ship: 'ロイヤル・かもめ{号|ごう|號}',

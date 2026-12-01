@@ -12,6 +12,8 @@
 // ship far out was told of), nq_cruise_force (the test site's 町の手帳 called that trip).
 // Aboard (2026-12-01, t7–t10): docked, its gangway is a way up to its deck (rampBtn; the deck and dining room: 71z_ship.js) — open while
 // the tour is aboard (aboard: the group on the ship, or on the quay with the deck next), else shut and landed on the quay (71c_town.js).
+// By boat (2026-12-01): a stop's go: 'boat' — 健二's, to 猫島 (71z_neko.js) and back — fades as a bus ride does (⛵), and they come up off
+// the boat there (WAYS boat>…); the island open while the group is there or on its way there (bound).
 const CRUISE = (() => {
   const C = () => (typeof TOWN !== 'undefined' && TOWN.CRUISE) || null;
   const TOLD = 'nq_cruise_told', FORCE = 'nq_cruise_force', MORE = 'nq_cruise_more';
@@ -396,7 +398,7 @@ const CRUISE = (() => {
   // ---- the bar along the foot of the scene: which stop is next and where it is; on by 高橋's 「！」 (2026-11-13, the user: as the
   // story's events go on, no button) ----
   // how they go further than next door (a stop's go: its sign, its words — the bar's and the travel screen's; one list, 2026-11-25), else on foot
-  const HOW = { bus: ['🚌', '搭公車去'], train: ['🚃', '搭電車去'] };
+  const HOW = { bus: ['🚌', '搭公車去'], train: ['🚃', '搭電車去'], boat: ['⛵', '搭船去'] };
   function bar() {
     if (!alive()) return;
     let b = S.yard.querySelector('.cruise-bar');
@@ -508,16 +510,20 @@ const CRUISE = (() => {
   }
   function travel(s) {
     const words = (HOW[s.go] ? `${HOW[s.go][0]} 大家一起${HOW[s.go][1]}` : '🚶 大家一起走去') + placeName(s.at);
-    const v = document.createElement('div'); v.className = 'cruise-travel'; v.innerHTML = `<span>${esc(words)}</span>`; document.body.appendChild(v);
     pend = s.at; carry = HOW[s.go] ? s.go : 'walk'; S.busy = true; bar();
-    requestAnimationFrame(() => v.classList.add('on'));
     const bus = s.go === 'bus' && BUS_AT[s.at], start = bus ? [bus.X - 60, Math.max(14, bus.Y + 20)] : heroAt(s);
-    setTimeout(() => {
+    fade(words, () => {
       try { const h = JSON.parse(localStorage.getItem('nq_hero') || '{}') || {}; h[s.at] = { X: Math.round(start[0]), Y: Math.round(start[1]) }; localStorage.setItem('nq_hero', JSON.stringify(h)); } catch (e) { /* no storage */ }
-      yh.arrive = s.go === 'train' && WAYS[`train>${s.at}`] ? { from: 'train', to: s.at } : null; yPlace = '';   // drawn anew there, where the bus or the walk brings him — off a train in from the station's side (みなと漁港: its sign to みなと駅), they behind him
+      yh.arrive = WAYS[`${s.go}>${s.at}`] ? { from: s.go, to: s.at } : null; yPlace = '';   // drawn anew there, where the bus or the walk brings him — off a train in from the station's side (みなと漁港: its sign to みなと駅), off a boat up from where it is moored (猫島's quay, 健二's at the harbour), they behind him
       go(PLACE_ROUTE[s.at]);
-      setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); }, paced(500));
-    }, paced(calm() ? 200 : 1500));
+    });
+  }
+  // the screen fading out under a line saying how they go, the place drawn anew there (then), and back in (travel; 健二's boat for the
+  // hero alone: NEKO.ride)
+  function fade(words, then) {
+    const v = document.createElement('div'); v.className = 'cruise-travel'; v.innerHTML = `<span>${esc(words)}</span>`; document.body.appendChild(v);
+    requestAnimationFrame(() => v.classList.add('on'));
+    setTimeout(() => { then(); setTimeout(() => { v.classList.remove('on'); setTimeout(() => v.remove(), 600); }, paced(500)); }, paced(calm() ? 200 : 1500));
   }
 
   // ---- in: the ship tapped far out (asked first: a long one), in it comes ----
@@ -754,6 +760,9 @@ const CRUISE = (() => {
   // the shrine's 緣日 stalls stand by day too while the group is there (or being led there) on a trip whose stop at the shrine is flagged
   // ennichi (t8): drawn up with their keepers, the lanterns left unlit; the same hour with no trip, none (shrineHtml, PLACE_USE, TOWNEV.sig)
   const ennichi = () => { const t = current(); if (!t) return false; const on = cs().on; return (on.place === 'shrine' || pend === 'shrine') && t.stops.some((s) => s.at === 'shrine' && s.ennichi); };
+  // the tour at a place, or on its way there now (2026-12-01): its group there, or being led there (pend) — 猫島 open for them (NEKO.open);
+  // merely next for them, not (a typed URL then would leave the hero on the island with no one, the group waiting at the harbour)
+  const bound = (place) => Boolean(current()) && (cs().on.place === place || pend === place);
   const opens = (shop) => {
     const t = current(); if (!t) return false;
     const on = cs().on, next = t.stops[nextStop(t, stepOf(t, on))];
@@ -784,6 +793,6 @@ const CRUISE = (() => {
   function force() { const t = trips().find((x) => !cs().done[x.id]); if (!t) return null; cs().on = null; saveState(); setLocal(FORCE, t.id); setLocal(TOLD, ''); return t; }
   function reset() { state.cruise = { done: {}, on: null, res: {} }; saveState(); setLocal(FORCE, ''); setLocal(TOLD, ''); }
   function skipTo(id) { const k = tripIdx(id); if (k < 0) return; state.cruise = { done: Object.fromEntries(trips().slice(0, k).map((t) => [t.id, '2000-01-01'])), on: null, res: {} }; saveState(); setLocal(FORCE, id); setLocal(TOLD, ''); }
-  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, rampBtn, aboard, gangway: { foot: FOOT_W, door: DOOR_W }, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, ennichi, allWritten, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
+  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, rampBtn, aboard, bound, fade, gangway: { foot: FOOT_W, door: DOOR_W }, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, ennichi, allWritten, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
     setPace: (k) => { pace = k; } };   // the e2e tests' whole-trip tours: the tour's waits k of their real length (the app: 1, never set)
 })();
