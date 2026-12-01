@@ -387,7 +387,10 @@ const USED = (() => {
 // beside 源さん's head under them) — the button itself none, its dot still shown
 const useHit = (t) => { if (!t.hit) return ''; const [x0, y0, x1, y1] = t.box, pc = (v, a, b) => `${(((v - a) / (b - a)) * 100).toFixed(1)}%`;
   return `<i class="use-hit" aria-hidden="true" style="clip-path:polygon(${t.hit.map(([x, y]) => `${pc(x, x0, x1)} ${pc(y, y0, y1)}`).join(',')})"></i>`; };
-const useBtnsHtml = (place, only) => (PLACE_USE[place] || []).filter((t) => (!only || only(t)) && (!t.when || t.when())).map((t) => { const [x0, y0, x1, y1] = t.box; return `<button type="button" class="use-btn${t.sign ? ' thing signed' : ''}${t.hit ? ' use-poly' : ''}${USED.has(place, t.id) ? ' tried' : ''}" data-act="scene-use" data-use="${t.id}" aria-label="${t.name}" style="margin-left:${x0 - 600}px;bottom:${370 - y1}px;width:${x1 - x0}px;height:${y1 - y0}px;z-index:${INDOOR.includes(place) ? 1 : Math.round(150 - (370 - y1) / 4) + (t.over ? 60 : 0)}${t.signAt ? `;--tx:${t.signAt[0]}%;--ty:${t.signAt[1]}%` : ''}">${useHit(t)}${t.sign ? `<span class="tag">${ySign(t.sign, t.name)}</span>` : ''}</button>`; }).join('');   // only: those of them (the 朝市's stalls put up in place: ICHIBA.sync)
+// a thing's button over its box: from the world's middle, up from its foot, its size, and how high it lies (out of doors, the nearer the
+// higher; over: over those round it) — as drawn (useBtnsHtml) and as one moves with its thing (猫島's cats walking: NEKO)
+const useBtnAt = (place, t) => { const [x0, y0, x1, y1] = t.box; return { left: x0 - 600, bottom: 370 - y1, width: x1 - x0, height: y1 - y0, z: INDOOR.includes(place) ? 1 : Math.round(150 - (370 - y1) / 4) + (t.over ? 60 : 0) }; };
+const useBtnsHtml = (place, only) => (PLACE_USE[place] || []).filter((t) => (!only || only(t)) && (!t.when || t.when())).map((t) => { const p = useBtnAt(place, t); return `<button type="button" class="use-btn${t.sign ? ' thing signed' : ''}${t.hit ? ' use-poly' : ''}${USED.has(place, t.id) ? ' tried' : ''}" data-act="scene-use" data-use="${t.id}" aria-label="${t.name}" style="margin-left:${p.left}px;bottom:${p.bottom}px;width:${p.width}px;height:${p.height}px;z-index:${p.z}${t.signAt ? `;--tx:${t.signAt[0]}%;--ty:${t.signAt[1]}%` : ''}">${useHit(t)}${t.sign ? `<span class="tag">${ySign(t.sign, t.name)}</span>` : ''}</button>`; }).join('');   // only: those of them (the 朝市's stalls put up in place: ICHIBA.sync)
 // words popping up over a thing (x, y in the land's units), a burst of petals or leaves off a tree
 function yPop(yard, x, y, text) {
   const w = yard && yard.querySelector('.yworld'); if (!w) return;
@@ -503,6 +506,9 @@ function ySlide(yard) {
   };
   next();
 }
+// a thing's part doing its doing from the start — its class off, a reflow, on again — and off once played (ms): a tap's (yDo), a cat's
+// answer as its close-up shuts (NADE), 猫島's cats' own now and then (NEKO)
+function yReplay(part, cls, ms) { part.classList.remove(cls); void part.getBoundingClientRect(); part.classList.add(cls); clearTimeout(part._fxT); part._fxT = setTimeout(() => part.classList.remove(cls), ms); }
 function yDo(yard, t) {
   const h = yard.querySelector('.yhero'); if (!h) return;
   const [x0, y0, x1] = t.box, cx = typeof t.go === 'function' ? yh.X + 600 : (x0 + x1) / 2;
@@ -512,7 +518,7 @@ function yDo(yard, t) {
   if (t.pose) { h.classList.remove(t.pose); void h.offsetWidth; h.classList.add(t.pose); setTimeout(() => h.classList.remove(t.pose), 1500); }
   SND.use(yPlace, t);
   const part = t.fx && yard.querySelector(`.land [data-fx="${t.fx}"]`);
-  if (part) { part.classList.remove(t.fxc); void part.getBoundingClientRect(); part.classList.add(t.fxc); clearTimeout(part._fxT); part._fxT = setTimeout(() => part.classList.remove(t.fxc), t.ms || 1800); }
+  if (part) yReplay(part, t.fxc, t.ms || 1800);
   let say = t.say;
   if (t.fortune) { const [a, b] = KUJI[Math.floor(Math.random() * KUJI.length)]; say = a; toast(`おみくじ：${a}・${b}`, 3600); }
   if (t.pick) { const [a, b] = t.pick(); say = a; if (b) toast(b, 3600); }   // the thing's say and what it means, drawn each time (おもかる石)

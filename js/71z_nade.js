@@ -660,8 +660,7 @@ const NADE = (() => {
   const useOf = (cat) => (PLACE_USE[cat.place] || []).find((q) => q.fx === cat.fx) || {};
   function answer(cat, cls, ms, sound) {
     const y = document.querySelector('#view .yard'), el = y && y.dataset.place === cat.place && y.querySelector(`.land [data-fx="${cat.fx}"]`); if (!el) return;
-    el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls);
-    clearTimeout(el._fxT); el._fxT = setTimeout(() => el.classList.remove(cls), T(ms));
+    yReplay(el, cls, T(ms));
     if (sound && useOf(cat).id) SND.use(cat.place, useOf(cat));
   }
   function end() {

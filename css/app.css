@@ -3489,7 +3489,14 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njKo2"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njKo2"].nj-pounce .nj-cat { animation: njPounce 1.3s ease-in-out; } @keyframes njPounce { 10%, 30% { translate: -1px 0; scale: 1 .9; } 55% { translate: 12px -9px; scale: 1 1; } 75% { translate: 16px 0; } 100% { translate: 0 0; } }
 .sky .land [data-fx="njKo3"] .nj-cat { transform-origin: 50% 70%; } .sky .land [data-fx="njKo3"].nj-tumble .nj-cat { animation: njTumble 1.4s ease-in-out; } @keyframes njTumble { 60% { rotate: -360deg; translate: -10px 0; } 100% { rotate: -360deg; translate: 0 0; } }
 .sky .land .nj-rope { transform-origin: 50% 0%; } .sky .land [data-fx="njJinja"].nj-ring .nj-rope { animation: njRope 1.9s ease-out; } @keyframes njRope { 10% { rotate: 16deg; } 30% { rotate: -12deg; } 50% { rotate: 8deg; } 70% { rotate: -4deg; } }
-@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine) { animation: none !important; } }
+/* 2026-12-02 (猫島's cats about): one on its way to another spot (nj-walk) — its legs stepping in diagonal pairs (nj-leg, nj-leg2); one away
+   from home sat (nj-sit) or curled up asleep there, breathing as the tabby on the crates does (nj-curl); the white one washing at home
+   only; the kitten that bats the float, away from it, turning its head round instead */
+.sky .land .nj-walk .nj-leg { transform-box: fill-box; transform-origin: 50% 0%; animation: njStep .32s ease-in-out infinite alternate; } .sky .land .nj-walk .nj-leg2 { animation-delay: -.32s; } @keyframes njStep { from { rotate: 22deg; } to { rotate: -22deg; } }
+.sky .land .nj-curl .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; }
+.sky .land [data-fx="njShiro"] :is(.nj-sit, .nj-curl, .nj-walk) .nj-head { animation: none; }
+.sky .land [data-fx="njKo1"].nj-bat :is(.nj-sit, .nj-curl) .nj-head { animation: njMeowHead 1.6s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine, .nj-leg) { animation: none !important; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
    looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own

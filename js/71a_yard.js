@@ -170,9 +170,9 @@ function yardLayout(yard) {   // the world as wide as it should be on this scree
 // the things' own layers (landProp: data-box, in the land's units) placed and sized as the land on a world ycam.YW wide — the whole
 // world's (yardLayout), or those just put up in it (the 朝市: ICHIBA.sync)
 function yFitProps(root) {
-  const k = ycam.YW / 1200;
-  root.querySelectorAll('.land.prop[data-box]').forEach((q) => { const [x0, b0, pw, ph] = q.dataset.box.split(' ').map(Number); Object.assign(q.style, { left: `${x0 * k}px`, bottom: `${b0 * k}px`, width: `${pw * k}px`, height: `${ph * k}px` }); });
+  root.querySelectorAll('.land.prop[data-box]').forEach((q) => yFitProp(q));
 }
+function yFitProp(q) { const k = ycam.YW / 1200, [x0, b0, pw, ph] = q.dataset.box.split(' ').map(Number); Object.assign(q.style, { left: `${x0 * k}px`, bottom: `${b0 * k}px`, width: `${pw * k}px`, height: `${ph * k}px` }); }   // one of them (猫島's cats as they walk: NEKO)
 // a place's sight seen whole (2026-11-14, the user: 白鷺城 could not be seen whole on a phone): the camera drawn back till the
 // frame [x0, x1, top] (in the land's own units: 0–1200 across, its ground's foot at 370) fits the screen, held ms, then back to
 // the camera's own place (the hero, who may have walked on meanwhile); a tap brings it back sooner. Nothing where it fits already
@@ -720,6 +720,7 @@ function renderOutside(view, place = 'yard') {
   PLATFORM.mount(y, place);   // みなと駅's trains in and out (2026-11-20)
   ONSEN.mount(y, place);   // 湯の花駅前 (2026-11-23): あかり's ようこそ the first time
   RYOKAN.mount(y, place);   // 旅館「花月」 (2026-11-24): the 鹿威し's コーン as it strikes
+  if (typeof NEKO === 'object') NEKO.mount(y, place);   // 猫島 (2026-12-02): its cats about — strolls, doings of their own
   const yel = y.querySelector('.yhero');   // idling now and then while left be
   HERO.idle(yel, () => !yh.climb && !yh.use && !document.hidden && !yel.matches('.walk, .run, .out, .hop, .wave, .spin, .cheer, .reach, .crouch, .look, .bow'), true);
   y.addEventListener('pointerdown', (e) => { y._at = yardPoint(y, e); if (!y.classList.contains('dressing')) { yardDragStart(y, e); yPanStart(y, e); } });   // _at: which seat a tap on a row of them meant

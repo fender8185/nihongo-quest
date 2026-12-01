@@ -7,7 +7,10 @@ and is drawn still when motion is reduced. Its lines are the hero's, voiced, and
 Petted (§3.4–3.7, Task 2): strokes raise each cat's mood by its character and it answers past each mark; the back with the fur counts
 more; the belly by character (the trap, loved, a swat, a kitten's play); the tail; walking off; a kitten's pounce; a sleeper woken; part
 names; a stroke slid off the stage or cancelled; no sound; five rounds leaving nothing running; never over the eating or a talk; the
-parts touched where they are drawn."""
+parts touched where they are drawn.
+猫島's cats about (§4, Task 3): the six on the ground at spots of their own by the hour's band; a stroll with its layer and button going
+along; one tapped on its way stops; a kitten's sibling following; all still at home on a tour and with motion reduced; their own doings
+now and then; nothing left running once the island is left."""
 import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser
@@ -459,6 +462,184 @@ def test_the_zones_follow_the_head_and_the_tail_as_drawn(b):
     assert r['lowNow'] != 'tail' and r['highNow'] == 'tail' and r['high'][1] < r['low'][1] - 40, r   # raised: up there, not on the ground
     assert ((r['ear1'][0] - r['ear0'][0]) ** 2 + (r['ear1'][1] - r['ear0'][1]) ** 2) ** 0.5 > 5 and r['ear1Now'] == 'ear', r
     assert r['before'] != 'paw' and r['after'] == 'paw', r
+
+# ======== 猫島's cats about (spec §4, Task 3) ========
+# lay(id): a cat on the ground where NEKO has it (land units), its layer's middle (data-box) and z-index with the z-index it should have
+# (300 − Y), its button's middle and style against the one useBtnsHtml would draw now; pose(id): what it is drawn doing (home: its own
+# pose; sit, curl, walk); all(): every cat where NEKO has it; doings(): the cats' parts given a class ([data-fx] and its classes) and the
+# words popped up from now on. NEKO.setPace(k): NEKO's timers set after it at k of their length (the loops begun with the island
+# keep theirs)
+ABOUT = """const GROUND = NEKO.GROUND_CATS, own = (f) => /^nj(Tora|Mike|Kuro|Shiro|Chatora|Hai|Hachi|Ko[123])\\./.test(f);
+  const part = (id) => y().querySelector(`.land [data-fx="${NEKO.FX(id)}"]`), layer = (id) => part(id).ownerSVGElement, btn = (id) => y().querySelector(`.use-btn[data-use="${id}"]`);
+  const lay = (id) => { const [x, yy] = NEKO.where(id), l = layer(id), b = btn(id), [x0, , w] = l.dataset.box.split(' ').map(Number), q = document.createElement('div');
+    q.innerHTML = useBtnsHtml('nekojima', (t) => t.id === id); const f = q.firstElementChild.style;
+    return { x, y: yy, lx: x0 + w / 2, lz: +l.style.zIndex, wz: 300 - Math.round(370 - yy), bx: parseFloat(b.style.marginLeft) + parseFloat(b.style.width) / 2 + 600, at: [l.style.left, l.style.bottom],
+      btn: [b.style.marginLeft, b.style.bottom, b.style.width, b.style.height, b.style.zIndex].join(' '), fresh: [f.marginLeft, f.bottom, f.width, f.height, f.zIndex].join(' ') }; };
+  const pose = (id) => (/nj-(sit|curl|walk)/.exec(part(id).querySelector('.nj-cat').getAttribute('class')) || [0, 'home'])[1];
+  const all = () => Object.fromEntries(Object.keys(NEKO.CAT_AT).map((id) => [id, NEKO.where(id)]));
+  const doings = () => { const r = { fx: [], pops: [] }, view = document.getElementById('view');
+    new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.dataset && e.dataset.fx && e.classList.length) r.fx.push(e.dataset.fx + '.' + [...e.classList].join('.')); })).observe(view, { attributes: true, attributeFilter: ['class'], subtree: true });
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) r.pops.push(n.textContent); }))).observe(view, { childList: true, subtree: true });
+    return r; };"""
+# t9's group at one of its stops on the island (as test_cruise.py's DOWN): 猫島 bound for the tour
+TOUR9 = """const tour9 = (sid) => { CRUISE.skipTo('t9'); const t = TOWN.CRUISE.TRIPS.find((x) => x.id === 't9'), k = t.stops.findIndex((s) => s.id === sid);
+    state.cruise.on = { trip: 't9', step: k, stop: sid, place: 'nekojima', score: Object.fromEntries(t.stops.slice(0, k).flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).map((l, j) => [s.id + '.' + j, 0]))) };
+    saveState(); return CRUISE.bound('nekojima'); };"""
+
+def test_ground_cats_sit_by_the_hour_band_and_keep_to_it_on_a_redraw(b):
+    # spec §4: off a tour each of the six on the ground sits at one of its three spots (home, or two of its own on the open concrete) picked
+    # by the hour's band (6–10, 10–14, 14–18, 18–6) and the day — at 8, 12, 16 and 20 at one of its own, drawn there in that spot's pose
+    # (its layer and its button over it, its z-index 300 − Y), some away from home, no two cats within 30 px; drawn anew within the band
+    # (13:00 after 12:00; a minute's redraw at 20:00) the same; every spot on the island's walkable ground, clear of the bench and the crates
+    r = json.loads(ev(b, "(async () => { " + FRESH + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const out = {};
+      for (const h of [8, 12, 13, 16, 20]) { await go('nekojima', h); out[h] = { at: all(), drawn: Object.fromEntries(GROUND.map((id) => [id, Object.assign(lay(id), { pose: pose(id) })])) }; }
+      const old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() && y() !== old, 4000); await wait(200); const again = all();
+      const blocks = walkBlocks('nekojima'), off = Object.entries(NEKO.SPOTS).flatMap(([id, ss]) => ss.filter(([x, yy]) => { const X = x - 600, Y = 370 - yy;
+        return Math.abs(X) > ycam.YW / 2 - 20 || Y < 12 || Y > walkTop('nekojima', X) || blocks.some((k) => yIn([k[0] - 12, k[1] + 12, k[2] - 5, k[3] + 5], [X, Y])); }).map((s) => [id, ...s]));
+      return JSON.stringify({ out, again, spots: NEKO.SPOTS, home: NEKO.CAT_AT, off, errs }); })()"""))
+    spots, home = r['spots'], r['home']
+    assert sorted(spots) == sorted(['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3']) and all(len(s) == 3 for s in spots.values()), spots
+    for k, s in spots.items():
+        assert s[0][:2] == home[k][:2] and s[0][2] == 'home' and {x[2] for x in s[1:]} <= {'sit', 'curl'}, (k, s)   # home first, then two plain
+    assert r['off'] == [], r['off']   # on the walkable ground, clear of the bench and the crates (round them as the walkers keep)
+    away = set()
+    for h in ('8', '12', '16', '20'):
+        at, drawn = r['out'][h]['at'], r['out'][h]['drawn']
+        for k, s in spots.items():
+            hit = [p for p in s if p[:2] == at[k]]
+            assert hit, (h, k, at[k], s)   # at one of its own
+            d = drawn[k]
+            assert d['pose'] == hit[0][2], (h, k, d, hit[0])   # in that spot's pose
+            assert abs(d['lx'] - d['x']) <= 1 and abs(d['bx'] - d['x']) <= 1 and d['lz'] == d['wz'] and d['btn'] == d['fresh'], (h, k, d)   # drawn there, its button over it
+            if hit[0][2] != 'home': away.add(k)
+        ids = sorted(at)
+        for i, a in enumerate(ids):
+            for c in ids[i + 1:]:
+                assert ((at[a][0] - at[c][0]) ** 2 + (at[a][1] - at[c][1]) ** 2) ** 0.5 >= 30, (h, a, c, at[a], at[c])   # none on another
+    assert len(away) >= 2, away   # some away from home in a band or another
+    assert r['out']['13']['at'] == r['out']['12']['at'] and r['again'] == r['out']['20']['at'], r   # the same within a band, drawn anew
+    assert r['errs'] == [], r
+
+def test_a_cat_strolls_and_its_button_and_layer_go_with_it(b):
+    # spec §4: with motion, the black cat sent off (NEKO.strollNow) walks to another spot of its own — drawn walking, its layer moving along
+    # with it, its button over it all the way (where useBtnsHtml would put it, its middle within 4 px of the cat) and its z-index 300 − Y at
+    # every step — and there takes that spot's pose; sat down, it is curled up asleep 6 s later (NEKO's pace a tenth for that)
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      await go('nekojima', 12); NEKO.setPace(0.1); const from = NEKO.where('kuro'), began = NEKO.strollNow('kuro'), samples = [];
+      for (let i = 0; i < 10; i++) { await wait(200); samples.push(Object.assign(lay('kuro'), { pose: pose('kuro') })); }
+      await until(() => pose('kuro') !== 'walk', 30000); const there = Object.assign(lay('kuro'), { pose: pose('kuro') });
+      if (there.pose === 'sit') await until(() => pose('kuro') === 'curl', 3000); const after = pose('kuro');
+      NEKO.setPace(1); return JSON.stringify({ from, began, samples, there, after, spots: NEKO.SPOTS.kuro, errs }); })()"""))
+    assert r['began'] is True, r
+    s = r['samples']
+    assert all(x['pose'] == 'walk' for x in s), s   # under way all 2 s (its shortest walk 100 px, at 40 px a second)
+    steps = [((a['x'] - c['x']) ** 2 + (a['y'] - c['y']) ** 2) ** 0.5 for a, c in zip(s, s[1:])]
+    assert all(4 <= d <= 13 for d in steps), steps   # on along its way, about 8 px every 0.2 s
+    assert len({tuple(x['at']) for x in s}) >= 8, [x['at'] for x in s]   # its layer moving with it
+    for x in s:
+        assert abs(x['lx'] - x['x']) <= 4 and abs(x['bx'] - x['x']) <= 4 and x['lz'] == x['wz'] and x['btn'] == x['fresh'], x
+    t = r['there']
+    hit = [p for p in r['spots'] if p[:2] == [t['x'], t['y']]]
+    assert hit and hit[0][:2] != r['from'] and t['pose'] == hit[0][2], (t, r['spots'], r['from'])   # at another of its own, in its pose
+    assert t['lz'] == t['wz'] and t['btn'] == t['fresh'], t
+    assert r['after'] == ('curl' if t['pose'] == 'sit' else t['pose']), r   # 換地方睡
+    assert r['errs'] == [], r
+
+def test_tapping_a_walking_cat_stops_it_and_opens_its_close_up(b):
+    # spec §4, §3.1: the black cat tapped on its way — it stops where it is (still 500 ms on) and sits, the hero walks over beside it (his
+    # way read from where it stopped) and its close-up opens: 黒猫
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      await go('nekojima', 12); const began = NEKO.strollNow('kuro'); await wait(1000); const walking = pose('kuro');
+      tap('kuro'); const at = NEKO.where('kuro'); await wait(500); const still = NEKO.where('kuro'), sat = pose('kuro');
+      const opened = Boolean(await until(() => card(), 6000));
+      const r = { began, walking, at, still, sat, opened, hero: [yh.X, yh.Y], title: title(), now: NADE.now(), want: plain(TOWN.NADE.kind.kuro[0]), errs }; NADE.close('route'); return JSON.stringify(r); })()"""))
+    assert r['began'] is True and r['walking'] == 'walk', r
+    assert r['at'] == r['still'] and r['sat'] == 'sit', r   # stopped where it was, sat down
+    (x, yy), (hx, hy) = r['at'], r['hero']
+    assert abs(hx - (x - 600)) <= 70 and abs(hy - (370 - yy)) <= 6, r   # the hero beside it
+    assert r['opened'] and r['want'] == '黒猫' and r['want'] in r['title'] and r['now']['id'] == 'kuro', r
+    assert r['errs'] == [], r
+
+def test_a_kitten_strolls_and_the_next_follows(b):
+    # spec §4: a kitten sent off (ko1) — the next (ko2), free, sets off half a second after it and settles beside it (about 30 px)
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      await go('nekojima', 12); const k2 = NEKO.where('ko2'), t0 = Date.now(), began = NEKO.strollNow('ko1'); let off = null;
+      while (Date.now() - t0 < 1500 && off === null) { await wait(20); const p = NEKO.where('ko2'); if (Math.hypot(p[0] - k2[0], p[1] - k2[1]) > 0.5) off = Date.now() - t0; }
+      await until(() => pose('ko1') !== 'walk' && pose('ko2') !== 'walk', 30000);
+      return JSON.stringify({ began, off, ko1: NEKO.where('ko1'), ko2: NEKO.where('ko2'), poses: [pose('ko1'), pose('ko2')], errs }); })()"""))
+    assert r['began'] is True and r['off'] is not None and 400 <= r['off'] <= 1500, r   # off half a second after it
+    (x1, y1), (x2, y2) = r['ko1'], r['ko2']
+    assert ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** 0.5 <= 40 and r['poses'][1] in ('sit', 'curl'), r   # settled beside it
+    assert r['errs'] == [], r
+
+def test_on_a_tour_the_cats_keep_still_at_home(b):
+    # spec §4: off a tour at 16:00 some cats are away from home; with t9's group on the island (CRUISE.bound) at the same hour every cat is
+    # at home as the trip's lines have them (the one asleep on the blue crate, the black one stretching), none walks (NEKO.strollNow: false)
+    # and none does a thing of its own — 3 s at a tenth of NEKO's pace, with motion on
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + TOUR9 + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const homeNow = () => Object.keys(NEKO.CAT_AT).filter((id) => JSON.stringify(NEKO.where(id)) !== JSON.stringify(NEKO.CAT_AT[id].slice(0, 2)));
+      await go('nekojima', 16); const awayOff = homeNow();
+      NEKO.setPace(0.1); const bound = tour9('jinja'); await go('nekojima', 16); const d = doings(), p0 = all(), away = homeNow(), poses = GROUND.map(pose);
+      const tried = [NEKO.strollNow(), NEKO.strollNow('kuro')]; await wait(3000); NEKO.setPace(1);
+      return JSON.stringify({ awayOff, bound, still: CRUISE.bound('nekojima'), away, poses, tried, same: JSON.stringify(all()) === JSON.stringify(p0), fx: d.fx.filter(own), errs }); })()"""))
+    assert r['awayOff'], r   # off a tour some are elsewhere at this hour (so this can fail)
+    assert r['bound'] and r['still'] and r['away'] == [] and r['poses'] == ['home'] * 6, r   # at home, in their own poses
+    assert r['tried'] == [False, False] and r['same'] and r['fx'] == [], r
+    assert r['errs'] == [], r
+
+def test_nothing_runs_once_the_island_is_left(b):
+    # spec §4: the hero off to the harbour (1) with two strolls under way and the cats doing their own (NEKO at a twentieth of its pace),
+    # (2) with none walking, only its next stroll and doing waiting (its own pace) — every timer and animation frame NEKO asked for (a
+    # doing's end too) is done with or called off at once, none is asked for from then on, nothing about the old island's cats' layers
+    # changes (their place, size, z-index, drawing) and nothing goes wrong
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const raf = window.requestAnimationFrame, caf = window.cancelAnimationFrame, st = window.setTimeout, ct = window.clearTimeout, ours = () => /71z_neko/.test(String(new Error().stack));
+      const timers = new Set(), frames = new Set(); let left = false, asked = 0;
+      window.setTimeout = (f, ms, ...a) => { const mine = ours(); const id = st.call(window, (...q) => { timers.delete(id); return f(...q); }, ms, ...a); if (mine) { timers.add(id); if (left) asked++; } return id; };
+      window.clearTimeout = (id) => { timers.delete(id); return ct.call(window, id); };
+      window.requestAnimationFrame = (f) => { const mine = ours(); const id = raf.call(window, (t) => { frames.delete(id); return f(t); }); if (mine) { frames.add(id); if (left) asked++; } return id; };
+      window.cancelAnimationFrame = (id) => { frames.delete(id); return caf.call(window, id); };
+      const leave = async (stroll) => {
+        left = false; await go('nekojima', 12); const began = stroll ? [NEKO.strollNow('kuro'), NEKO.strollNow('shiro')] : []; await wait(stroll ? 1200 : 200);
+        const old = y(), walking = GROUND.filter((id) => pose(id) === 'walk'), changes = [], mo = new MutationObserver((ms) => ms.forEach((m) => { if (m.attributeName !== 'class') changes.push(m.attributeName); }));
+        GROUND.forEach((id) => mo.observe(layer(id), { attributes: true, subtree: true }));
+        const before = { timers: timers.size, frames: frames.size };
+        left = true; location.hash = '#/harbor'; await wait(60); const pending = { timers: timers.size, frames: frames.size };
+        await wait(2000); mo.disconnect();
+        return { began, walking, before, pending, asked, gone: !old.isConnected, place: y() && y().dataset.place, changes }; };
+      NEKO.setPace(0.05); const one = await leave(true); asked = 0; NEKO.setPace(1); const two = await leave(false);
+      Object.assign(window, { requestAnimationFrame: raf, cancelAnimationFrame: caf, setTimeout: st, clearTimeout: ct });
+      return JSON.stringify({ one, two, errs }); })()"""))
+    one, two = r['one'], r['two']
+    assert one['began'] == [True, True] and one['walking'] and one['before']['timers'] > 0 and one['before']['frames'] > 0, one   # under way (so this can fail)
+    assert two['walking'] == [] and two['before']['timers'] >= 2 and two['before']['frames'] == 0, two   # its next stroll and doing waiting
+    for x in (one, two):
+        assert x['gone'] and x['place'] == 'harbor', x
+        assert x['pending'] == {'timers': 0, 'frames': 0} and x['asked'] == 0 and x['changes'] == [], x   # nothing left over, nothing new
+    assert r['errs'] == [], r
+
+def test_idle_doings_come_now_and_then(b):
+    # spec §4: with motion, now and then (every 12–20 s; here at a tenth of NEKO's pace) a cat left be does its own doing — its part given
+    # its own class (PLACE_USE's fxc) — with no words popping up
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      NEKO.setPace(0.1); await go('nekojima', 12); const d = doings(); await wait(5000); NEKO.setPace(1);
+      const fxc = Object.fromEntries(PLACE_USE.nekojima.filter((t) => NEKO.CAT_AT[t.id]).map((t) => [t.fx, t.fxc]));
+      return JSON.stringify({ fx: d.fx.filter(own), pops: d.pops, fxc, errs }); })()"""))
+    assert r['fx'], r   # some cat did something
+    for f in r['fx']:
+        k, *cls = f.split('.')
+        assert r['fxc'][k] in cls, (f, r['fxc'][k])   # its own doing
+    assert r['pops'] == [] and r['errs'] == [], r   # no words
+
+def test_reduced_motion_keeps_them_still(b):
+    # spec §4: motion reduced — no stroll (NEKO.strollNow: false) and no doing of their own (2.5 s at a tenth of NEKO's pace: 25 s); the
+    # same with motion walks and does (so this can fail)
+    js = """(async () => { %s NEKO.setPace(0.1); await go('nekojima', 12); const d = doings(), p0 = all(), s = [NEKO.strollNow(), NEKO.strollNow('ko3')]; await wait(2500); NEKO.setPace(1);
+      return JSON.stringify({ s, fx: d.fx.filter(own), same: JSON.stringify(p0) === JSON.stringify(all()) }); })()"""
+    still, moving = json.loads(ev(b, js % (FRESH + ABOUT))), json.loads(ev(b, js % (MOTION + ABOUT)))
+    assert still == {'s': [False, False], 'fx': [], 'same': True}, still
+    assert moving['s'][0] is True and not moving['same'] and moving['fx'], moving
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
