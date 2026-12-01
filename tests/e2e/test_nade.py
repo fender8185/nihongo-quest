@@ -562,15 +562,52 @@ def test_tapping_a_walking_cat_stops_it_and_opens_its_close_up(b):
     assert r['errs'] == [], r
 
 def test_a_kitten_strolls_and_the_next_follows(b):
-    # spec §4: a kitten sent off (ko1) — the next (ko2), free, sets off half a second after it and settles beside it (about 30 px)
+    # spec §4 (fix round 1: it trails, never overtaking): at 16:00 ko1 sits 65 px from its sibling ko2. Sent off away from ko2 (to its spot
+    # by the seawall: Math.random held high as it picks), ko2 sets off half a second after it to where ko1 set off, then along ko1's own way:
+    # at every sample farther from its end than ko1 from its own, and farther from ko1's end than ko1 (never ahead of it); keeping up (40 px
+    # behind or so once caught up, never on it); there after ko1, settled about 30 px behind it, beside it. Sent towards ko2 (Math.random
+    # low: the sibling comes to it), or at 12:00 with ko2 180 px off, ko2 stays where it is
     r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
-      await go('nekojima', 12); const k2 = NEKO.where('ko2'), t0 = Date.now(), began = NEKO.strollNow('ko1'); let off = null;
-      while (Date.now() - t0 < 1500 && off === null) { await wait(20); const p = NEKO.where('ko2'); if (Math.hypot(p[0] - k2[0], p[1] - k2[1]) > 0.5) off = Date.now() - t0; }
-      await until(() => pose('ko1') !== 'walk' && pose('ko2') !== 'walk', 30000);
-      return JSON.stringify({ began, off, ko1: NEKO.where('ko1'), ko2: NEKO.where('ko2'), poses: [pose('ko1'), pose('ko2')], errs }); })()"""))
-    assert r['began'] is True and r['off'] is not None and 400 <= r['off'] <= 1500, r   # off half a second after it
-    (x1, y1), (x2, y2) = r['ko1'], r['ko2']
-    assert ((x1 - x2) ** 2 + (y1 - y2) ** 2) ** 0.5 <= 40 and r['poses'][1] in ('sit', 'curl'), r   # settled beside it
+      const send = (k) => { const r0 = Math.random; Math.random = () => k; try { return NEKO.strollNow('ko1'); } finally { Math.random = r0; } };
+      await go('nekojima', 16); const at0 = { ko1: NEKO.where('ko1'), ko2: NEKO.where('ko2') }, t0 = Date.now(), began = send(0.999), track = [];
+      while (Date.now() - t0 < 30000) { const t = Date.now() - t0; track.push({ t, a: NEKO.where('ko1'), b: NEKO.where('ko2'), pa: pose('ko1'), pb: pose('ko2') }); if (t > 1500 && pose('ko1') !== 'walk' && pose('ko2') !== 'walk') break; await wait(40); }
+      const stays = async (h, k) => { await go('nekojima', h); const p = NEKO.where('ko2'), s = send(k); await wait(2000); const q = NEKO.where('ko2'); return { s, moved: Math.hypot(q[0] - p[0], q[1] - p[1]), apart: Math.hypot(p[0] - NEKO.SPOTS.ko1[1][0], p[1] - NEKO.SPOTS.ko1[1][1]) }; };
+      const toward = await stays(16, 0), far = await stays(12, 0.999);
+      return JSON.stringify({ at0, began, track, toward, far, errs }); })()"""))
+    dist = lambda p, q: ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
+    tr, at0 = r['track'], r['at0']
+    assert r['began'] is True and dist(at0['ko1'], at0['ko2']) <= 70, r
+    end_a, end_b = tr[-1]['a'], tr[-1]['b']
+    off = next((x['t'] for x in tr if dist(x['b'], at0['ko2']) > 0.5), None)
+    assert off is not None and 400 <= off <= 1500, off   # off half a second after it
+    there_a = next(x['t'] for x in tr if x['pa'] != 'walk'); there_b = next((x['t'] for x in tr if x['t'] > off and x['pb'] != 'walk'), None)
+    assert there_b is not None and there_b > there_a and tr[-1]['pb'] in ('sit', 'curl'), (there_a, there_b, tr[-1])   # there after it
+    # ko1's way as sampled (its points, how far along each is); where a point lies along it (how far along, how far off it)
+    way, S = [x['a'] for x in tr], [0.0]
+    for u, v in zip(way, way[1:]): S.append(S[-1] + dist(u, v))
+    def along(p):
+        best = (1e9, 0.0)
+        for i, (u, v) in enumerate(zip(way, way[1:])):
+            dx, dy = v[0] - u[0], v[1] - u[1]; L2 = dx * dx + dy * dy
+            k = 0 if not L2 else max(0, min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)); e = dist(p, [u[0] + dx * k, u[1] + dy * k])
+            if e < best[0] - 1e-9: best = (e, S[i] + L2 ** 0.5 * k)
+        return best
+    joined = next((i for i, x in enumerate(tr) if dist(x['b'], at0['ko1']) < 3), None)
+    assert joined is not None, [x['b'] for x in tr][:40]   # to where ko1 set off …
+    assert max(along(x['b'])[0] for x in tr[joined:]) <= 2.5, max(along(x['b'])[0] for x in tr[joined:])   # … and on along its own way
+    s_end = along(end_b)[1]
+    for i, x in enumerate(tr):
+        if x['pa'] != 'walk': continue
+        mine = (dist(x['b'], at0['ko1']) + s_end) if i < joined else s_end - along(x['b'])[1]   # ko2's way left (to where ko1 set off, at the least)
+        assert mine > S[-1] - S[i], (i, x, mine, S[-1] - S[i])   # farther from its end than ko1 from its own
+        assert dist(x['b'], end_a) > dist(x['a'], end_a), (i, x)   # farther from ko1's end than ko1 …
+        if i >= joined: assert S[i] - along(x['b'])[1] >= 35, (i, x, S[i] - along(x['b'])[1])   # … never nearer it along its way than 35 px
+    gaps = [dist(x['a'], x['b']) for x in tr if x['pa'] == 'walk' and x['t'] > off]
+    assert min(gaps) >= 25 and min(gaps) <= 45, (min(gaps), gaps)   # kept up, never on it
+    assert 25 <= dist(end_a, end_b) <= 35, (end_a, end_b)   # settled about 30 px behind it
+    for k in ('toward', 'far'):
+        assert r[k]['s'] is True and r[k]['moved'] < 0.5, (k, r[k])   # the sibling stays where it is
+    assert r['far']['apart'] > 150, r['far']
     assert r['errs'] == [], r
 
 def test_on_a_tour_the_cats_keep_still_at_home(b):

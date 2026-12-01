@@ -371,13 +371,14 @@ const NEKO = (() => {
   // ======== the cats about (2026-12-02; docs/superpowers/specs/2026-12-02-nade-cats-design.md §4) ========
   // While the island is shown off a tour: now and then (25–45 s) one of the six on the ground that is free gets up and walks to a free spot
   // of its own — its walking drawing facing its way, 40 px a second, round the bench and the crates as the hero goes (yRoute) — and takes
-  // that spot's pose; sat down there, it curls up asleep 6 s later (換地方睡). A kitten's next sibling, free, follows half a second behind
-  // and settles beside it. Its layer (z-index 300 − Y) and its button go along with it, so a tap lands on it and the hero's way over is
-  // worked out then (PLACE_USE); one tapped on its way stops where it is and sits. Every 12–20 s a free cat does its own doing (its fxc)
-  // unasked: no words, its sound soft. Free: not tapped a moment ago nor being petted (NADE), not in a doing, not walking, not the ginger
-  // one on her back in the sun. Motion reduced or a tour there: nothing moves. Every timer and frame stops as the island leaves the page,
-  // and while the page is hidden
+  // that spot's pose; sat down there, it curls up asleep 6 s later (換地方睡). A kitten's next sibling, free and sitting by it, sets off half
+  // a second behind and trails it along its own way, settling beside it. Its layer (z-index 300 − Y) and its button go along with it, so a
+  // tap lands on it and the hero's way over is worked out then (PLACE_USE); one tapped on its way stops where it is and sits. Every 12–20 s
+  // a free cat does its own doing (its fxc) unasked: no words, its sound soft. Free: not tapped a moment ago nor being petted (NADE), not in
+  // a doing, not walking, not the ginger one on her back in the sun. Motion reduced or a tour there: nothing moves. Every timer and frame
+  // stops as the island leaves the page, and while the page is hidden
   const KITTENS = ['ko1', 'ko2', 'ko3'], SPEED = 40, HOLD = 6000;   // land px a second; how long a tap keeps one the hero's
+  const NEAR = 70, GAP = 40, BESIDE = 30;   // a kitten following: by where its sibling set off; held behind it, along its way; settled short of it
   let M = null, pace = 1;   // the island on the page: { yard, el: each cat's parts, t: timers by name, raf, held: when each was tapped, played }
   const T = (ms) => ms * pace, rnd = (a, b) => a + Math.random() * (b - a);
   const alive = () => Boolean(M && M.yard.isConnected);
@@ -394,6 +395,10 @@ const NEKO = (() => {
   // 30 px and more from every other cat on the ground but those (where each is and where it is going)
   const clearOf = (q, skip) => GROUND_CATS.filter((o) => !skip.includes(o)).every((o) => [[at[o].x, at[o].y]].concat(at[o].walk ? [at[o].walk.end] : []).every(([x, y]) => Math.hypot(x - q[0], y - q[1]) >= 30));
   const spotsFor = (id) => SPOTS[id].filter((s) => Math.hypot(s[0] - at[id].x, s[1] - at[id].y) > 4 && clearOf(s, [id]));
+  // the hero's way from p to q round what stands there (yRoute), in the land's units; a way (its points) cut d px along it; how long one is
+  const route = (p, q) => yRoute('nekojima', [p[0] - 600, 370 - p[1]], [q[0] - 600, 370 - q[1]]).map(([X, Y]) => [X + 600, 370 - Y]);
+  const upTo = (pts, d) => { const out = [pts[0]]; for (let i = 1; i < pts.length && d > 0; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, d / l); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); d -= l; } return out; };
+  const span = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
   // its layer where it is now (as landProp lays it: a box just its size, over whoever stands further back), its drawing turned its way,
   // its button over it (as useBtnsHtml puts it)
   function put(id) {
@@ -409,17 +414,18 @@ const NEKO = (() => {
     if (!alive() || still()) return false;
     const can = (id ? [id] : GROUND_CATS).filter((c) => GROUND_CATS.includes(c) && free(c) && spotsFor(c).length); if (!can.length) return false;
     const c = can[Math.floor(Math.random() * can.length)], ss = spotsFor(c), s = ss[Math.floor(Math.random() * ss.length)];
-    walk(c, s, () => arrive(c, s[2], s[3]));
+    walk(c, route([at[c].x, at[c].y], s), () => arrive(c, s[2], s[3]));
     const n = KITTENS.includes(c) && KITTENS[(KITTENS.indexOf(c) + 1) % 3];
     if (n && free(n)) later('follow ' + c, T(500), () => follow(n, c));
     return true;
   }
-  // along the hero's way round what stands there, in its walking drawing
-  function walk(id, to, then) {
-    const a = at[id], pts = yRoute('nekojima', [a.x - 600, 370 - a.y], [to[0] - 600, 370 - to[1]]).map(([X, Y]) => [X + 600, 370 - Y]), seg = []; let len = 0;
+  // along a way (its points) in its walking drawing, v px a second; o.lead: a sibling's walk it trails — held GAP behind it along that
+  // one's way while it walks (o.ahead: how far its own way runs before it joins it)
+  function walk(id, pts, then, o = {}) {
+    const a = at[id], seg = []; let len = 0;
     for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d) { seg.push([pts[i - 1], pts[i], len, d]); len += d; } }
     if (!seg.length) { then(); return; }
-    a.walk = { seg, len, t0: performance.now(), then, end: pts[pts.length - 1], on: null }; a.pose = 'walk'; draw(id);
+    a.walk = Object.assign({ seg, len, d: 0, t: performance.now(), v: SPEED, then, end: pts[pts.length - 1], on: null }, o); a.pose = 'walk'; draw(id);
     if (!M.raf) M.raf = requestAnimationFrame(frame);
   }
   function frame(now) {
@@ -427,10 +433,12 @@ const NEKO = (() => {
     if (!alive()) { halt(); return; }
     GROUND_CATS.forEach((id) => {
       const a = at[id], w = a.walk; if (!w) return;
-      const d = Math.max(0, Math.min(w.len, (now - w.t0) / 1000 * SPEED)), q = w.seg.find((s) => d <= s[2] + s[3]) || w.seg[w.seg.length - 1], k = (d - q[2]) / q[3];
+      const most = w.lead && at[w.after].walk === w.lead ? w.ahead + w.lead.d - GAP : w.len;   // a follower: never nearer its sibling than GAP while it walks
+      w.d = Math.max(w.d, Math.min(w.len, most, w.d + Math.max(0, now - w.t) / 1000 * w.v)); w.t = now;
+      const q = w.seg.find((s) => w.d <= s[2] + s[3]) || w.seg[w.seg.length - 1], k = (w.d - q[2]) / q[3];
       if (q !== w.on) { w.on = q; const dx = q[1][0] - q[0][0]; if (Math.abs(dx) > 1) a.face = dx < 0 ? -1 : 1; }   // round a corner: turned the new way
       a.x = q[0][0] + (q[1][0] - q[0][0]) * k; a.y = q[0][1] + (q[1][1] - q[0][1]) * k;
-      if (d >= w.len) { a.walk = null; [a.x, a.y] = w.end; put(id); w.then(); } else put(id);
+      if (w.d >= w.len) { a.walk = null; [a.x, a.y] = w.end; put(id); w.then(); } else put(id);
     });
     if (M === m && GROUND_CATS.some((id) => at[id].walk)) m.raf = requestAnimationFrame(frame);
   }
@@ -441,14 +449,17 @@ const NEKO = (() => {
     if (pose === 'sit') curlSoon(id);
   }
   function curlSoon(id) { later('curl ' + id, T(6000), () => { const a = at[id]; if (a.pose !== 'sit') return; if (!free(id)) { curlSoon(id); return; } a.pose = 'curl'; draw(id); }); }
-  // a kitten after its sibling, half a second behind: to settle beside it where it is going — on the side it came from, else the other,
-  // else before or behind it — on the open ground, clear of the others
+  // a kitten after its sibling, half a second behind — one sitting by where that one set off (as they sit at home, or one beside another
+  // after a follow), not nearer where it is going than it was (a sibling coming its way it lets come): over to where it set off and on
+  // along its way, trotting till GAP behind it and held there while it walks; there after it, BESIDE px short of it — clear of the others
   function follow(id, lead) {
-    const L = at[lead]; if (!free(id)) return;
-    const end = L.walk ? L.walk.end : [L.x, L.y], from = L.walk ? L.walk.seg[L.walk.seg.length - 1][0] : [at[id].x, at[id].y], s = from[0] < end[0] ? -1 : 1;
-    const q = [[end[0] + s * 30, end[1]], [end[0] - s * 30, end[1]], [end[0], end[1] + 24], [end[0], end[1] - 24]].find((p) => onGround(p) && clearOf(p, [id, lead])); if (!q) return;
-    if (L.walk) L.walk.kit = id;
-    walk(id, q, () => arrive(id, 'sit'));
+    const L = at[lead].walk, F = [at[id].x, at[id].y]; if (!L || !free(id)) return;
+    const from = L.seg[0][0], gone = (p) => Math.hypot(p[0] - L.end[0], p[1] - L.end[1]);
+    if (Math.hypot(F[0] - from[0], F[1] - from[1]) > NEAR || gone(F) <= gone(from) || L.len < GAP) return;
+    const near = route(F, from), trail = upTo([from, ...L.seg.map((s) => s[1])], L.len - BESIDE), stay = trail[trail.length - 1];
+    if (!onGround(stay) || !clearOf(stay, [id, lead])) return;
+    L.kit = id;
+    walk(id, near.concat(trail.slice(1)), () => arrive(id, 'sit'), { v: SPEED * 1.5, lead: L, after: lead, ahead: span(near) });
   }
   // a cat's button touched: one on its way stops where it is and sits (its kitten sibling after it too), before the tap's way to it is
   // read (the yard's own listeners come before the page's); tapped, it is the hero's for a while
