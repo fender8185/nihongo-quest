@@ -2401,24 +2401,24 @@ const TOWN = {
   // where it is stroked (NADE, js/71z_nade.js). say: the hero's lines as he pets it, voiced in his own voice (open as it opens, a kitten's
   // kitten; stroke now and then; the rest once each when their moment comes; bye at 「またね」); part: the parts' names, a label rising
   // where one is first touched, never voiced; kind: the cats' kinds, the close-up's title. [Japanese, 中文], plain and short for every
-  // level: a town cat at the harbour can be petted from the first week (checked at m1). The cats' own sounds (ゴロゴロ, ニャー, ガブッ…)
-  // are written pops and sound effects, never voiced
+  // level: a town cat at the harbour can be petted from the first week (checked at m1). The hero's lines plain, with no 〜 and no word said
+  // twice (Ruling R1: a voice reads those flat); the cats' own sounds (ゴロゴロ, ニャー, ガブッ…) are written pops and sound effects, never voiced
   NADE: {
     say: {
-      open: [['かわいい〜！', '好可愛～！'], ['なでても いい？', '可以摸摸你嗎？']],
-      stroke: [['ふわふわ〜', '毛好蓬鬆～'], ['いい{子|こ}、いい{子|こ}。', '乖喔，乖喔。'], ['ここが すきなの？', '你喜歡這裡嗎？'], ['きもちいい？', '舒服嗎？']],
-      purr: [['ゴロゴロ いってる〜！', '在呼嚕呼嚕了～！']],
-      fumi: [['ふみふみ してる…！', '牠在踩踩……！']],
-      suri: [['すりすり してくれた〜！', '牠蹭我了～！']],
-      roll: [['あ、おなか {見|み}せてくれた！', '啊，牠露出肚子了！']],
-      belly: [['おなか、ふわふわ〜！', '肚子軟綿綿的～！']],
-      bite: [['もう〜、かわいいから ゆるす！', '真是的～，你這麼可愛，就原諒你吧！']],
+      open: [['かわいい ねこだね。', '好可愛的貓喔。'], ['なでても いい？', '可以摸摸你嗎？']],
+      stroke: [['{毛|け|毛}が ふわふわだね。', '毛好蓬鬆喔。'], ['いい{子|こ}だね。', '好乖喔。'], ['ここが すきなの？', '你喜歡這裡嗎？'], ['きもちいい？', '舒服嗎？']],
+      purr: [['ゴロゴロ いってるね。', '牠在呼嚕呼嚕呢。']],
+      fumi: [['ふみふみ してるね。', '牠在踩踩呢。']],
+      suri: [['すりすり してくれたね。', '牠蹭我了呢。']],
+      roll: [['おなかを {見|み}せてくれた。', '牠露出肚子給我看了。']],
+      belly: [['おなかも ふわふわだね。', '肚子也軟綿綿的呢。']],
+      bite: [['かわいいから、ゆるして あげる。', '你這麼可愛，就原諒你吧。']],
       tail: [['しっぽは いやだった？ ごめんね。', '不喜歡被摸尾巴嗎？對不起喔。']],
-      leave: [['あ、{待|ま}って〜！', '啊，等等嘛～！']],
-      bye: [['また ね〜！', '下次見～！']],
-      kitten: [['ほら、ほら〜！', '來，來～！']],
-      caught: [['つかまった〜！', '被抓到了～！']],
-      wake: [['あ、おきた？ おはよう。', '啊，醒了嗎？早安。']]
+      leave: [['{行|い}っちゃった。', '牠走掉了。']],
+      bye: [['また {来|く}るね。', '我會再來的。']],
+      kitten: [['ほら、こっちだよ。', '來，這邊喔。']],
+      caught: [['つかまっちゃった。', '被抓住了。']],
+      wake: [['おきた？ おはよう。', '醒了嗎？早安。']]
     },
     part: { head: ['{頭|あたま}', '頭'], ear: ['{耳|みみ}', '耳朵'], cheek: ['ほっぺ', '臉頰'], chin: ['あご', '下巴'], back: ['せなか', '背'], tail: ['しっぽ', '尾巴'], paw: ['にくきゅう', '肉球'], belly: ['おなか', '肚子'] },
     // by coat (spec §5): 猫島's from NEKO.COAT; the town's from their drawings — the harbour's white with grey tabby patches (サバ白),

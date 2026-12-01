@@ -78,13 +78,13 @@ def test_every_reachable_cat_opens_and_the_others_do_not(b):
     assert r['errs'] == [], r
 
 def test_mata_ne_says_goodbye_and_the_cat_answers_in_the_scene(b):
-    # spec §3.1: 「またね」 — the hero says 「また ね〜！」 at once, the card goes about a second later and the cat plays its own doing in the
-    # scene; Escape on a fresh card the same; a route change shuts it at once, no line said
+    # spec §3.1: 「またね」 — the hero says 「また 来るね。」 at once (Ruling R1: a plain line, no 〜), the card goes about a second later and
+    # the cat plays its own doing in the scene; Escape on a fresh card the same; a route change shuts it at once, no line said
     r = json.loads(ev(b, "(async () => { " + FRESH + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       await go('nekojima', 12);
       const fx = []; new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.dataset && e.dataset.fx) fx.push(e.dataset.fx + '.' + [...e.classList].join('.')); })).observe(document.getElementById('view'), { attributes: true, attributeFilter: ['class'], subtree: true });
       const spoken = [], realS = speakAs; speakAs = (who, ja, cry) => { spoken.push([who, ja]); return realS(who, ja, cry); };
-      const bye = plain(TOWN.NADE.say.bye[0][0]);
+      const byeRaw = TOWN.NADE.say.bye[0][0], bye = plain(byeRaw);   // as said (its marks), as the bubble shows it (no readings)
       const round = async (id, how) => { NADE.open(y(), id); await until(() => card(), 2000); fx.length = 0; spoken.length = 0; const t0 = Date.now();
         if (how === 'button') document.querySelector('.nade-ok').click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await until(() => said() === bye, 300); const line = { said: said(), at: Date.now() - t0, spoken: spoken.slice() };
@@ -93,10 +93,11 @@ def test_mata_ne_says_goodbye_and_the_cat_answers_in_the_scene(b):
       const button = await round('kuro', 'button'), esc = await round('shiro', 'escape');
       NADE.open(y(), 'mike'); await until(() => card(), 2000); spoken.length = 0; fx.length = 0; location.hash = '#/harbor'; await wait(80);
       const routed = { cardGone: !card(), spoken: spoken.filter((s) => plain(s[1]) === bye), fx: fx.filter((f) => f.startsWith('njMike')) };
-      speakAs = realS; return JSON.stringify({ button, esc, routed, bye, errs }); })()"""))
+      speakAs = realS; return JSON.stringify({ button, esc, routed, bye, byeRaw, errs }); })()"""))
+    assert r['bye'] == 'また 来るね。', r['bye']   # the goodbye's wording, readings left out
     for k in ('button', 'esc'):
         x = r[k]
-        assert x['line']['said'] == r['bye'] and x['line']['at'] <= 300 and ['hero', r['bye']] in x['line']['spoken'], (k, x)   # said at once, in his voice
+        assert x['line']['said'] == r['bye'] and x['line']['at'] <= 300 and ['hero', r['byeRaw']] in x['line']['spoken'], (k, x)   # shown and said at once, in his voice
         assert x['cardGone'] and 600 <= x['gone'] <= 2000, (k, x)   # about a second after the line
         assert any(f.startswith(x['fxc'].split('.')[0] + '.') and x['fxc'].split('.')[1] in f.split('.') for f in x['fx']), (k, x)   # its own doing in the scene
     assert r['routed'] == {'cardGone': True, 'spoken': [], 'fx': []}, r['routed']
