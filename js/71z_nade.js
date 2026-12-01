@@ -6,7 +6,7 @@
 // line in a bubble (ruby; the Chinese under it on 中文) and 「またね」. The cat is one drawing in the town's flat style (flat colours, a
 // soft shade, a thin outline) coloured by its coat — 猫島's from NEKO.COAT, the town's four from their own drawings — in two poses,
 // 香箱座り (the loaf: facing us, its back long to one side, the tail round its front) and へそ天 (on its back), every part that moves a
-// group of its own (head, ears, eyes, mouth, tail, paws, body) redrawn alone. 「またね」 or Escape: the hero's goodbye, the card gone a
+// group of its own (head, ears, eyes, mouth, whiskers, blush, tail, paws, body) redrawn alone. 「またね」 or Escape: the hero's goodbye, the card gone a
 // second later and the cat's own doing in the scene (on the yard on the page then: one drawn anew meanwhile is the one); a route
 // change: gone at once, nothing said. Nothing is kept: no state, no points. Thirteen cats (CATS); 猫島's roof cat and the town's awning
 // cat are out of reach and keep their tap
@@ -122,7 +122,7 @@ const NADE = (() => {
     },
     // へそ天, on its back: the belly up, the paws curled in the air, the head at the left end on its side looking at us, the tail out
     belly: {
-      head: [100, 340, -55, 1.1],
+      head: [108, 322, -55, 1.04],
       body: 'M116 362 C110 330 150 308 206 306 C262 304 300 326 300 356 C300 384 266 400 206 400 C150 400 120 388 116 362 Z',
       bib: 'M132 346 C140 322 178 316 208 316 C246 316 276 326 284 346 C264 354 236 358 208 358 C176 358 150 354 132 346 Z',
       more: () => '',
@@ -148,8 +148,8 @@ const NADE = (() => {
   // the tail: its path for the pose and state — sway (at rest: round the front, or out along the ground), thump (flat, slapping: two
   // strokes where it lands), up (raised, its tip hooked) — a tabby's rings along it, a patched coat's tip in the patch's colour
   const TAIL = {
-    loaf: { sway: 'M318 386 C332 408 282 412 240 408 C212 406 194 402 186 390', thump: 'M320 388 C312 410 262 410 224 406 C212 405 204 404 196 402', up: 'M316 306 C330 272 336 238 326 214 C322 204 312 202 306 210' },
-    belly: { sway: 'M292 378 C320 392 350 392 350 360 C350 348 341 342 334 348', thump: 'M292 380 C316 396 336 400 356 398', up: 'M292 374 C322 360 334 330 326 304 C323 296 316 294 312 300' }
+    loaf: { sway: 'M318 382 C328 400 282 404 240 401 C212 399 194 396 186 384', thump: 'M320 382 C312 402 262 403 224 400 C212 399 204 398 196 396', up: 'M316 306 C330 272 336 238 326 214 C322 204 312 202 306 210' },
+    belly: { sway: 'M290 378 C314 392 338 392 338 362 C338 350 330 344 323 350', thump: 'M290 382 C308 396 322 400 340 398', up: 'M292 374 C322 360 334 330 326 304 C323 296 316 294 312 300' }
   };
   function tail(co, pose, state) {
     const d = (TAIL[pose] || TAIL.loaf)[state] || TAIL[pose].sway, c = co.tail || co.c, tip = co.p ? co.p[co.p.length - 1] : '';
@@ -157,7 +157,7 @@ const NADE = (() => {
     if (co.m) s += `<path d="${d}" pathLength="100" fill="none" stroke="${co.m}" stroke-width="20.6" stroke-dasharray="0 10 7 9 7 9 7 9 7 9 7 9 7 100"/>`;
     if (tip) s += `<path d="${d}" pathLength="100" fill="none" stroke="${tip}" stroke-width="20.6" stroke-linecap="round" stroke-dasharray="20 80" stroke-dashoffset="20"/>${co.pm ? `<path d="${d}" pathLength="100" fill="none" stroke="${co.pm}" stroke-width="20.6" stroke-dasharray="0 84 4 5 4 100"/>` : ''}`;
     s += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="5" stroke-linecap="round" transform="translate(-1 -5)"/>`;
-    if (state === 'thump') { const [x, y] = pose === 'loaf' ? [190, 398] : [346, 392]; s += `<path d="M${x - 14} ${y - 13} l-9 -6 M${x} ${y - 17} v-10 M${x + 14} ${y - 13} l8 -6" stroke="${INK}" stroke-opacity=".5" stroke-width="2.8" stroke-linecap="round"/>`; }
+    if (state === 'thump') { const [x, y] = pose === 'loaf' ? [190, 394] : [326, 392]; s += `<path d="M${x - 14} ${y - 13} l-9 -6 M${x} ${y - 17} v-10 M${x + 14} ${y - 13} l8 -6" stroke="${INK}" stroke-opacity=".5" stroke-width="2.8" stroke-linecap="round"/>`; }
     return s;
   }
   // a paw at x y (its toes toward the turn a): a round mitten with two toe lines; pads (にくきゅう) when its underside shows
@@ -178,10 +178,10 @@ const NADE = (() => {
       return paw(co, 102, 396) + paw(co, 152, 398);
     }
     const back = [[262, 322, 'C262 300 264 288 266 278', 266, 274, 175], [288, 332, 'C294 310 300 298 304 288', 304, 284, 205]];
-    const up = { rest: [[178, 322, 'C174 300 170 288 168 280', 168, 276, 150], [204, 314, 'C204 294 202 282 200 272', 200, 268, 165], ...back],
-      knead: [[178, 322, 'C176 298 174 280 172 266', 172, 262, 180], [204, 314, 'C206 292 206 274 206 260', 206, 256, 180], ...back],
-      swat: [[178, 322, 'C160 300 144 286 128 276', 124, 272, 120], [204, 314, 'C204 294 202 282 200 272', 200, 268, 165], ...back],
-      clamp: [[178, 322, 'C178 302 182 290 188 282', 186, 278, 196], [204, 314, 'C202 298 198 290 194 282', 200, 278, 164], [262, 322, 'C258 308 260 298 266 292', 266, 288, 176], [288, 332, 'C292 318 296 308 300 302', 300, 298, 196]] }[state] || [];
+    const up = { rest: [[184, 322, 'C180 300 176 288 174 280', 174, 276, 150], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...back],
+      knead: [[184, 322, 'C182 298 180 280 178 266', 178, 262, 180], [210, 314, 'C212 292 212 274 212 260', 212, 256, 180], ...back],
+      swat: [[184, 322, 'C166 300 150 286 134 276', 130, 272, 120], [210, 314, 'C210 294 208 282 206 272', 206, 268, 165], ...back],
+      clamp: [[184, 322, 'C184 302 188 290 194 282', 192, 278, 196], [210, 314, 'C208 298 204 290 200 282', 206, 278, 164], [262, 322, 'C258 308 260 298 266 292', 266, 288, 176], [288, 332, 'C292 318 296 308 300 302', 300, 298, 196]] }[state] || [];
     return up.map(([x, y, d, px, py, a], i) => leg(co, `M${x} ${y} ${d}`) + paw(co, px, py, a, true, i < 2 ? 0.86 : 0.92)).join('');
   }
   // a kitten: the whole of it smaller about where it lies (k), its head bigger for its body (head)
@@ -192,8 +192,8 @@ const NADE = (() => {
     const co = cat.coat, P = POSE[st.pose], [gx, gy, grx, gry] = P.ground;
     const art = `<ellipse cx="${gx}" cy="${gy}" rx="${grx}" ry="${gry}" fill="${INK}" fill-opacity=".16"/>
       <g class="nade-body">${body(co, st.pose, uid + 'b')}</g><g class="nade-tail">${tail(co, st.pose, st.tail)}</g>
-      <g class="nade-head" transform="${headAt(st.pose, st.lean, kit)}"><g class="nade-ears">${ears(co, st.ears)}</g>${face(co, uid + 'h')}${blush(co)}
-        <g class="nade-eyes">${eyes(co, st.eyes)}</g><g class="nade-mouth">${mouth(co, st.mouth)}</g>${whiskers(co)}</g><g class="nade-paws">${paws(co, st.pose, st.paws)}</g>`;
+      <g class="nade-head" transform="${headAt(st.pose, st.lean, kit)}"><g class="nade-ears">${ears(co, st.ears)}</g>${face(co, uid + 'h')}<g class="nade-blush">${blush(co)}</g>
+        <g class="nade-eyes">${eyes(co, st.eyes)}</g><g class="nade-mouth">${mouth(co, st.mouth)}</g><g class="nade-whiskers">${whiskers(co)}</g></g><g class="nade-paws">${paws(co, st.pose, st.paws)}</g>`;
     return kit ? `<g transform="translate(${KIT.at[0]} ${KIT.at[1]}) scale(${KIT.k}) translate(${-KIT.at[0]} ${-KIT.at[1]})">${art}</g>` : art;
   }
 
@@ -299,8 +299,8 @@ const NADE = (() => {
   // the small ones first ========
   const HEAD_ZONES = { head: [[0, -28, 34, 18, 0]], ear: [[-38, -56, 13, 22, -16], [38, -56, 13, 22, 16]], cheek: [[-44, 17, 16, 17, 0], [44, 17, 16, 17, 0]], chin: [[0, 40, 22, 11, 0]] };
   const BODY_ZONES = {
-    loaf: { back: [[232, 280, 34, 17, -6], [276, 284, 30, 18, 10], [312, 310, 18, 24, 30]], tail: [[300, 402, 26, 12, 0], [246, 406, 30, 10, 0], [196, 398, 16, 12, 0]], paw: [[102, 396, 22, 13, 0], [152, 398, 22, 13, 0]] },
-    belly: { belly: [[210, 336, 74, 22, 0]], back: [[208, 384, 84, 13, 0]], tail: [[320, 386, 22, 14, 0], [346, 366, 12, 18, 0]], paw: [[168, 276, 16, 15, 0], [200, 268, 16, 15, 0], [266, 274, 16, 15, 0], [304, 284, 16, 15, 0]] }
+    loaf: { back: [[232, 280, 34, 17, -6], [276, 284, 30, 18, 10], [312, 310, 18, 24, 30]], tail: [[300, 398, 26, 12, 0], [246, 401, 30, 10, 0], [196, 393, 16, 12, 0]], paw: [[102, 396, 22, 13, 0], [152, 398, 22, 13, 0]] },
+    belly: { belly: [[210, 336, 74, 22, 0]], back: [[208, 384, 84, 13, 0]], tail: [[312, 388, 22, 13, 0], [334, 366, 12, 18, 0]], paw: [[174, 276, 16, 15, 0], [206, 268, 16, 15, 0], [266, 274, 16, 15, 0], [304, 284, 16, 15, 0]] }
   };
   const r1 = (z) => z.map((v) => Math.round(v * 10) / 10);
   const onHead = (pose, [x, y, rx, ry, a], boost) => { const [hx, hy, ha, hk0] = POSE[pose].head, hk = hk0 * boost, r = ha * Math.PI / 180; return [hx + hk * (x * Math.cos(r) - y * Math.sin(r)), hy + hk * (x * Math.sin(r) + y * Math.cos(r)), rx * hk, ry * hk, a + ha]; };

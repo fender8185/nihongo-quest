@@ -31,6 +31,11 @@ FRESH = """state.stage = 'main'; state.kanaKnown = true; state.introSeen = true;
   state.cruise = { done: { t9: '2026-11-09' }, on: null }; saveState(); DAILY_CACHE = null;
   localStorage.removeItem('nq_wake'); localStorage.removeItem('nq_cruise_force'); localStorage.removeItem('nq_cruise_told'); localStorage.setItem('nq_neko', '1'); TOWN.EVENTS = [];
   """ + KIT
+# the same with motion as the page has it (no reduced-motion override): to see that a check of stillness can fail
+OVERRIDE = "const mm = window.matchMedia; window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : mm.call(window, q));"
+MOTION = FRESH.replace(OVERRIDE, "")
+assert OVERRIDE in FRESH and MOTION != FRESH
+PARTS = ['nade-head', 'nade-ears', 'nade-eyes', 'nade-mouth', 'nade-whiskers', 'nade-blush', 'nade-tail', 'nade-paws', 'nade-body']   # spec §3.3: each moving part a group of its own
 
 def test_tapping_a_cat_on_the_island_opens_its_close_up(b):
     # spec §3.1, §3.6: the tabby asleep on the crates tapped — the hero goes over, it purrs in the scene, and the close-up opens: キジトラ, the
@@ -40,13 +45,14 @@ def test_tapping_a_cat_on_the_island_opens_its_close_up(b):
       await go('nekojima', 12); const btn = tap('tora'); const opened = await until(() => card(), 3000);
       const t = { btn, opened: Boolean(opened), title: title(), svg: Boolean(document.querySelector('.nade-stage svg')), bubble: text(document.querySelector('.nade-bubble')),
         focus: Boolean(document.activeElement && document.activeElement.classList.contains('nade-ok')), now: NADE.now(), pops: [...document.querySelectorAll('.nade-pop')].map((e) => e.textContent.trim()),
-        dialog: card() && [card().getAttribute('role'), card().getAttribute('aria-label')] };
+        dialog: card() && [card().getAttribute('role'), card().getAttribute('aria-label')], parts: """ + json.dumps(PARTS) + """.map((c) => document.querySelectorAll('.nade-stage svg .' + c).length) };
       tap('mike'); await until(() => card() && title().includes('三毛猫'), 3000);
       const m = { title: title(), said: said(), opens: TOWN.NADE.say.open.map((l) => plain(l[0])), cards: document.querySelectorAll('.nade-card').length, now: NADE.now() };
       NADE.close('route'); return JSON.stringify({ t, m, errs }); })()"""))
     t, m = r['t'], r['m']
     assert t['btn'] and t['opened'] and 'キジトラ' in t['title'] and t['svg'], t
     assert t['bubble'] == '' and 'Zz' in t['pops'] and t['focus'] and t['dialog'] == ['dialog', '摸貓'], t
+    assert t['parts'] == [1] * len(PARTS), dict(zip(PARTS, t['parts']))   # head, ears, eyes, mouth, whiskers, blush, tail, paws, body: one group each
     n = t['now']
     assert n['id'] == 'tora' and n['pose'] == 'loaf' and n['eyes'] == 'shut' and n['face'] == 'drool' and n['leaving'] is False and n['purr'] == 0, n
     assert '三毛猫' in m['title'] and m['said'] in m['opens'] and m['cards'] == 1 and m['now']['id'] == 'mike' and m['now']['eyes'] == 'open', m
@@ -155,11 +161,42 @@ def test_the_yard_redrawn_behind_it_keeps_the_close_up_and_its_goodbye(b):
     assert r['errs'] == [], r
 
 def test_reduced_motion_draws_the_close_up_still(b):
-    # spec §3.8: motion reduced, nothing on the card moves — no entrance, no rising word — and it is drawn whole all the same
-    r = json.loads(ev(b, "(async () => { " + FRESH + """ await go('nekojima', 12); NADE.open(y(), 'tora'); await until(() => card(), 2000); await wait(500);
-      const anims = card().getAnimations({ subtree: true }).map((a) => a.animationName || a.constructor.name), scene = document.querySelector('.nade-scene').getAnimations().length;
-      return JSON.stringify({ anims, scene, drawn: document.querySelectorAll('.nade-stage svg .nade-head, .nade-stage svg .nade-body, .nade-stage svg .nade-tail').length }); })()"""))
-    assert r['anims'] == [] and r['scene'] == 0 and r['drawn'] == 3, r
+    # spec §3.8 (Ruling R3): motion reduced, nothing on it moves — no entrance, no bump of the bubble as a line comes, no word rising —
+    # sampled 50 ms after it opens on a cat that speaks while a word pops, the whole drawn all the same; the page with motion has them
+    # (so this can fail)
+    js = """(async () => { %s await go('nekojima', 12); NADE.open(y(), 'kuro'); NADE.run('pop', 'ニャー', [180, 300]); await wait(50);
+      const s = document.querySelector('.nade-scene');
+      return JSON.stringify({ anims: s.getAnimations({ subtree: true }).map((a) => a.animationName || a.constructor.name), said: said(), pop: [...document.querySelectorAll('.nade-pop')].map((e) => e.textContent),
+        drawn: document.querySelectorAll('.nade-stage svg .nade-head, .nade-stage svg .nade-body, .nade-stage svg .nade-tail').length }); })()"""
+    still, moving = json.loads(ev(b, js % FRESH)), json.loads(ev(b, js % MOTION))
+    assert still['anims'] == [] and still['said'] and still['pop'] == ['ニャー'] and still['drawn'] == 3, still
+    assert moving['said'] and moving['pop'] == ['ニャー'] and {'talkIn', 'kotoBump', 'nadeRise'} <= set(moving['anims']), moving   # with motion: the entrance, the bump, the rise
+
+# how far the cat's drawing reaches on its stage (stage units): every shape's own outline sampled along it, half its stroke out either side
+# (what is clipped — a coat's markings — left out: its clip, the body or the head, is measured)
+EXT = """const ext = () => { const svg = document.querySelector('.nade-stage svg'), inv = svg.getScreenCTM().inverse(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    svg.querySelectorAll('.nade-cat :is(path, ellipse, circle, rect)').forEach((el) => {
+      if (el.closest('defs, [clip-path]')) return;
+      const m = inv.multiply(el.getScreenCTM()), cs = getComputedStyle(el), h = cs.stroke && cs.stroke !== 'none' ? (parseFloat(cs.strokeWidth) || 0) * Math.hypot(m.a, m.b) / 2 : 0, L = el.getTotalLength(), n = Math.max(12, Math.ceil(L / 4));
+      for (let i = 0; i <= n; i++) { const q = el.getPointAtLength(L * i / n), p = new DOMPoint(q.x, q.y).matrixTransform(m); x0 = Math.min(x0, p.x - h); y0 = Math.min(y0, p.y - h); x1 = Math.max(x1, p.x + h); y1 = Math.max(y1, p.y + h); } });
+    return [x0, y0, x1, y1]; };"""
+
+def test_the_cat_stays_whole_inside_its_stage(b):
+    # fix round 1 (the review's Important 1): nothing of the cat is cut off by the stage's edges — in both poses, every tail and paw
+    # state, the ears every way with the head leant as far as it goes either way, a grown cat and a kitten (each part's reach its own,
+    # so each part's states in turn cover every mix of them)
+    r = json.loads(ev(b, "(async () => { " + FRESH + EXT + """ await go('nekojima', 12); const out = {};
+      for (const id of ['kuro', 'ko1']) for (const pose of ['loaf', 'belly']) {
+        const runs = [].concat(['sway', 'thump', 'up'].map((v) => [['tail', v]]), ['rest', 'knead', 'swat', 'clamp'].map((v) => [['paws', v]]),
+          ...['up', 'flick', 'flat'].map((e) => [-12, 0, 12].map((l) => [['ears', e], ['lean', l]])));
+        let u = [1e9, 1e9, -1e9, -1e9];
+        for (const run of runs) { NADE.close('route'); NADE.open(y(), id); NADE.run('pose', pose); run.forEach(([k, v]) => NADE.run(k, v));
+          const e = ext(); u = [Math.min(u[0], e[0]), Math.min(u[1], e[1]), Math.max(u[2], e[2]), Math.max(u[3], e[3])]; }
+        out[id + ' ' + pose] = u.map((v) => Math.round(v * 10) / 10); }
+      NADE.close('route'); return JSON.stringify(out); })()"""))
+    assert len(r) == 4, r
+    for k, (x0, y0, x1, y1) in r.items():
+        assert x0 >= 0 and y0 >= 0 and x1 <= 360 and y1 <= 420, (k, r[k])   # its reach: left, top, right, foot
 
 def test_the_petting_lines_are_voiced_and_checked(b):
     # spec §6: every line the hero says petting is in talkLines() as his (so 生成 makes the clips); the eight parts are named; every cat's
