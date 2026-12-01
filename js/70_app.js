@@ -81,6 +81,10 @@ function route() {
   const held = document.querySelector('.eat-scene[data-at], .cr-result[data-at]');
   if (held && location.hash !== held.dataset.at) { history.replaceState(null, '', location.pathname + location.search + held.dataset.at); return; }
   const r = currentRoute();
+  // a place not to be opened now (2026-12-01, 71c_town.js placeLanding: the liner's deck and dining room with no tour aboard) — loaded,
+  // reloaded or typed: where one lands instead, the URL put right, said why
+  const land = typeof placeLanding === 'function' ? placeLanding(r.name) : '';
+  if (land) { history.replaceState(null, '', location.pathname + location.search + land); return route(); }
   const view = document.getElementById('view');
   if (r.name !== animRoute && typeof TALK !== 'undefined') TALK.close();   // another page: a talk left open there ends (and the sounds it kept down come back)
   const opened = r.name !== animRoute || animForce; animRoute = r.name; animForce = false;

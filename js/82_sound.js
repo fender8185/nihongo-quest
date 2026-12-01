@@ -178,7 +178,8 @@ const SND = (() => {
     street: { off: 'concrete' }, town: { off: 'concrete' }, station: { off: 'concrete' }, sento: { off: 'concrete' },
     shrine: { off: 'gravel' }, oku: { off: 'gravel' }, castle: { off: 'gravel' }, shokudo: { off: 'concrete' }, izakaya: { off: 'wood' }, room: { off: 'wood' }, kominkan: { off: 'concrete' }, kyoshitsu: { off: 'wood' }, rairai: { off: 'concrete' }, sushi: { off: 'concrete' }, chinatown: { off: 'concrete' }, platform: { off: 'concrete' }, chinadori: { off: 'concrete' }, onsen: { off: 'concrete' },
     yudori: { off: 'geta' }, yubatake: { off: 'geta' },   // 湯の花温泉 (2026-11-23): geta on the stones, カランコロン (SYNTH steps-geta)
-    ryokan: { off: 'wood' }, washitsu: { off: 'tatami' }   // 旅館「花月」 (2026-11-24): the lobby's boards in slippers; 桜の間's tatami (SYNTH steps-tatami)
+    ryokan: { off: 'wood' }, washitsu: { off: 'tatami' },   // 旅館「花月」 (2026-11-24): the lobby's boards in slippers; 桜の間's tatami (SYNTH steps-tatami)
+    deck: { off: 'wood' }, dining: { off: 'wood' }   // ロイヤル・かもめ号 (2026-12-01): the deck's teak planks; the dining room's carpet, soft underfoot
   };
   const groundOf = (place, kind) => { const g = GROUND[place]; return g ? g[kind] || g.off : ''; };
   // ---- each place's background: [layer, how loud by day, by night] (sounds/amb-<layer>-1.m4a, looping); room: through the window,
@@ -210,6 +211,8 @@ const SND = (() => {
     ryokan: [['garden', 0.5, 0.45], ['birds', 0.16, 0], ['insects', 0, 0.1]],   // 旅館「花月」's lobby (2026-11-24): quiet, the garden's water through the window (its 鹿威し: RYOKAN.mount)
     washitsu: [['river', 0.14, 0.12], ['birds', 0.28, 0], ['garden', 0.1, 0.08], ['insects', 0, 0.14]],   // 桜の間: the river far below the 広縁's window, the mountain's birds
     izakaya: [['izakaya', 0.6, 0.6]],
+    deck: [['waves', 0.6, 0.55], ['wind', 0.5, 0.42], ['gulls', 0.4, 0]],   // the liner's deck (2026-12-01): the sea below, the wind up there, gulls by day (no ship's hum to be had: the sea and the wind)
+    dining: [['restaurant', 0.5, 0.45], ['waves', 0.1, 0.1]],   // its dining room: the room's murmur and its plates, the sea faint through the hull
     shop: [['clock', 0.5, 0.5]],
     room: [['birds', 0.18, 0], ['insects', 0, 0.07]]
   };
@@ -220,7 +223,8 @@ const SND = (() => {
     town: [['bike', 40, 90, 0.5, 'day']], street: [['piyo', 50, 110, 0.6, '']], station: [['chime', 70, 140, 0.5, '']],
     onsen: [['diesel-horn', 70, 150, 0.12, ''], ['crow', 90, 180, 0.15, 'day']],   // 湯の花 (2026-11-23): the diesel's horn far off down the valley
     yudori: [['geta', 9, 22, 0.55, '']], yubatake: [['geta', 16, 36, 0.4, ''], ['crow', 90, 180, 0.12, 'day']],   // visitors in geta going by (2026-11-23)
-    ryokan: [['furin', 14, 34, 0.3, '']], washitsu: [['furin', 18, 40, 0.2, ''], ['kon', 24, 48, 0.14, '']]   // 旅館「花月」: its wind chime; up in 桜の間 the 鹿威し heard faint from the garden below
+    ryokan: [['furin', 14, 34, 0.3, '']], washitsu: [['furin', 18, 40, 0.2, ''], ['kon', 24, 48, 0.14, '']],   // 旅館「花月」: its wind chime; up in 桜の間 the 鹿威し heard faint from the garden below
+    deck: [['gull', 30, 70, 0.25, 'day']], dining: [['dishes', 24, 60, 0.12, '']]   // the liner (2026-12-01): a gull close by; plates set down at the buffet
   };
   // more while something stands there (2026-11-23): the 朝市 at the harbour — people about it, gulls after the fish (ICHIBA)
   const MARKET = () => typeof ICHIBA === 'object' && ICHIBA.now();
@@ -331,6 +335,8 @@ const USE_SND = {
   'onsen.gate': 'tick', 'onsen.clock': 'tick', 'onsen.post': 'letter', 'onsen.ashiyu': 'plop', 'onsen.annai': 'slide-door', 'onsen.jobs': 'paper', 'onsen.map': 'paper', 'onsen.rick': 'cushion',   // 湯の花駅前 (2026-11-23)
   'harbor.sushi': 'slide-door', 'harbor.sakana': 'flop', 'harbor.himono': 'rustle', 'harbor.yaki': 'sizzle',
   'sushi.stool': 'sit', 'sushi.table': 'dishes', 'sushi.menu': 'paper', 'sushi.fuda': 'paper', 'sushi.case': 'sparkle', 'sushi.gyotaku': 'paper',
+  'deck.chair': 'cushion', 'deck.pool': 'splash', 'deck.scope': 'switch', 'deck.ukiwa': 'place', 'deck.bell': ['desk-bell', 'desk-bell'], 'deck.rail': 'gull', 'deck.bridge': 'knock',   // ロイヤル・かもめ号 (2026-12-01): the bell rung twice
+  'dining.table': 'dishes', 'dining.buffet': 'dishes', 'dining.mado': 'cloth', 'dining.lamp': 'sparkle',
   'rairai.pass': 'sizzle', 'rairai.register': 'suzu', 'rairai.table': 'dishes', 'rairai.menu': 'paper', 'rairai.poster': 'paper', 'rairai.tank': 'splash', 'rairai.toilet': 'door-close',
   'chinadori.ranran': 'suzu', 'chinadori.fuku': 'rustle', 'chinadori.toka': 'pour', 'chinadori.rairai': 'dishes', 'chinadori.kuriya': 'sizzle', 'chinadori.kohaku': 'furin', 'chinadori.board': 'paper',
   'kominkan.keiji': 'paper', 'kominkan.neko': 'meow', 'kominkan.hana': 'rustle', 'kominkan.nobori': 'cloth', 'kominkan.tokei': 'tick', 'kominkan.jitensha': 'bike',

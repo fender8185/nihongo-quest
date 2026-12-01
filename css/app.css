@@ -3368,6 +3368,34 @@ svg.defs-only { position: absolute; width: 0; height: 0; overflow: hidden; }
 .sky .hero.npc.ic-shopper, .sky .hero.npc.ic-shopper::before { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.su-r, .su-l, .su-neta) { animation: none; } }
 .yard[data-place="sushi"] .npc-gen .arm { display: none; }   /* 源さん's own arms put away: his floating hands do the work over the counter (no arms on the chibi, 2026-11-14) */
+/* ロイヤル・かもめ号 aboard (2026-12-01, dk- the deck, dn- the dining room): the funnel's smoke now and then (a few puffs, then a long
+   while clear), the radar turning, the pool's light swaying, its splash (dkpool: drops up out of it and back), the bell swung on its
+   bracket (dkbell: its own ring, not the generic one turning the whole group round the land's corner), the telescope turned (dkscope),
+   the lifebuoy swinging on its hook (dkbuoy); in the dining room the chef's knife drawn through the roast (his hands on their own, his
+   arms put away, not to be tapped), the chandelier's drops twinkling (dnlamp), the sea through the portholes by the clock outside
+   (--dn-out: body's --day, the room's own --day held at 1) */
+.sky .land .dk-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dkPuff 15s ease-out infinite; }
+@keyframes dkPuff { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 3% { opacity: .75; } 30% { transform: translate(-74px, -6px) scale(1.9); opacity: 0; } 100% { transform: translate(-74px, -6px) scale(1.9); opacity: 0; } }   /* blown back off the funnel's top, never up among the buttons on a phone */
+.sky .land .dk-radar { transform-box: fill-box; transform-origin: center; animation: fxFan 3.6s linear infinite; }
+.sky .land .dk-sway { animation: dkSway 3.2s ease-in-out infinite alternate; } @keyframes dkSway { from { transform: translate(-5px, -.6px); } to { transform: translate(5px, .6px); } }
+.sky .land .dk-drop { transform-box: fill-box; transform-origin: center; opacity: 0; } .sky .land [data-fx="dkpool"].splash .dk-drop { animation: dkDrop .9s ease-out 2; }
+@keyframes dkDrop { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: 1; } 55% { opacity: 1; transform: translate(var(--dx, 0), -22px) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--dx, 0) * 1.5), 2px) scale(.7); } }
+.sky .land [data-fx="dkbell"].ring { animation: none !important; }
+.sky .land .dk-bell { transform-box: fill-box; transform-origin: 50% 0; } .sky .land [data-fx="dkbell"].ring .dk-bell { animation: dkBell 1.9s ease-out; }
+@keyframes dkBell { 0% { rotate: 0deg; } 8% { rotate: 22deg; } 22% { rotate: -18deg; } 38% { rotate: 13deg; } 54% { rotate: -8deg; } 70% { rotate: 4deg; } 86% { rotate: -1.6deg; } 100% { rotate: 0deg; } }
+.sky .land .dk-scope { transform-box: fill-box; transform-origin: 50% 60%; } .sky .land [data-fx="dkscope"].turn .dk-scope { animation: dkScope 2.3s ease-in-out; }
+@keyframes dkScope { 0%, 100% { rotate: 0deg; } 25% { rotate: -9deg; } 60% { rotate: 6deg; } 80% { rotate: 2deg; } }
+.sky .land .dk-buoy { transform-box: fill-box; transform-origin: 50% 0; } .sky .land [data-fx="dkbuoy"].sway .dk-buoy { animation: dkBuoy 1.7s ease-out; }
+@keyframes dkBuoy { 0% { rotate: 0deg; } 12% { rotate: 14deg; } 32% { rotate: -10deg; } 52% { rotate: 6deg; } 74% { rotate: -3deg; } 100% { rotate: 0deg; } }
+body { --dn-out: var(--day); }
+.sky .land .dn-night { opacity: calc(1 - var(--dn-out, 1)); transition: opacity 3s; }
+.sky .hero.npc.dn-chef, .sky .hero.npc.dn-chef::before { pointer-events: none; } .sky .hero.dn-chef .arm { display: none; } .sky .hero.dn-chef .head { animation: heroNod 3.2s ease-in-out infinite; }
+.sky .land .dn-knife, .sky .land .dn-fork { transform-box: fill-box; transform-origin: 50% 50%; }
+.sky .land .dn-knife { animation: dnKnife 1.3s ease-in-out infinite; } @keyframes dnKnife { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(-3px, 3.4px); } 60% { transform: translate(1.6px, 1px); } }
+.sky .land .dn-fork { animation: dnFork 2.6s ease-in-out infinite; } @keyframes dnFork { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, .8px); } }
+.sky .land .dn-drop { transform-box: fill-box; transform-origin: center; } .sky .land [data-fx="dnlamp"].twinkle .dn-drop { animation: dnTwinkle .5s ease-in-out 4 alternate; }
+@keyframes dnTwinkle { to { fill: #fff6cc; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.dk-puff, .dk-radar, .dk-sway, .dk-drop, .dk-bell, .dk-scope, .dk-buoy, .dn-knife, .dn-fork, .dn-drop) { animation: none !important; } .sky .hero.dn-chef .head { animation: none; } }
 /* ---------- the phone type scale (2026-11-26, test.4; the survey of 79 screens at 390×664) ----------
    On a phone the Chinese reads at --fs-read／--fs-sec／--fs-label (16／14／13: set once in the typography section), nothing the
    player needs under 12 px; the Japanese text keeps its size, furigana too. Where the room is fixed — a board's figures, a fare

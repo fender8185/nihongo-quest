@@ -589,6 +589,7 @@ def test_each_place_has_clouds_of_its_own_and_gulls_over_the_sea(b):
 
 def test_every_thing_to_use_has_its_button_and_its_moving_part(b):
     r = json.loads(ev(b, "(async () => { " + FRESH + TOWN_AT + """ fake([]); state.town.stops = { station: 1, sento: 1, shrine: 1, castle: 1 }; const miss = [];
+      CRUISE.aboard = () => true;   // the liner's deck and dining room open only while a tour is aboard (test_cruise_places.py): open for this look round
       for (const [p, list] of Object.entries(PLACE_USE)) { await go(p === 'yard' ? 'outside' : p, p === 'izakaya' ? 21 : 12);
         list.filter((t) => !t.when || t.when()).forEach((t) => { if (!y().querySelector(`.use-btn[data-use="${t.id}"]`)) miss.push(p + '.' + t.id); if (t.fx && !y().querySelector(`.land [data-fx="${t.fx}"]`)) miss.push(p + '.' + t.fx); }); }
       return JSON.stringify(miss); })()"""))

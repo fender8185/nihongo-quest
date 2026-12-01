@@ -10,6 +10,8 @@
 // Kept with the progress (state.cruise, synced): done { trip: day }, on: the trip under way { trip, step: its next stop, place:
 // where the passengers are } — left halfway, the ship stays in and they wait there. On this device: nq_cruise_told (the day the
 // ship far out was told of), nq_cruise_force (the test site's 町の手帳 called that trip).
+// Aboard (2026-12-01, t7–t10): docked, its gangway is a way up to its deck (rampBtn; the deck and dining room: 71z_ship.js) — open while
+// the tour is aboard (aboard: the group on the ship, or on the quay with the deck next), else shut and landed on the quay (71c_town.js).
 const CRUISE = (() => {
   const C = () => (typeof TOWN !== 'undefined' && TOWN.CRUISE) || null;
   const TOLD = 'nq_cruise_told', FORCE = 'nq_cruise_force', MORE = 'nq_cruise_more';
@@ -145,6 +147,21 @@ const CRUISE = (() => {
   function callHtml() {   // harborHtml: the ship far out, to be tapped
     if (!waiting()) return '';
     return `<button type="button" class="thing way-btn cruise-call" data-act="cruise-call" aria-label="豪華郵輪" style="margin-left:${FAR.x - 600 - 32}px;bottom:${370 - FAR.y + 2}px"><span class="tag">${ySign('ship', '豪華郵輪')}</span></button>`;
+  }
+  // the gangway as a way up to the deck (2026-12-01, spec §1.2): over its middle while the ship is docked — tapped, the hero goes up
+  // it (yGo; shut unless the tour is aboard: PLACE_SHUT.deck). Put in as the gangway comes down (start), taken away as it goes up (farewell)
+  function rampBtn() {
+    if (!docked()) return '';
+    const x = (HINGE[0] + FOOT[0]) / 2 - 600, b = 370 - (HINGE[1] + FOOT[1]) / 2 - 22;
+    return `<button type="button" class="thing way-btn dk-ramp" data-act="go-place" data-to="deck" aria-label="上船" style="margin-left:${Math.round(x - 32)}px;bottom:${Math.round(b)}px"><span class="tag">${ySign('ship', '上船')}</span></button>`;
+  }
+  // the tour is aboard (2026-12-01): a trip under way whose group is on the ship (its deck, its dining room), or on the quay with the
+  // next stop up the gangway on deck — the ship's places open (PLACE_SHUT), a reload there keeps them (placeLanding)
+  const SHIP_PLACES = ['deck', 'dining'];
+  function aboard() {
+    const t = current(); if (!t) return false;
+    const on = cs().on; if (SHIP_PLACES.includes(on.place)) return true;
+    return on.place === 'harbor' && (t.stops[nextStop(t, stepOf(t, on))] || {}).at === 'deck';
   }
 
   // ---- the people about (高橋 with his flag, the passengers, townsfolk a stop brings out): drawn as the town's, moved here ----
@@ -542,7 +559,7 @@ const CRUISE = (() => {
       if (ship) { ship.classList.remove('sailing', 'far'); ship.removeAttribute('transform'); }
       yPop(y, 770, -70, 'ボーーッ！'); SND.play('shiphorn', { vol: 0.8 });
       if (front) front.style.opacity = '';
-      tween(paced(800), (u) => { if (ramp) ramp.setAttribute('transform', rampT(u)); }, () => comeOff(t));
+      tween(paced(800), (u) => { if (ramp) ramp.setAttribute('transform', rampT(u)); }, () => { if (!y.querySelector('.dk-ramp')) y.querySelector('.yworld').insertAdjacentHTML('beforeend', rampBtn()); comeOff(t); });
     }, (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2) * 0.35 + (1 - Math.pow(1 - u, 3)) * 0.65);
   }
   // three steps on the gangway's boards, someone going down or up it
@@ -574,7 +591,8 @@ const CRUISE = (() => {
     const after = paced(ids.length * 700 + 4200), g = S.ppl.get('takahashi');
     S.t.push(setTimeout(() => {
       if (!alive()) return;
-      const ship = y.querySelector('.cruise-ship'), front = y.querySelector('.cruise-front'), ramp = y.querySelector('.cruise-ramp');
+      const ship = y.querySelector('.cruise-ship'), front = y.querySelector('.cruise-front'), ramp = y.querySelector('.cruise-ramp'), up = y.querySelector('.dk-ramp');
+      if (up) up.remove();   // no way up any more
       tween(paced(700), (u) => { if (ramp) ramp.setAttribute('transform', rampT(1 - u)); }, () => {
         if (front) front.style.opacity = '0';
         yPop(y, 770, -70, 'ボーーッ！'); SND.play('shiphorn', { vol: 0.8 });
@@ -690,7 +708,10 @@ const CRUISE = (() => {
     const on = cs().on; fix(t, on);
     S = fresh(yard, place);
     const way = from && from !== place ? WAYS[`${from}>${place}`] : null;
-    const follow = (was.carry && was.pend === place) || (from === on.place && Boolean(way));   // taken there, or come along next door
+    // off the ship on his own while their next stop is aboard (2026-12-01): they wait on it — come down after him to the quay with the
+    // dining room next, they could not go up again (aboard: the quay counts only with the deck next)
+    const stay = SHIP_PLACES.includes(from) && !SHIP_PLACES.includes(place) && SHIP_PLACES.includes((t.stops[nextStop(t, stepOf(t, on))] || {}).at);
+    const follow = (was.carry && was.pend === place) || (from === on.place && Boolean(way) && !stay);   // taken there, or come along next door
     if (follow) { on.place = place; saveLocal(); MUSIC.sync(); if (typeof ICHIBA === 'object') ICHIBA.sync(); }   // the tour's music along with them, the 朝市 up for a market trip's (route drew and synced them before they were here)
     // taken there by bus to a stop the story has not opened yet (稲荷神社 before m8-1, 月の湯 before m4-1): open from now on, said
     // once (2026-11-23, spec §1.3) — the story's own opening still plays later, as m10-1's does with 白鷺城 open since m1-6
@@ -763,6 +784,6 @@ const CRUISE = (() => {
   function force() { const t = trips().find((x) => !cs().done[x.id]); if (!t) return null; cs().on = null; saveState(); setLocal(FORCE, t.id); setLocal(TOLD, ''); return t; }
   function reset() { state.cruise = { done: {}, on: null, res: {} }; saveState(); setLocal(FORCE, ''); setLocal(TOLD, ''); }
   function skipTo(id) { const k = tripIdx(id); if (k < 0) return; state.cruise = { done: Object.fromEntries(trips().slice(0, k).map((t) => [t.id, '2000-01-01'])), on: null, res: {} }; saveState(); setLocal(FORCE, id); setLocal(TOLD, ''); }
-  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, ennichi, allWritten, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
+  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, rampBtn, aboard, gangway: { foot: FOOT_W, door: DOOR_W }, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, ennichi, allWritten, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
     setPace: (k) => { pace = k; } };   // the e2e tests' whole-trip tours: the tour's waits k of their real length (the app: 1, never set)
 })();
