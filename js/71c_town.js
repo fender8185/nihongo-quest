@@ -204,7 +204,7 @@ const TOWNEV = (() => {
     return out;
   }
   // what a place shows of the town now (its shops' doors, who stands where, the mark): drawn anew when it changes
-  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out
+  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) + CRUISE.ennichi() : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out
   const festival = () => isOpen('ennichi', now());
   function castHtml(place) {
     return here(place).map(({ id, spot, host }) => { const size = T().CAST[id].size || 1, k = yScale(spot.Y) * size;
@@ -1718,7 +1718,7 @@ function stallKeeper(id, cx, feet, k) {
 // with its rope and bell, the ema board and the omikuji box. From 18 to 22 its 緣日: a row of stalls under paper lanterns — 金魚すくい,
 // やきそば, わたあめ — and the people in yukata (TOWNEV.look)
 function shrineHtml() {
-  const F = 236, fest = TOWNEV.festival();
+  const F = 236, fest = TOWNEV.festival(), fair = fest || CRUISE.ennichi();   // the stalls: at the 緣日, or by day for a tour's group (the lanterns and fireworks only at the 緣日)
   // 2026-11-10: a grove of tall cedars, a tunnel of red torii up the hill, the great torii in front, the sacred tree with its rope,
   // the hall's sweeping copper roof, its bell and rope, foxes in red bibs, leaves drifting down; by night at the 緣日 the lanterns
   // sway over the stalls and fireworks open over the trees
@@ -1876,7 +1876,7 @@ function shrineHtml() {
         <path d="M1160 ${F - 54} h40" ${hs('#6e4f3a', '#2c2440')} stroke-width="2"/><path d="M1160 ${F - 54} h40" ${hs('#9a7a5a', '#4a3c5a')} stroke-width="1" stroke-dasharray="2 2"/>${[1166, 1176, 1186, 1196].map((x, k) => `<g ${hcx('fx-sway', '#ffffff', '#8a8cae', `animation-delay:-${k * 0.4}s;animation-duration:2.2s`)}><circle cx="${x}" cy="${F - 53.4}" r="1.8"/><path d="M${x - 1.6} ${F - 52} h3.2 v8 h-3.2 Z"/><path d="M${x - 1.6} ${F - 48} h3.2 M${x - 1.6} ${F - 52} h3.2" stroke="#2b1c12" stroke-opacity=".16" stroke-width=".7"/></g>`).join('')}</g>
       <path d="M672 ${F} L700 ${F - 92}" ${hs('#c9a06a', '#3a2c40')} stroke-width="3"/><path d="M664 ${F} q4 -18 10 -26 q4 12 8 26 Z" ${hc('#b9a070', '#2a2440')}/><path d="M667.6 ${F - 1} q2.4 -12 6 -22 M672 ${F - 1} q1 -12 2.4 -21 M676.4 ${F - 1} q-.6 -10 -1.6 -18" fill="none" ${hs('#d8c08a', '#3a3450')} stroke-width=".9"/><path d="M670.6 ${F - 21} l7.4 2.4" ${hs('#8a5a30', '#1c1838')} stroke-width="2"/><path d="M675 ${F} q-1 -12 -1 -24 q4 12 7 24 Z" fill="#2b1c12" fill-opacity=".1"/>${[[600, '#d9533a'], [612, '#e8913a'], [624, '#e6c23a'], [606, '#c8453a'], [618, '#d9533a']].map(([x, c], k) => `<ellipse cx="${x}" cy="${F - 3 - (k > 2 ? 5 : 0)}" rx="7" ry="3.4" ${hc(c, '#5a3a3a')}/>`).join('')}
       ${[[180, -120, '#d9533a'], [420, -60, '#e8913a'], [520, -140, '#e6c23a'], [760, -90, '#d9533a'], [880, -150, '#e8913a'], [1040, -60, '#e6c23a'], [300, -20, '#d9533a']].map(([x, y, c], k) => leaf(x, y, k, c)).join('')}
-      ${fest ? `<g class="ennichi">${boom(240, -260, 0, '#ff9a5a')}${boom(520, -320, 1.4, '#ffd166')}${boom(860, -280, 2.8, '#7fd1ff')}${chochin(280, 700)}${chochin(704, 856)}${STALLS.map(([id, x, aw, sign, , who], k) => stall(x, 72, aw, sign, goods[id](x, 72), who, k)).join('')}</g>` : ''}
+      ${fair ? `<g class="ennichi">${fest ? `${boom(240, -260, 0, '#ff9a5a')}${boom(520, -320, 1.4, '#ffd166')}${boom(860, -280, 2.8, '#7fd1ff')}${chochin(280, 700)}${chochin(704, 856)}` : ''}${STALLS.map(([id, x, aw, sign, , who], k) => stall(x, 72, aw, sign, goods[id](x, 72), who, k)).join('')}</g>` : ''}
       <rect class="pave" x="-20" y="${F}" width="1240" height="90" style="fill:color-mix(in srgb, #d8cfbd calc(var(--day) * 100%), #2a2a48)"/>
       ${Array.from({ length: 24 }, (_, j) => `<rect x="${60 + j * 48}" y="${F + 18 + (j % 2) * 26}" width="34" height="16" rx="3" ${hc('#c9c4b8', '#3a3c5e')}/>`).join('')}
       ${busRoad()}

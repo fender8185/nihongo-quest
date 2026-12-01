@@ -12,7 +12,7 @@
 // ship far out was told of), nq_cruise_force (the test site's 町の手帳 called that trip).
 const CRUISE = (() => {
   const C = () => (typeof TOWN !== 'undefined' && TOWN.CRUISE) || null;
-  const TOLD = 'nq_cruise_told', FORCE = 'nq_cruise_force';
+  const TOLD = 'nq_cruise_told', FORCE = 'nq_cruise_force', MORE = 'nq_cruise_more';
   try { localStorage.removeItem('nq_cruise'); } catch (e) { /* the first test build's: no longer used */ }
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // how long the tour's own waits last, as a share of their real length: 1 in the app; the e2e tests' whole-trip tours set it
@@ -45,6 +45,8 @@ const CRUISE = (() => {
     return t;
   }
   const current = () => (C() && cs().on ? trip(cs().on.trip) : null);
+  // every trip written is done (2026-12-01): the licence says the next is being got ready, the harbour says so once (mount)
+  const allWritten = () => Boolean(C() && trips().length && trips().every((t) => (cs().done || {})[t.id]));
   const out = () => Boolean(current() || waiting());
   const docked = () => Boolean(current());
   const people = () => C().PEOPLE;
@@ -604,7 +606,7 @@ const CRUISE = (() => {
   function card() {
     const res = cs().res || {}, done = trips().filter((t) => (cs().done || {})[t.id]), n = done.length; if (!n) return '';
     const next = RANKS.slice().reverse().find(([k]) => k > n);
-    return `<div class="wk-card"><span class="wk-title">郵輪導覽ガイド證</span><b class="wk-rank" lang="ja">${esc(rankOf(n))}</b><span>${next ? `再帶 ${next[0] - n} 趟升「${esc(next[1])}」` : '已經是最高級了'}</span></div>
+    return `<div class="wk-card"><span class="wk-title">郵輪導覽ガイド證</span><b class="wk-rank" lang="ja">${esc(rankOf(n))}</b><span>${allWritten() ? '目前的行程都帶完了，下一趟準備中' : next ? `再帶 ${next[0] - n} 趟升「${esc(next[1])}」` : '已經是最高級了'}</span></div>
       <table class="wk-tbl"><thead><tr><th>趟</th><th>路線</th><th>評級</th><th>收入</th></tr></thead><tbody>${done.map((t) => { const r = res[t.id], g = r ? (GRADES[r.grade] || ['—'])[0] : '—';
         return `<tr><td>${trips().indexOf(t) + 1}</td><td>${esc(t.title)}</td><td${g === 'S' ? ' class="wk-s"' : ''}>${g}</td><td>${r ? `${yenStr(r.yen || 0)} 円` : '—'}</td></tr>`; }).join('')}</tbody></table>`;
   }
@@ -673,6 +675,12 @@ const CRUISE = (() => {
     stop();
     const was = { pend, carry }; pend = ''; carry = '';
     if (!C()) return;
+    // every trip written done: the next one is being got ready — said at the harbour once, on a day after the last was done (this device
+    // remembers it by the last trip's id; the day the last was done it is no news, they have just been told by the results)
+    if (place === 'harbor' && allWritten()) {
+      const last = trips()[trips().length - 1];
+      if (local(MORE) !== last.id && day() > cs().done[last.id]) { setLocal(MORE, last.id); toast('郵輪的下一趟行程還在準備中，敬請期待！', 3600); }
+    }
     if (waiting()) {   // far out at sea: said once a day out and about, seen from the harbour
       if (local(TOLD) !== day()) { setLocal(TOLD, day()); toast(place === 'harbor' ? '海上有一艘好大的郵輪！點它看看。' : '漁港外的海上，好像來了一艘好大的郵輪！', 3600); }
       if (place === 'harbor') S = fresh(yard, place);
@@ -722,6 +730,9 @@ const CRUISE = (() => {
   const tag = (id) => (id === 'all' ? { name: 'みんな', role: '遊客們' } : C() && people()[id] ? people()[id] : null);   // TALK's name and role
   // a shop of the trip under way is open for them (its keeper brought out) while they are where its stop is, or on their way into
   // it next (the 食堂's door from the town) — not all the days a trip is left halfway, nor at night when they are elsewhere
+  // the shrine's 緣日 stalls stand by day too while the group is there (or being led there) on a trip whose stop at the shrine is flagged
+  // ennichi (t8): drawn up with their keepers, the lanterns left unlit; the same hour with no trip, none (shrineHtml, PLACE_USE, TOWNEV.sig)
+  const ennichi = () => { const t = current(); if (!t) return false; const on = cs().on; return (on.place === 'shrine' || pend === 'shrine') && t.stops.some((s) => s.at === 'shrine' && s.ennichi); };
   const opens = (shop) => {
     const t = current(); if (!t) return false;
     const on = cs().on, next = t.stops[nextStop(t, stepOf(t, on))];
@@ -752,6 +763,6 @@ const CRUISE = (() => {
   function force() { const t = trips().find((x) => !cs().done[x.id]); if (!t) return null; cs().on = null; saveState(); setLocal(FORCE, t.id); setLocal(TOLD, ''); return t; }
   function reset() { state.cruise = { done: {}, on: null, res: {} }; saveState(); setLocal(FORCE, ''); setLocal(TOLD, ''); }
   function skipTo(id) { const k = tripIdx(id); if (k < 0) return; state.cruise = { done: Object.fromEntries(trips().slice(0, k).map((t) => [t.id, '2000-01-01'])), on: null, res: {} }; saveState(); setLocal(FORCE, id); setLocal(TOLD, ''); }
-  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
+  return { out, docked, waiting, current, shipSvg, rampSvg, callHtml, mount, call: () => call(), start: () => start(), next: () => next(), who, face: talkFace, tag, opens, away, lines, chorus, tune, ennichi, allWritten, result, rankOf, card, guided, preview, force, reset, skipTo, person, party, boarding, trips: () => trips(),
     setPace: (k) => { pace = k; } };   // the e2e tests' whole-trip tours: the tour's waits k of their real length (the app: 1, never set)
 })();

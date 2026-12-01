@@ -193,7 +193,8 @@ function check(T, D, opts = {}) {
         if (s.lost && (!aboard(s.lost[0]) || !Array.isArray(s.lost[1]))) bad('cruise', sw, 'lost is [a passenger aboard, [X, Y]]');
         if (s.need !== undefined && !cast[s.need]) bad('ref', sw, `needs no one called ${s.need}`);
         Object.keys(s.cast || {}).forEach((id) => { if (!cast[id]) bad('ref', sw, `no one called ${id} to bring out`); });
-        if (s.go !== undefined && !['bus', 'train', 'walk'].includes(s.go)) bad('cruise', sw, `go is bus, train or walk, not ${s.go}`);
+        if (s.go !== undefined && !['bus', 'train', 'walk', 'boat'].includes(s.go)) bad('cruise', sw, `go is bus, train, walk or boat, not ${s.go}`);
+        if (s.ennichi !== undefined && (s.ennichi !== true || s.at !== 'shrine')) bad('cruise', sw, 'ennichi: true is the shrine\'s 緣日 stalls standing by day, at a stop at the shrine');
         if (s.guide !== undefined && (!Array.isArray(s.guide) || s.guide.length !== 2)) bad('cruise', sw, 'guide is [X, Y] (a room: [u, v])');
         if (s.bus !== undefined && (s.at !== 'street' || !Number.isFinite(s.bus))) bad('cruise', sw, 'a bus pulls in on the street only, at an X');
         if (s.seat && !s.room) bad('cruise', sw, 'they sit down in a room only');

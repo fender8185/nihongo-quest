@@ -913,6 +913,68 @@ def test_the_camera_glides_over_to_takahashi_and_then_his_mark_comes_up(b):
     assert after[0]['t'] <= 1500, fr   # not long to wait
     assert r['vw'] / 4 - 1 <= r['x'] <= 3 * r['vw'] / 4 + 1, r   # him in the middle half
 
+def test_after_the_last_written_trip_the_licence_and_the_harbour_say_more_is_coming(b):
+    # 2026-12-01 (spec §1.3): every trip in TRIPS done — the notebook's licence says the next is being got ready (no 「再帶」), the
+    # rank, table and pay rows stay; the harbour says so once, on a day after the last was done (not the day itself), and not again
+    # after a reload (this device remembers it by the last trip's id). Written against the last trip in TRIPS, not t6
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ const L = TOWN.CRUISE.TRIPS[TOWN.CRUISE.TRIPS.length - 1], D = (d) => ({ h: 10, day: new Date(2026, 10, d) });
+      localStorage.removeItem('nq_cruise_more');
+      const toasts = () => [...document.querySelectorAll('.toast')].map((e) => e.textContent).filter((t) => /準備中/.test(t));
+      const go2 = async (d) => { TOWNEV.clock = D(d); location.hash = '#/harbor'; document.getElementById('view').innerHTML = ''; route(); await wait(300); };
+      // all but the last done: still 再帶 (or the top rank) — never 準備中
+      state.cruise = { done: Object.fromEntries(TOWN.CRUISE.TRIPS.slice(0, -1).map((t) => [t.id, '2026-11-09'])), on: null, res: {} }; saveState();
+      const before = CRUISE.card(), pre = CRUISE.allWritten(); await go2(10); const toast0 = toasts().length;
+      state.cruise.done[L.id] = '2026-11-10'; saveState(); const card = CRUISE.card(), post = CRUISE.allWritten();
+      await go2(10); const same = toasts().length;                       // the day the last was done
+      await go2(11); const next = toasts().length;                       // a day after
+      await go2(11); await go2(12); const again = toasts().length;       // not again
+      return JSON.stringify({ pre, post, before, card, toast0, same, next, again, mem: localStorage.getItem('nq_cruise_more'), last: L.id, rows: (card.match(/<tr>/g) || []).length, n: TOWN.CRUISE.TRIPS.length }); })()"""))
+    assert r['pre'] is False and r['post'] is True, r
+    assert '準備中' not in r['before'] and '準備中' in r['card'] and '再帶' not in r['card'] and '已經是最高級' not in r['card'], r
+    assert r['rows'] == r['n'] + 1 and '導覽' in r['card'], r   # the licence and the table stay (a row a trip, and the head's)
+    assert r['toast0'] == 0 and r['same'] == 0, r   # nothing before, nothing on the day it was done
+    assert r['next'] == 1 and r['again'] == 1 and r['mem'] == r['last'], r   # the next day once, then no more
+
+def test_a_festival_trip_puts_the_stalls_up_by_day_only_where_the_group_is(b):
+    # 2026-12-01 (spec §1.4): the shrine's 緣日 stalls (SHRINE_STALLS) stand from 18:00; a trip whose stops at the shrine are flagged
+    # ennichi has them up at 10:00 too — their keepers behind them, their things usable — while its group is there; the shrine at
+    # 10:00 with no trip has none; the same trip at 20:00 shows each stall and each keeper once (not twice)
+    r = json.loads(ev(b, "(async () => { " + FRESH + TRY + """ const C = TOWN.CRUISE; state.currentUnit = 'm6';
+      C.TRIPS.push({ id: 'tf', u: 'm6', title: '祭', stops: [stop('hi', 'harbor', [180, 56], [40, 40]), stop('sh', 'shrine', [300, 62], [180, 54], { go: 'bus', ennichi: true }),
+        stop('bye', 'harbor', [180, 56], [40, 40], { go: 'bus', bye: true })] });
+      const ids = SHRINE_STALLS.map((s) => s[0]), who = SHRINE_STALLS.map((s) => s[5]);
+      const seeAt = async (h) => { TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; location.hash = '#/shrine'; document.getElementById('view').innerHTML = ''; route(); await wait(300);
+        const v = y(); const signs = [...v.querySelectorAll('.ennichi text')].map((e) => e.textContent); return { stalls: SHRINE_STALLS.filter((q) => signs.filter((t) => t === q[3]).length === 1).length, extra: signs.length, keepers: v.querySelectorAll('.ennichi svg').length,
+          use: ids.filter((id) => v.querySelector(`.use-btn[data-use="${id}"]`)).length, fox: Boolean(v.querySelector('.use-btn[data-use="fox"]')), lamps: v.querySelectorAll('.ennichi .glow, .ennichi [class*=chochin]').length }; };
+      const none = await seeAt(10);
+      state.cruise.on = { trip: 'tf', step: 1, stop: 'sh', place: 'shrine', score: {} }; saveState();
+      const day = await seeAt(10), night = await seeAt(20), gone = (state.cruise.on = { trip: 'tf', step: 1, stop: 'sh', place: 'harbor', score: {} }, saveState(), await seeAt(10));
+      return JSON.stringify({ n: ids.length, none, day, night, gone, on: CRUISE.ennichi(), keepersKnown: who.every((k) => TOWN.YATAI[k] && TOWN.YATAI[k].at === 'shrine') }); })()"""))
+    n = r['n']
+    assert r['keepersKnown'] and n >= 7, r
+    assert r['none']['stalls'] == 0 and r['none']['use'] == 0 and r['none']['fox'], r   # 10:00, no trip: no stalls, the fox is there
+    assert r['day']['stalls'] == n and r['day']['use'] == n and not r['day']['fox'], r   # 10:00 with the group at the shrine: every stall, usable
+    assert r['day']['keepers'] >= n, r   # each with its keeper drawn
+    assert r['night']['stalls'] == n and r['night']['extra'] == r['day']['extra'] and r['night']['use'] == n and r['night']['keepers'] == r['day']['keepers'], r   # 20:00: once each, none doubled
+    assert r['gone']['stalls'] == 0 and r['gone']['use'] == 0, r   # the group elsewhere: the day's stalls are gone
+
+def test_a_trip_with_no_new_member_passes_the_checker(b):
+    # 2026-12-01 (spec §1.5): check-events takes a trip with no join, a stop gone to by boat and a shrine stop flagged ennichi — and
+    # refuses ennichi anywhere but at the shrine
+    script = """const { check, loadTown, loadWares } = require('./scripts/check-events');
+      const D = require('./scripts/data-file').load(), T = loadTown(), tr = T.CRUISE.TRIPS, last = tr[tr.length - 1], t5 = tr.find((t) => t.id === 't5');
+      const units = D.UNITS.map((u) => u.id), nextU = units[units.indexOf(last.u) + 1];
+      const mk = (f) => { const t = JSON.parse(JSON.stringify(t5)); t.id = 'tz'; t.u = nextU; delete t.join; delete t.needs; f(t); T.CRUISE.TRIPS = tr.concat([t]); return check(T, D, { chatMin: 10, wares: loadWares() }); };
+      const ok = mk((t) => { t.stops.find((s) => s.at === 'shrine').ennichi = true; t.stops[t.stops.length - 1].go = 'boat'; });
+      const bad = mk((t) => { t.stops[0].ennichi = true; });
+      const odd = mk((t) => { t.stops[1].go = 'rocket'; });
+      console.log(JSON.stringify({ ok, bad, odd, nextU }));"""
+    out = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr[-600:]
+    r = json.loads(out.stdout.strip().splitlines()[-1])
+    assert r['nextU'] and r['ok'] == [], r   # 0 problems
+    assert any('ennichi' in p for p in r['bad']) and any('go is' in p for p in r['odd']), r   # and the checker still has teeth
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":
