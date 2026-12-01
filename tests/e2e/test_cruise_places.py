@@ -3,7 +3,8 @@
 down the gangway at みなと漁港 while a tour is aboard, and nowhere near them otherwise: a tap on the ramp, a typed URL or a reload
 then lands on the quay with 「現在不能上船」. 猫島 (#/nekojima, out of doors): a tour goes out to it and back by boat (go: 'boat'),
 and once t9 is done 健二 takes the hero over in his boat in his hours at the harbour and back from the island at any hour; no one
-gets there otherwise."""
+gets there otherwise. そば処しらさぎ (#/soba, a room at 45°): its door on 白鷺城's map left of the gate, open at lunch while 源三 is in
+(11:00–14:00), else shut with the hours it keeps — and open whatever the hour to a tour's group lunching there."""
 import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser
@@ -411,6 +412,109 @@ def test_kenji_counts_as_met_at_the_harbour_once_trip_nine_is_done_and_offers_on
     assert r['late'] == {'kenji': True, 'ask': True} and r['closing'] == {'kenji': False, 'ask': None}, r   # 13:30 still; at 14:00 gone, no offer
     assert r['beach'] == {'kenji': False}, r   # met at the harbour only
     assert r['once'] == {'caps': ['⛵ 搭健二的船去猫島'], 'place': 'nekojima', 'hash': '#/nekojima', 'neko': '1'}, r   # one ride, the first
+    assert r['errs'] == [], r
+
+# そば処しらさぎ (spec §2.4), with KIT: the toasts and the words popping up caught; 源三 (where he stands, as drawn); its door on 白鷺城's
+# map tapped at an hour — where the hero is then, 源三 and where his spot behind the counter is (SPOTS.soba.kitchen), what was said
+SBKIT = """const toasts = [], realT = toast; toast = (m, ms) => { toasts.push(m); return realT(m, ms); };
+  const pops = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) pops.push(n.textContent); }))).observe(document.getElementById('view'), { childList: true, subtree: true });
+  const genzo = () => y() && y().querySelector('.npc-genzo'), kitchen = () => { const k = TOWN.SPOTS.soba.kitchen; return isoXY(k.u, k.v).map(Math.round); };
+  const door = async (h) => { await go('castle', h); const btn = y().querySelector('.use-btn[data-use="soba"]'); if (!btn) return { btn: false };
+    toasts.length = 0; pops.length = 0; btn.click(); await until(() => (y() && y().dataset.place === 'soba') || toasts.length, 8000); await wait(400);
+    const g = genzo(); return { btn: true, place: y().dataset.place, hash: location.hash, genzo: g ? XY(g).map(Math.round) : null, kitchen: kitchen(), toasts: toasts.slice(), pops: pops.slice() }; };"""
+
+def test_the_soba_shop_opens_off_the_castle_at_lunch_with_genzo(b):
+    # spec §2.4: そば処しらさぎ's door on 白鷺城's map, left of the gate — at 11:00 and at 13:59 the hero goes in (#/soba) and 源三 is behind
+    # its counter (SPOTS.soba.kitchen); at 10:59 and at 14:00 the door says 「じゅんびちゅう…」 and the hours it keeps; at 16:00 源三 is at
+    # 月の湯 as ever and not in the shop (typed: the shop without him, ruling R9)
+    r = json.loads(ev(b, "(async () => { " + FRESH + SBKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const t = PLACE_USE.castle.find((q) => q.id === 'soba'), at = {};
+      for (const [k, h] of [['11:00', 11], ['13:59', 13 + 59 / 60], ['10:59', 10 + 59 / 60], ['14:00', 14]]) at[k] = await door(h);
+      state.town.seen.genzo = 1; saveState(); await go('sento', 16); const sento = !!genzo();
+      await go('soba', 16); const shop = { place: y().dataset.place, genzo: !!genzo(), where: (TOWNEV.whereIs('genzo', 16, TOWNEV.today()) || {}).place };
+      toast = realT; return JSON.stringify({ box: t ? t.box : null, at, sento, shop, errs }); })()"""))
+    assert r['box'] and r['box'][2] < 150, r   # its door on the castle's map left of the gate (its stone base from x 150)
+    for k in ('11:00', '13:59'):
+        x = r['at'][k]
+        assert x['btn'] and x['place'] == 'soba' and x['hash'] == '#/soba' and x['genzo'] == x['kitchen'] and not x['toasts'], (k, x)   # in; 源三 behind his counter
+    for k in ('10:59', '14:00'):
+        x = r['at'][k]
+        assert x['btn'] and x['place'] == 'castle' and x['hash'] == '#/castle' and x['toasts'] == ['そば処しらさぎ 11:00〜14:00 營業。'] and 'じゅんびちゅう…' in x['pops'], (k, x)   # shut: when it opens
+    assert r['sento'] and r['shop'] == {'place': 'soba', 'genzo': False, 'where': 'sento'} and r['errs'] == [], r   # 16:00: at 月の湯, not in the shop
+
+def test_soba_is_bought_and_eaten_by_the_menus_rules(b):
+    # spec §2.4 (TOWN.MENU.soba): on a new account (m2: N5 not yet passed) ざるそば 700 and かけそば 600 are there from the first — the
+    # course's そば is 「旁邊」, no word to learn — 天ぷらそば 1,300 once 天ぷら is learned, きつねうどん 700 once うどん is; bought from 源三 (the
+    # price said his way, 〜じゃ), paid in 円, had at his counter on a screen of its own (≥3 lines of how it looks, ≥5 of how it is),
+    # stamped into 美食手帳 the first time; two foods a day — the third he is too full for, nothing paid
+    r = json.loads(ev(b, "(async () => { " + FRESH + SBKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      state.currentUnit = 'm2'; state.cruise.res = { t1: { first: 20, asks: 20, koto: 40, yen: 5000, grade: 0, day: '2026-11-10' } }; state.purse = { spent: {}, book: {} }; saveState();
+      const learn = (...ws) => { const d = todayStr(); REG.vocab.filter((v) => ws.includes(jaPlain(v.w))).forEach((v) => { state.srs[v.key] = { b: 3, due: addDays(d, 9), n: 4, ok: 4, ng: 0, s: 9, d: 5, last: addDays(d, -2), intro: addDays(d, -20), lrn: addDays(d, -2) }; }); saveState(); };
+      const menu = async () => { closeModal(); y().querySelector('.use-btn[data-use="menu"]').click(); await until(() => document.querySelector('.menu-card'), 6000); await wait(100);
+        return [...document.querySelectorAll('.menu-card .mc-item')].map((e) => (e.classList.contains('locked') ? 'locked:' + e.querySelector('.mc-lock').textContent : e.dataset.item + (e.disabled ? ':off' : ''))); };
+      const talk = async () => { const said = []; while (document.querySelector('.talk-card')) { said.push([document.querySelector('.talk-name').firstChild.textContent, document.querySelector('.talk-ja').textContent.trim()]); document.querySelector('.talk').click(); await wait(40); } return said; };
+      const eat = async () => { await until(() => document.querySelector('.eat-scene'), 6000); const es = document.querySelector('.eat-scene'); if (!es) return null; const o = { bg: es.querySelector('.es-face').dataset.bg, look: 0, say: 0 };
+        while (es.querySelector('.es-face').dataset.mood === 'drool') { o.look += 1; es.querySelector('.es-ok').click(); await wait(60); }
+        while (document.querySelector('.eat-scene')) { o.say += 1; document.querySelector('.es-ok').click(); await wait(60); } return o; };
+      const buy = async (id) => { await menu(); document.querySelector(`.mc-item[data-item="${id}"]`).click(); await wait(100); const said = await talk(), had = await eat(); await wait(300); return { said, had, stamp: !!document.querySelector('.yen-stamp'), bal: yenBalance() }; };
+      await go('soba', 12); const first = await menu();
+      const zaru = await buy('zaru'), book = Object.keys(state.purse.book);
+      learn('天ぷら'); const second = await menu();
+      const ten = await buy('tensoba');
+      await menu(); document.querySelector('.mc-item[data-item="kake"]').click(); await wait(100); const full = await talk(), after = yenBalance();
+      learn('うどん'); const fourth = await menu(); closeModal();
+      const items = TOWN.MENU.soba.items.map((it) => [it[0], it[3], EATSCENE.way(it), (it[4].look || []).length, (it[4].say || []).length, Boolean(YEN.pic(it)), it[4].w || '']);
+      toast = realT; return JSON.stringify({ first, zaru, book, second, ten, full, after, fourth, items, keeper: TOWN.MENU.soba.keeper[0], where: YEN.where('soba'), errs }); })()"""))
+    assert r['first'] == ['zaru', 'kake', 'locked:學會「てんぷら」這個字，就能點', 'locked:學會「うどん」這個字，就能點'], r['first']   # the two soba from the first
+    assert r['zaru']['said'] == [['我', 'ざるそばを ください。'], ['源三', 'よし。700円ななひゃくえんじゃ。']] and r['zaru']['bal'] == 4300, r['zaru']   # ordered, 源三's price, paid
+    assert r['zaru']['had']['bg'] == 'soba' and r['zaru']['had']['look'] >= 3 and r['zaru']['had']['say'] >= 5, r['zaru']   # had at his counter
+    assert r['zaru']['stamp'] and r['book'] == ['zaru'], r   # into 美食手帳
+    assert r['second'][:3] == ['zaru', 'kake', 'tensoba'] and r['second'][3].startswith('locked:'), r['second']   # 天ぷら learned: 天ぷらそば
+    assert r['ten']['bal'] == 3000 and r['ten']['had']['bg'] == 'soba' and r['ten']['had']['look'] >= 3 and r['ten']['had']['say'] >= 5, r['ten']
+    assert r['full'] == [['我', 'まだ おなかが いっぱいです。'], ['源三', 'また あした どうぞ！']] and r['after'] == 3000, r   # two foods today: full, nothing paid
+    assert r['fourth'] == ['zaru', 'kake', 'tensoba', 'kitsune2'], r['fourth']   # うどん learned: きつねうどん
+    assert r['keeper'] == 'genzo' and r['where'] == 'soba' and r['errs'] == [], r
+    assert {i[0]: (i[1], i[6]) for i in r['items']} == {'zaru': (700, ''), 'kake': (600, ''), 'tensoba': (1300, '天ぷら'), 'kitsune2': (700, 'うどん')}, r['items']
+    assert all(i[2] == 'chop' and i[3] >= 3 and i[4] >= 5 and i[5] for i in r['items']), r['items']   # by chopsticks, drawn, ≥3 looks and ≥5 words each
+
+# a trip of the test's own (as t10 will go): the group at 白鷺城, lunch at そば処しらさぎ next (a room's seats: seat), back by bus — 源三
+# brought out for it (cast) whatever the hour (SHIP's stop())
+SB = """const SBTRIP = { id: 'tb', u: 'm10', title: '白鷺城', stops: [stop('hi', 'harbor', [180, 56], [40, 40]), stop('cs', 'castle', [-380, 60], [-250, 56], { go: 'bus' }),
+    stop('sb', 'soba', [6.4, 9.6], [9.0, 8.2], { room: true, seat: true, cast: { genzo: [TOWN.SPOTS.soba.kitchen.u, TOWN.SPOTS.soba.kitchen.v] } }), stop('bye', 'harbor', [180, 56], [40, 40], { go: 'bus', bye: true })] };
+  const tour = (id, place) => { if (!TOWN.CRUISE.TRIPS.some((t) => t.id === 'tb')) TOWN.CRUISE.TRIPS.push(SBTRIP);
+    state.cruise.on = { trip: 'tb', step: SBTRIP.stops.findIndex((s) => s.id === id), stop: id, place, score: {} }; saveState(); };"""
+
+def test_a_tour_lunches_at_the_soba_shop_whatever_the_hour(b):
+    # spec §2.4: at 20:00 (源三's hours there are 11–14) the shop is open to a tour's group with its lunch there next — its door lets
+    # them in, 源三 is brought out behind his counter (his hands at the noodles), the thirteen sit down; the tour seen off, it is shut again
+    r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + SBKIT + SB + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      fast(); tour('sb', 'castle'); await go('castle', 20, 'night');
+      const before = { shut: PLACE_SHUT.soba(), open: SOBA.open(), opens: CRUISE.opens('soba') };   // the group at the castle, the shop next
+      const d = await drive(() => y() && y().dataset.place === 'soba' && state.cruise.on.stop === 'bye' && !document.querySelector('.talk-card'), 60000); await wait(200);
+      const g = genzo(), there = { place: y().dataset.place, hour: TOWNEV.now(), shut: PLACE_SHUT.soba(), genzo: g ? XY(g).map(Math.round) : null, kitchen: kitchen(), hands: !!y().querySelector('.land .sb-hands'),
+        sat: document.querySelectorAll('#view .tourist.bench, #view .tourist.kneel').length, standing: tourists().filter((e) => !e.matches('.bench, .kneel')).map((e) => e.dataset.who) };
+      await drive(() => !!state.cruise.done.tb, 90000); await wait(200);
+      const box = document.querySelector('.cr-result'); if (box) box.querySelector('.crr-ok').click(); await wait(200); TALK.close();
+      toast = realT; return JSON.stringify({ before, order: d.order, there, done: Object.keys(state.cruise.done), after: { shut: PLACE_SHUT.soba(), hour: TOWNEV.now() }, errs }); })()"""))
+    assert r['before'] == {'shut': False, 'open': False, 'opens': True}, r['before']   # 20:00: not his hours, open for the tour
+    assert r['order'][:2] == ['castle', 'soba'] and r['there']['place'] == 'soba' and r['there']['hour'] == 20 and not r['there']['shut'], r
+    assert r['there']['genzo'] == r['there']['kitchen'] and r['there']['hands'], r['there']   # brought out behind his counter, at the noodles
+    assert r['there']['sat'] == 13 and r['there']['standing'] == ['takahashi'], r['there']   # the thirteen sat down, 高橋 by them
+    assert r['done'] == ['tb'] and r['after'] == {'shut': True, 'hour': 20} and r['errs'] == [], r   # seen off: shut again
+
+def test_the_shogi_board_has_genzos_word_only_when_he_is_in(b):
+    # spec §2.4: 源三's shogi board in the shop's corner — tapped while he is in (12:00), his word 「一局、どうじゃ？」 and nothing more (no
+    # game); while he is away (16:00, at 月の湯) only looked at — a word of the hero's, no word of his
+    r = json.loads(ev(b, "(async () => { " + FRESH + SBKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const tap = async () => { TALK.close(); toasts.length = 0; pops.length = 0; const btn = y().querySelector('.use-btn[data-use="shogi"]'); if (!btn) return null; btn.click();
+        await until(() => document.querySelector('.talk-card') || toasts.length, 6000); await wait(500); const c = document.querySelector('.talk-card');
+        const out = { who: c ? c.querySelector('.talk-name').firstChild.textContent : '', ja: c ? c.querySelector('.talk-ja').textContent.trim() : '', toasts: toasts.slice(), pops: pops.slice() };
+        if (c) { document.querySelector('.talk').click(); await wait(200); out.more = !!document.querySelector('.talk-card'); } return out; };
+      await go('soba', 12); const inn = await tap();
+      await go('soba', 16); const out = await tap();
+      toast = realT; return JSON.stringify({ inn, out, errs }); })()"""))
+    assert r['inn'] and r['inn']['who'] == '源三' and '一局' in r['inn']['ja'] and 'どうじゃ' in r['inn']['ja'] and not r['inn']['more'], r['inn']   # his word, only that
+    assert r['out'] and r['out']['who'] == '' and r['out']['pops'] and r['out']['toasts'], r['out']   # away: the board only looked at
     assert r['errs'] == [], r
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]

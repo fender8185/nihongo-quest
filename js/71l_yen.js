@@ -143,6 +143,7 @@ const YEN = (() => {
   // where it is had, for the scene's backdrop (EATSCENE BG): the menu's own place; a machine in the street or the station; the stalls
   const WHERE = { shokudo: 'shokudo', izakaya: 'izakaya', cafe: 'cafe', milk: 'sento', vend: 'street', bakery: 'bakery', chaya: 'chaya', butaman: 'chinatown', ryuho: 'chinatown', ekiben: 'platform', evend: 'platform', sushi: 'sushi', ichiba: 'ichiba',   // みなと寿司's counter, the 朝市 by the sea (2026-11-23)
     yunohanado: 'yudori', tamago: 'yubatake',   // 湯の花温泉 (2026-11-23): before ゆのはな堂 on 湯けむり通り, by the 湯畑's steam
+    soba: 'soba',   // そば処しらさぎ's counter (2026-12-01)
     washitsu: 'washitsu' };   // 旅館「花月」's welcome まんじゅう (TOWN.GIFTS.kangei, bg 'washitsu': no menu of its own there) — before 桜の間 (2026-11-24)
   const where = (m) => WHERE[m] || (typeof SHRINE_STALLS !== 'undefined' && SHRINE_STALLS.some(([id]) => id === m) ? 'fair' : 'shokudo');
   function eat(it, first, m) {

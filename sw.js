@@ -63,6 +63,7 @@ const PRECACHE = [
   './js/71y_front.js',
   './js/71z_ship.js',
   './js/71z_neko.js',
+  './js/71z_soba.js',
   './js/72_course.js',
   './js/73_vocab.js',
   './js/74_mistakes.js',
@@ -85,7 +86,7 @@ const PRECACHE = [
   './data.js?v=30',
   './data-n3.js?v=4',
   './events.js?v=101',
-  './pics.js?v=15',
+  './pics.js?v=16',
   './kana-strokes.js?v=1'
 ];
 // Versioned, immutable files: when the previous cache already holds the same URL, copy it instead of downloading

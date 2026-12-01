@@ -3436,6 +3436,19 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njKo3"] .nj-cat { transform-origin: 50% 70%; } .sky .land [data-fx="njKo3"].nj-tumble .nj-cat { animation: njTumble 1.4s ease-in-out; } @keyframes njTumble { 60% { rotate: -360deg; translate: -10px 0; } 100% { rotate: -360deg; translate: 0 0; } }
 .sky .land .nj-rope { transform-origin: 50% 0%; } .sky .land [data-fx="njJinja"].nj-ring .nj-rope { animation: njRope 1.9s ease-out; } @keyframes njRope { 10% { rotate: 16deg; } 30% { rotate: -12deg; } 50% { rotate: 8deg; } 70% { rotate: -4deg; } }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-rope, .nj-pine) { animation: none !important; } }
+/* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
+   left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
+   looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own
+   --day; the room is lit alike day and night) */
+.sky .land .sb-knife, .sky .land .sb-koma { transform-box: fill-box; transform-origin: 50% 50%; }
+.sky .land .sb-knife { animation: sbCut .62s ease-in-out infinite; } @keyframes sbCut { 0%, 100% { transform: translate(0, 0); } 40% { transform: translate(.8px, -4.4px); } 62% { transform: translate(0, .4px); } }
+.sky .land .sb-koma { animation: sbKoma .62s ease-in-out infinite; } @keyframes sbKoma { 0%, 50%, 100% { transform: translate(0, 0); } 66% { transform: translate(-.4px, .7px); } }
+.sky .land .sb-puff { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; }
+.sky .land [data-fx="sbnabe"].boil .sb-puff { animation: sbPuff 1s ease-out 2; } @keyframes sbPuff { 0% { opacity: 0; transform: translate(0, 4px) scale(.5); } 30% { opacity: .85; } 100% { opacity: 0; transform: translate(0, -26px) scale(1.4); } }
+body { --sb-out: var(--day); }
+.sky .land .sb-night { opacity: calc(1 - var(--sb-out, 1)); transition: opacity 3s; }
+.yard[data-place="soba"] .npc-genzo .arm { display: none; }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.sb-knife, .sb-koma, .sb-puff) { animation: none !important; } }
 /* ---------- the phone type scale (2026-11-26, test.4; the survey of 79 screens at 390×664) ----------
    On a phone the Chinese reads at --fs-read／--fs-sec／--fs-label (16／14／13: set once in the typography section), nothing the
    player needs under 12 px; the Japanese text keeps its size, furigana too. Where the room is fixed — a board's figures, a fare

@@ -73,12 +73,13 @@ def test_every_food_and_drink_is_had_its_own_way_through_a_whole_meal(b):
       }
       host.remove(); const where = Object.fromEntries(Object.keys(TOWN.MENU).map((m) => [m, YEN.where(m)]));
       return JSON.stringify({ n: items.length, bad, ways, where, bgs: EATSCENE.BG }); })()"""))
-    assert r['n'] == 63 and not r['bad'], r   # 41, 稲荷山の茶屋's three, 中華街's seven (2026-11-14: 福明's four, 龍鳳飯店's three), the station's five (2026-11-22), みなと寿司's four and the 朝市's 焼きホタテ (2026-11-23), 湯の花温泉's 温泉まんじゅう and 温泉たまご (2026-11-23)
+    assert r['n'] == 67 and not r['bad'], r   # 41, 稲荷山の茶屋's three, 中華街's seven (2026-11-14: 福明's four, 龍鳳飯店's three), the station's five (2026-11-22), みなと寿司's four and the 朝市's 焼きホタテ (2026-11-23), 湯の花温泉's 温泉まんじゅう and 温泉たまご (2026-11-23), そば処しらさぎ's four (2026-12-01)
     wh = r['where']   # each where it is had: its own backdrop (2026-11-14, the user)
     assert (wh['shokudo'], wh['izakaya'], wh['cafe'], wh['milk'], wh['vend'], wh['bakery']) == ('shokudo', 'izakaya', 'cafe', 'sento', 'street', 'bakery'), wh
     assert all(wh[m] == 'fair' for m in ('yakisoba', 'takoyaki', 'wataame', 'ringoame', 'chocobanana')) and wh['chaya'] == 'chaya' and set(wh.values()) <= set(r['bgs']), wh
     assert wh['sushi'] == 'sushi' and wh['ichiba'] == 'ichiba', wh   # at みなと寿司's counter; at the 朝市, the harbour behind (2026-11-23)
     assert wh['yunohanado'] == 'yudori' and wh['tamago'] == 'yubatake', wh   # before ゆのはな堂 on 湯けむり通り; by the 湯畑's steam (2026-11-23)
+    assert wh['soba'] == 'soba', wh   # at 源三's counter in そば処しらさぎ (2026-12-01)
     w = r['ways']
     assert set(w) == {'spoon', 'chop', 'fork', 'pick', 'kushi', 'bite', 'straw', 'tip', 'cup'}, w
     assert {'curry', 'kakigori', 'jagabata'} <= set(w['spoon']) and {'ramen', 'udon', 'gyudon', 'sakana', 'yakisoba', 'inari', 'kitsune'} <= set(w['chop']), w
@@ -87,6 +88,7 @@ def test_every_food_and_drink_is_had_its_own_way_through_a_whole_meal(b):
     assert {'gyoza', 'shoronpo', 'chukasoba'} <= set(w['chop']) and {'butaman', 'gomadango'} <= set(w['bite']) and wh['butaman'] == wh['ryuho'] == 'chinatown', w
     assert {'nigiri', 'tekka', 'tamagozushi', 'hotate'} <= set(w['chop']), w   # みなと寿司 by chopsticks, the scallop off its shell (2026-11-23)
     assert 'onsenmanju' in w['bite'] and 'onsentamago' in w['spoon'], w   # the まんじゅう bitten, the egg out of its cup by spoon (2026-11-23)
+    assert {'zaru', 'kake', 'tensoba', 'kitsune2'} <= set(w['chop']), w   # そば処しらさぎ's by chopsticks (2026-12-01)
     assert set(w['kushi']) == {'yakitori', 'gyukushi', 'ichigoame', 'budouame'} and {'melonpan', 'onigiri', 'ringoame', 'suika', 'wataame'} <= set(w['bite']), w
 
 # a backdrop's night glow keeps its own strength (2026-11-24, fix round 1): NIGHT is an inline style (opacity by the hour), and an

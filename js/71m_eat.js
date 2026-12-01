@@ -201,6 +201,39 @@ const EATSCENE = (() => {
         <ellipse cx="190" cy="298" rx="70" ry="22" fill="#e8e4da"/><ellipse cx="190" cy="300" rx="61" ry="17" fill="#9a5a26"/><ellipse cx="184" cy="296" rx="40" ry="6" fill="#c98a4a" opacity=".55"/>${k < N ? masked(uid, HOLES.slice(0, k), egg + onion) : ''}
         <path d="M120 298 A70 22 0 0 0 260 298" fill="none" stroke="#3f6aa8" stroke-width="2.4"/><path d="M126 305 C140 318 160 324 176 326" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>` };
   })();
+  // そば処しらさぎ (2026-12-01): ざるそば heaped on its round bamboo zaru — chopsticks to the heap, the nori with it, the heap going
+  // down — its cup of つゆ and the dish of wasabi and green onion by it; かけそば in the shop's black bowl (its rim red inside), the noodles
+  // slurped, then its kamaboko; 天ぷらそば the same, a prawn 天ぷら off the top first and the second last; its きつねうどん the 茶屋's
+  (() => {
+    const SOBA = '#bcab8b', SOBA_D = '#9a8768';
+    const PRAWN = '<path d="M49 42 L55 29 L57.5 36.5 L64.5 33 L56 45 Z" fill="#d4443a"/><path d="M52 40 L55.4 32.6 M55 41.6 L60.6 35.4" stroke="#f08a6a" stroke-width="1" stroke-linecap="round"/><path d="M27 65 C35 59 44 50 51 42" fill="none" stroke="#ecc46e" stroke-width="10" stroke-linecap="round"/><path d="M27.4 57.6 L46 39 M35 65 L53.6 46.4" stroke="#ecc46e" stroke-width="5" stroke-dasharray="0 6.2" stroke-linecap="round"/><path d="M30 68.4 C37.5 62.5 46 54 53.3 46" fill="none" stroke="#d6a24a" stroke-width="2.6" stroke-linecap="round"/><path d="M31 62 h.1 M37 58 h.1 M43 52 h.1 M48 46 h.1 M40 60 h.1" stroke="#f6dc98" stroke-width="2" stroke-linecap="round"/>';
+    PIECE.ebiten = `<g transform="rotate(14) scale(1.25) translate(-40 -54)">${PRAWN}</g>`;   // a prawn 天ぷら held by its middle
+    // the zaru: its outside under the rim, its rim, the woven floor; the heap on it at its size (k mouthfuls gone), the strands, the nori
+    const heap = (k) => { if (k >= N) return `<path d="M164 312 q8 -5 16 0 t16 0 M178 318 q8 -4 16 0" fill="none" stroke="${SOBA}" stroke-width="2.4" stroke-linecap="round"/>`;
+      const [w, h] = [[82, 46], [64, 36], [44, 24]][k], cx = 190, by = 316, rows = [0.2, 0.42, 0.62, 0.8];
+      return `<path d="M${cx - w} ${by} C${cx - w - 6} ${by - h * 0.75} ${cx - w * 0.45} ${by - h} ${cx} ${by - h} C${cx + w * 0.45} ${by - h} ${cx + w + 6} ${by - h * 0.75} ${cx + w} ${by} C${cx + w * 0.5} ${by + 12} ${cx - w * 0.5} ${by + 12} ${cx - w} ${by} Z" fill="${SOBA}"/>`
+        + `<path d="${rows.map((r) => { const y = by - h * r, half = w * Math.sqrt(1 - r * r) * 0.92; let d = `M${f1(cx - half)} ${f1(y)}`; for (let x = cx - half; x < cx + half - 12; x += 12) d += ' q3 -3 6 0 t6 0'; return d; }).join(' ')}" fill="none" stroke="${SOBA_D}" stroke-width="1.6" stroke-linecap="round"/>`
+        + `<path d="M${cx + w * 0.3} ${by - h * 0.95} C${cx + w * 0.8} ${by - h * 0.7} ${cx + w * 0.95} ${by - h * 0.3} ${cx + w * 0.9} ${by + 4} C${cx + w * 0.6} ${by + 9} ${cx + w * 0.4} ${by + 9} ${cx + w * 0.3} ${by + 8} C${cx + w * 0.6} ${by - h * 0.2} ${cx + w * 0.55} ${by - h * 0.6} ${cx + w * 0.3} ${by - h * 0.95} Z" fill="#8f7c5e" fill-opacity=".3"/>`
+        + `<path d="${[[-0.4, 0.86], [-0.2, 0.93], [0.02, 0.9], [0.22, 0.86], [-0.3, 0.72], [-0.08, 0.76], [0.14, 0.7], [0.34, 0.66], [-0.46, 0.6]].map(([a, b], i) => `M${f1(cx + a * w)} ${f1(by - b * h)} l${i % 2 ? 9 : 10} ${i % 3 ? -3 : 2.4}`).join(' ')}" stroke="#1f2a24" stroke-width="2" stroke-linecap="round"/>`;
+    };
+    const ZARU = `${SHADOW(196, 350, 116, 10)}<path d="M76 318 A114 34 0 0 0 304 318 L296 334 A106 30 0 0 1 84 334 Z" fill="#b48a46"/><ellipse cx="190" cy="318" rx="114" ry="34" fill="#e4c886"/><ellipse cx="190" cy="320" rx="102" ry="29" fill="#d6b26a"/>
+      <path d="M190 291 V349 M118 300 L262 340 M262 300 L118 340 M88 320 H292" stroke="#c49c52" stroke-width="1.6"/><ellipse cx="190" cy="320" rx="70" ry="20" fill="none" stroke="#c49c52" stroke-width="1.6"/><ellipse cx="190" cy="320" rx="38" ry="11" fill="none" stroke="#c49c52" stroke-width="1.6"/><path d="M78 314 A114 34 0 0 1 302 314" fill="none" stroke="#f2dca4" stroke-width="3" stroke-linecap="round"/>`;
+    const CHOKO = `${SHADOW(306, 392, 30, 5)}<path d="M282 350 L288 386 Q306 394 324 386 L330 350 Z" fill="#f4f1ea"/><path d="M316 350 H330 L324 386 Q320 389 314 390 C318 376 318 362 316 350 Z" fill="#dcd6ca"/><path d="M284 364 Q306 371 328 364 M286 377 Q306 383 326 377" fill="none" stroke="#3f5f9e" stroke-width="3"/><ellipse cx="306" cy="350" rx="24" ry="7" fill="#f4f1ea"/><ellipse cx="306" cy="351" rx="20" ry="5" fill="#3a2016"/><ellipse cx="299" cy="349.6" rx="6" ry="1.4" fill="#fff" fill-opacity=".35"/>`;
+    const YAKUMI = `${SHADOW(80, 380, 30, 4)}<ellipse cx="78" cy="374" rx="30" ry="9" fill="#f4f1ea"/><path d="M48 374 A30 9 0 0 0 108 374 L104 380 A26 7 0 0 1 52 380 Z" fill="#dcd6ca"/><path d="M60 372 q8 -10 16 -1 q-8 4 -16 1 Z" fill="#8fc45a"/>${[[84, 372], [92, 370], [88, 376], [96, 374], [80, 376]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="#e8f2c8" stroke="#6fa44a" stroke-width="1.2"/>`).join('')}`;
+    DISH.zaru = { way: 'chop', carry: ['noodles', 'noodles', 'noodles'], noodle: [SOBA, 2.2], dips: [[204, 286], [176, 294], [190, 302]], table: (k) => `${ZARU}${heap(k)}${YAKUMI}${CHOKO}` };
+    // the shop's bowl: black lacquer, red inside, a red line round it under the lip; the broth dark with soy
+    const sb = BOWL('#332e38', '#c0442e', '#8a4e22', '<path d="M106 312 C140 334 240 334 274 312" fill="none" stroke="#c0442e" stroke-width="2.4"/>');
+    const LIP = '<path d="M94 294 A96 26 0 0 0 286 294 L276 296 A86 21 0 0 1 104 296 Z" fill="#c0442e"/>';   // its rim's near half again, over what lies in it
+    const sheen = '<ellipse cx="172" cy="292" rx="46" ry="7" fill="#a8682e" opacity=".55"/>';
+    const negi = (pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#e8f2c8" stroke="#6fa44a" stroke-width="1.6"/>`).join('');
+    const kama = '<path d="M210 300 Q222 286 234 300 Z" fill="#fbf6f8"/><path d="M210 300 Q222 286 234 300" fill="none" stroke="#e86a8a" stroke-width="2.6"/>';
+    DISH.kake = { way: 'chop', steam: STEAM_BOWL, carry: ['noodles', 'kamaboko', 'noodles'], noodle: ['#d6c6a4', 2.6], dips: [[180, 300], [222, 296], [176, 298]],
+      table: (k) => `${sb.back}${sheen}${strands(k < 1 ? 8 : k < 3 ? 4 : 0, '#d6c6a4', 2.8)}${k < 2 ? kama : ''}${negi([[150, 290], [166, 300], [192, 286], [206, 304], [242, 292], [138, 302]])}${sb.front}` };
+    const prawn = (x, y, r, s) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s}) translate(-27 -65)">${PRAWN}</g>`;
+    DISH.tensoba = { way: 'chop', steam: STEAM_BOWL, carry: ['ebiten', 'noodles', 'ebiten'], noodle: ['#d6c6a4', 2.6], dips: [[186, 290], [150, 302], [214, 298]],
+      table: (k) => `${sb.back}${sheen}${strands(k < 2 ? 8 : k < 3 ? 4 : 0, '#d6c6a4', 2.8)}${negi([[136, 296], [246, 300], [262, 292]])}${k < 3 ? prawn(168, 312, 22, 2.4) : ''}${k < 1 ? prawn(134, 302, 14, 2.4) : ''}${LIP}${sb.front}` };
+    DISH.kitsune2 = DISH.kitsune;   // the 茶屋's きつねうどん, as its picture
+  })();
   // ---- フォーク・つまようじ ----
   DISH.cake = { way: 'fork', carry: ['cake', 'cake', 'berry'], dips: [[159, 288], [185, 288], [198, 262]],
     table: (k) => { const L = [150, 176, 202][k], RX = 226;
@@ -444,6 +477,14 @@ const EATSCENE = (() => {
     front: `<path d="M0 268 H360 V420 H0 Z" fill="#3e2216"/><path d="M0 268 H360" stroke="#7a4a30" stroke-width="3"/><path d="M20 290 L120 284 L96 300 L0 306 Z" fill="#fff" fill-opacity=".06"/><path d="M0 330 C120 324 240 336 360 330" stroke="#2e1a10" stroke-width="2" fill="none" opacity=".6"/>
       <path d="M38 344 l30 -14 l34 6 l-26 16 Z" fill="#f6f1e4"/><path d="M38 344 l38 8 l26 -16" fill="none" stroke="#d9cfba" stroke-width="1"/><circle cx="70" cy="338" r="4" fill="#c8322a"/>
       <ellipse cx="300" cy="352" rx="24" ry="6" fill="#000" fill-opacity=".25"/><path d="M280 312 H320 L316 350 Q300 356 284 350 Z" fill="#e8e0cc"/><path d="M281 322 H319" stroke="#8aa0b0" stroke-width="3"/><ellipse cx="300" cy="312" rx="20" ry="5" fill="#d8ccb0"/><ellipse cx="300" cy="313" rx="17" ry="3.6" fill="#a8b860"/><path d="M292 304 q-4 -8 2 -14 M304 302 q4 -8 -1 -14" stroke="#fff" stroke-opacity=".55" stroke-width="2.4" fill="none" stroke-linecap="round"/>` };
+  // そば処しらさぎ (2026-12-01): its plaster wall under the dark beam, the wooden tags hung from their rail over the kitchen, the back
+  // counter's dark wood with its pot steaming, a paper lamp's glow; the counter's warm wood
+  BG.soba = { back: () => `<rect width="360" height="268" fill="#efe4cc"/><rect width="360" height="268" fill="#ffd690" opacity=".06"/><rect width="360" height="18" fill="#3a2a1c"/><path d="M0 42 H360" stroke="#4a3424" stroke-width="6"/>
+      ${[['ざるそば', '700円'], ['かけそば', '600円'], ['天ぷらそば', '1300円'], ['きつねうどん', '700円'], ['そばゆ', 'サービス'], ['てうち', '']].map(([n, p], i) => { const x = 10 + i * 58, h = 30 + [...n].length * 16 + (p ? 14 : 0); return `<rect x="${x}" y="46" width="34" height="${h}" rx="2" fill="#e2c894"/><rect x="${x}" y="46" width="4" height="${h}" fill="#c9a870"/>${[...n].map((ch, j) => `<text x="${x + 18}" y="${67 + j * 16}" text-anchor="middle" font-size="14" font-weight="700" fill="#2b1c12" font-family="'Hiragino Mincho ProN', 'Noto Serif JP', serif">${ch === 'ー' ? '｜' : ch}</text>`).join('')}${p ? `<text x="${x + 18}" y="${46 + h - 8}" text-anchor="middle" font-size="${p.length > 4 ? 7 : 9}" font-weight="700" fill="#a8241c" font-family="'Hiragino Mincho ProN', 'Noto Serif JP', serif">${p}</text>` : ''}`; }).join('')}
+      <rect x="0" y="196" width="360" height="72" fill="#6e4a30"/><path d="M0 196 H360" stroke="#4e3220" stroke-width="3"/>${[30, 110, 190, 270].map((x) => `<rect x="${x}" y="208" width="60" height="26" rx="2" fill="none" stroke="#4e3220" stroke-width="1.6"/>`).join('')}
+      <path d="M318 196 V170 H350 V196" fill="#c9ccd2"/><ellipse cx="334" cy="170" rx="16" ry="4" fill="#e2e5ea"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"><path d="M326 160 q-8 -14 0 -26 q8 -12 0 -24"/><path d="M342 156 q-8 -14 0 -26 q8 -12 0 -24"/></g>
+      <circle cx="180" cy="22" r="72" fill="#ffe2a0" opacity=".18"/>`,
+    front: '<path d="M0 268 H360 V420 H0 Z" fill="#b8875a"/><path d="M0 268 H360" stroke="#d8a874" stroke-width="4"/><path d="M0 282 H360" stroke="#a8784a" stroke-width="2"/><path d="M0 318 C90 312 270 324 360 316 M0 372 C120 378 240 366 360 374" stroke="#a8784a" stroke-width="1.6" fill="none" opacity=".7"/>' };
   const OUTDOOR = ['street', 'bakery', 'platform', 'yudori', 'yubatake'];   // had out of a paper, not off a plate (the platform's bench: 2026-11-22; 湯の花温泉's street and 湯畑, 2026-11-23)
   let uidN = 0;
   function mount(svg, it, picSvg, still, where) {   // still: motion reduced — drawn once, then once more at the end; where: a BG key

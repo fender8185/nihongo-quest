@@ -180,7 +180,8 @@ const SND = (() => {
     yudori: { off: 'geta' }, yubatake: { off: 'geta' },   // 湯の花温泉 (2026-11-23): geta on the stones, カランコロン (SYNTH steps-geta)
     ryokan: { off: 'wood' }, washitsu: { off: 'tatami' },   // 旅館「花月」 (2026-11-24): the lobby's boards in slippers; 桜の間's tatami (SYNTH steps-tatami)
     deck: { off: 'wood' }, dining: { off: 'wood' },   // ロイヤル・かもめ号 (2026-12-01): the deck's teak planks; the dining room's carpet, soft underfoot
-    nekojima: { off: 'concrete' }   // 猫島 (2026-12-01): its old concrete quay and lane
+    nekojima: { off: 'concrete' },   // 猫島 (2026-12-01): its old concrete quay and lane
+    soba: { off: 'concrete' }   // そば処しらさぎ (2026-12-01): its 土間's stone slabs
   };
   const groundOf = (place, kind) => { const g = GROUND[place]; return g ? g[kind] || g.off : ''; };
   // ---- each place's background: [layer, how loud by day, by night] (sounds/amb-<layer>-1.m4a, looping); room: through the window,
@@ -215,6 +216,7 @@ const SND = (() => {
     deck: [['waves', 0.6, 0.55], ['wind', 0.5, 0.42], ['gulls', 0.4, 0]],   // the liner's deck (2026-12-01): the sea below, the wind up there, gulls by day (no ship's hum to be had: the sea and the wind)
     dining: [['restaurant', 0.5, 0.45], ['waves', 0.1, 0.1]],   // its dining room: the room's murmur and its plates, the sea faint through the hull
     nekojima: [['waves', 0.7, 0.6], ['gulls', 0.4, 0], ['wind', 0.25, 0.2], ['insects', 0, 0.16]],   // 猫島 (2026-12-01): the sea all round, gulls by day, a breeze, insects by night
+    soba: [['clock', 0.34, 0.34], ['steam', 0.12, 0.12]],   // そば処しらさぎ (2026-12-01): a quiet little shop — its wall clock ticking, the noodles' pot on the boil
     shop: [['clock', 0.5, 0.5]],
     room: [['birds', 0.18, 0], ['insects', 0, 0.07]]
   };
@@ -227,7 +229,8 @@ const SND = (() => {
     yudori: [['geta', 9, 22, 0.55, '']], yubatake: [['geta', 16, 36, 0.4, ''], ['crow', 90, 180, 0.12, 'day']],   // visitors in geta going by (2026-11-23)
     ryokan: [['furin', 14, 34, 0.3, '']], washitsu: [['furin', 18, 40, 0.2, ''], ['kon', 24, 48, 0.14, '']],   // 旅館「花月」: its wind chime; up in 桜の間 the 鹿威し heard faint from the garden below
     deck: [['gull', 30, 70, 0.25, 'day']], dining: [['dishes', 24, 60, 0.12, '']],   // the liner (2026-12-01): a gull close by; plates set down at the buffet
-    nekojima: [['meow', 18, 45, 0.22, ''], ['gull', 30, 70, 0.25, 'day']]   // 猫島 (2026-12-01): a cat somewhere now and then, a gull
+    nekojima: [['meow', 18, 45, 0.22, ''], ['gull', 30, 70, 0.25, 'day']],   // 猫島 (2026-12-01): a cat somewhere now and then, a gull
+    soba: [['plop', 14, 34, 0.1, ''], ['dishes', 30, 70, 0.1, '']]   // そば処しらさぎ: the pot bubbling up, a bowl set down
   };
   // more while something stands there (2026-11-23): the 朝市 at the harbour — people about it, gulls after the fish (ICHIBA)
   const MARKET = () => typeof ICHIBA === 'object' && ICHIBA.now();
@@ -342,6 +345,8 @@ const USE_SND = {
   'dining.table': 'dishes', 'dining.buffet': 'dishes', 'dining.mado': 'cloth', 'dining.lamp': 'sparkle',
   'nekojima.tora': 'purr', 'nekojima.mike': 'meow', 'nekojima.kuro': 'meow', 'nekojima.shiro': 'purr', 'nekojima.chatora': 'purr', 'nekojima.hai': 'meow', 'nekojima.hachi': 'meow', 'nekojima.ko': 'meow',   // 猫島 (2026-12-01): its cats (ko1–3 the kittens)
   'nekojima.jinja': ['suzu', 'clap'], 'nekojima.fuda': 'paper', 'nekojima.fune': 'creak',
+  'castle.soba': 'slide-door', 'soba.stool': 'sit', 'soba.table': 'dishes', 'soba.zabuton': 'cushion', 'soba.menu': 'paper', 'soba.fuda': 'paper', 'soba.shogi': 'place', 'soba.clock': 'tick',   // そば処しらさぎ (2026-12-01): a shogi piece set down
+  'soba.nabe': 'plop', 'soba.mado': 'slide-door', 'soba.kakejiku': 'paper',
   'rairai.pass': 'sizzle', 'rairai.register': 'suzu', 'rairai.table': 'dishes', 'rairai.menu': 'paper', 'rairai.poster': 'paper', 'rairai.tank': 'splash', 'rairai.toilet': 'door-close',
   'chinadori.ranran': 'suzu', 'chinadori.fuku': 'rustle', 'chinadori.toka': 'pour', 'chinadori.rairai': 'dishes', 'chinadori.kuriya': 'sizzle', 'chinadori.kohaku': 'furin', 'chinadori.board': 'paper',
   'kominkan.keiji': 'paper', 'kominkan.neko': 'meow', 'kominkan.hana': 'rustle', 'kominkan.nobori': 'cloth', 'kominkan.tokei': 'tick', 'kominkan.jitensha': 'bike',

@@ -5,7 +5,7 @@
 // unit), the walls RH high, the back corner at (ox, oy) in the land's 1200 × 900 frame. The hero and the people stand in it at X,
 // Y like everywhere out (from the world's middle, up from the bottom), all one size (k) anywhere in it; they walk the floor round
 // the furniture (WALK_BLOCK in floor units), and who is drawn over whom goes by the furniture they stand before or behind (isoZ)
-const INDOOR = ['shokudo', 'izakaya', 'kyoshitsu', 'rairai', 'sushi', 'ryokan', 'washitsu', 'dining'];   // 日本語教室 (2026-11-14), らいらいけん (2026-11-15), みなと寿司 (2026-11-23), 旅館「花月」's lobby and 桜の間 (2026-11-24) and the liner's dining room (2026-12-01) too
+const INDOOR = ['shokudo', 'izakaya', 'kyoshitsu', 'rairai', 'sushi', 'ryokan', 'washitsu', 'dining', 'soba'];   // 日本語教室 (2026-11-14), らいらいけん (2026-11-15), みなと寿司 (2026-11-23), 旅館「花月」's lobby and 桜の間 (2026-11-24), the liner's dining room and そば処しらさぎ (2026-12-01) too
 const ISO = { U: 31, RW: 22, RD: 16, RH: 8, ox: 507, oy: -259, k: 0.64, door: [0.25, 13.4], in: [2.6, 13] };
 const isoPt = (u, v, h = 0) => [ISO.ox + (u - v) * ISO.U, ISO.oy + (u + v) * ISO.U / 2 - h * ISO.U];   // in the land's svg
 const isoXY = (u, v, h = 0) => { const [x, y] = isoPt(u, v, h); return [x - 600, 370 - y]; };   // in the hero's units
@@ -57,7 +57,7 @@ function isoZ(u, v, on = 0) {
 INDOOR.forEach((pl) => Object.values(TOWN.SPOTS[pl] || {}).forEach((sp) => { if (sp.u !== undefined) { [sp.X, sp.Y] = isoXY(sp.u, sp.v, sp.h || 0); sp.foot = isoXY(sp.u, sp.v); } }));
 // how far up each place the hero walks (Y px up): the ground in front of its buildings, never up onto them (2026-11-10, the user);
 // the yard up to its house, the main road to its far pavement, a room to its floor
-const WALK_TOP = { yard: 214, street: 134, beach: 118, town: 126, harbor: 120, park: 126, shokudo: 128, izakaya: 128, station: 128, sento: 128, shrine: 128, castle: 128, oku: 124, kominkan: 128, kyoshitsu: 128, chinatown: 128, rairai: 128, platform: 128, sushi: 128, onsen: 128, yubatake: 128, ryokan: 128, washitsu: 128, deck: 128, dining: 128, nekojima: 128 };   // 湯畑 (2026-11-24): in front of its stone railing (F 236: Y 134); the liner's deck (2026-12-01) as far as its railing, the same; 猫島 (2026-12-01) to its quay's edge and the foot of its houses and steps
+const WALK_TOP = { yard: 214, street: 134, beach: 118, town: 126, harbor: 120, park: 126, shokudo: 128, izakaya: 128, station: 128, sento: 128, shrine: 128, castle: 128, oku: 124, kominkan: 128, kyoshitsu: 128, chinatown: 128, rairai: 128, platform: 128, sushi: 128, onsen: 128, yubatake: 128, ryokan: 128, washitsu: 128, deck: 128, dining: 128, nekojima: 128, soba: 128 };   // 湯畑 (2026-11-24): in front of its stone railing (F 236: Y 134); the liner's deck (2026-12-01) as far as its railing, the same; 猫島 (2026-12-01) to its quay's edge and the foot of its houses and steps
 const walkTop = (place, X) => (place === 'yard' && X !== undefined ? Math.round(214 - Math.max(0, Math.abs(X) - 300) * 0.22) : DOWN[place] ? (X === undefined ? DOWN[place].FAR : DOWN[place].top(X)) : WALK_TOP[place] || 214);   // a street seen down its length: its trapezoid (DOWN)   // the yard: a hilltop, lower towards its sides — not out over the edge
 // what stands in the way in each place (2026-11-10, the user: he walked about as if every place were flat ground): the ground the
 // things there stand on, [X0, X1, Y0, Y1] in his units — benches, crates, tables and stools, the sandbox, the beach's grassy bank
@@ -341,7 +341,10 @@ const PLACE_USE = {
     { id: 'window', name: '窗戶', box: isoBBox(0, 0.1, 1.4, 9.8, 2.7, 6.1), kind: 'do', go: isoXY(1.9, 8.2), face: 'back turn flip', pose: 'look', pick: () => (TOWNEV.now() >= 6 && TOWNEV.now() < 18 ? ['いい てんき！', ''] : ['ほしが きれい…', '']) },
     ...KYO_TABLES.map(([u0, u1, v0, v1], i) => ({ id: 'table' + i, name: '桌子', box: isoBBox(u0, u1, v0, v1, 1.3, 1.5), kind: 'seat', say: 'よし、べんきょう！', seats: KYO_CHAIRS.filter((u) => u > u0 && u < u1).map((u) => [u, 5.85, 0, 'bench turn flip']) }))],
   castle: [
-    { id: 'sakuraL', name: '櫻花', box: [0, 60, 130, 236], kind: 'do', go: [-520, 112], pose: 'reach', fx: 'sakuraL', fxc: 'shake', burst: ['#f7c6d2', '#f2b8c6', '#fbdde4'] },
+    { id: 'sakuraL', name: '櫻花', box: [0, 50, 100, 134], kind: 'do', go: [-570, 112], pose: 'reach', fx: 'sakuraL', fxc: 'shake', burst: ['#f7c6d2', '#f2b8c6', '#fbdde4'] },   // 2026-12-01: over そば処しらさぎ's roof (its crown above it)
+    // そば処しらさぎ's door (2026-12-01, spec §2.4; its front: SOBA.front, its door SOBA.DOOR [96, 140] — js/71z_soba.js): walked to and in
+    // (shut out of 源三's hours: PLACE_SHUT says when it opens)
+    { id: 'soba', name: 'そば処しらさぎ', box: [94, 184, 142, 240], kind: 'do', go: [-482, 122], back: 1, pose: 'reach', open: (y) => yGo(y.querySelector('.use-btn[data-use="soba"]') || y, 'soba') },
     { id: 'sakuraR', name: '櫻花', box: [1080, 60, 1210, 236], kind: 'do', go: [520, 112], pose: 'reach', fx: 'sakuraR', fxc: 'shake', burst: ['#f7c6d2', '#f2b8c6', '#fbdde4'] },
     { id: 'board', name: '告示牌', box: [586, 166, 664, 236], kind: 'do', go: [25, 122], back: 1, pose: 'look', toast: '白鷺城：大約四百年前建的白色天守，遠看像白鷺展開翅膀，所以叫白鷺城。' },
     { id: 'keep', name: '天守', box: [520, -250, 1070, 160], kind: 'do', go: [280, 122], back: 1, pose: 'look', wide: 'おおきい…！' },   // looked up at: seen whole (yWide; 2026-11-14), said over his head
