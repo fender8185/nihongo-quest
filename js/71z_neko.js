@@ -375,8 +375,8 @@ const NEKO = (() => {
   // a second behind and trails it along its own way, settling beside it. Its layer (z-index 300 − Y) and its button go along with it, so a
   // tap lands on it and the hero's way over is worked out then (PLACE_USE); one tapped on its way stops where it is and sits. Every 12–20 s
   // a free cat does its own doing (its fxc) unasked: no words, its sound soft. Free: not tapped a moment ago nor being petted (NADE), not in
-  // a doing, not walking, not the ginger one on her back in the sun. Motion reduced or a tour there: nothing moves. Every timer and frame
-  // stops as the island leaves the page, and while the page is hidden
+  // a doing, not walking, not the ginger one on her back in the sun. While any close-up is open neither a doing nor a stroll begins. Motion
+  // reduced or a tour there: nothing moves. Every timer and frame stops as the island leaves the page, and while the page is hidden
   const KITTENS = ['ko1', 'ko2', 'ko3'], SPEED = 40, HOLD = 6000;   // land px a second; how long a tap keeps one the hero's
   const NEAR = 70, GAP = 40, BESIDE = 30;   // a kitten following: by where its sibling set off; held behind it, along its way; settled short of it
   let M = null, pace = 1;   // the island on the page: { yard, el: each cat's parts, t: timers by name, raf, held: when each was tapped, played }
@@ -473,14 +473,18 @@ const NEKO = (() => {
     a.walk = null; a.pose = 'sit'; draw(id); put(id); drop('follow ' + id);
     if (w.kit) stop(w.kit);
   }
+  // a close-up open (NADE): the island waits — no doing nor stroll begins under it (2026-12-02, the final review: another cat's meow or
+  // purr over the petted one's purr, as if that one had meowed)
+  const petting = () => typeof NADE === 'object' && Boolean(NADE.now());
   // one free cat's own doing unasked, as a tap plays it (its part given its fxc for its time): no words, its sound soft
   function idleNow() {
+    if (petting()) return;
     const can = Object.keys(CAT_AT).filter((id) => free(id) && M.el[id].t); if (!can.length) return;
     const e = M.el[can[Math.floor(Math.random() * can.length)]], [s] = useSound('nekojima', e.t);
     yReplay(e.fx, e.t.fxc, e.t.ms || 1800); M.played.add(e.fx);
     if (s) SND.play(s, { vol: 0.25 });
   }
-  const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still()) strollNow(); strolls(); });
+  const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still() && !petting()) strollNow(); strolls(); });
   const idles = () => later('idle', T(rnd(12000, 20000)), () => { if (!still()) idleNow(); idles(); });
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
   function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); m.raf = 0; GROUND_CATS.forEach((id) => stop(id)); }

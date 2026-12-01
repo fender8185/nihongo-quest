@@ -532,10 +532,13 @@ const NADE = (() => {
     pop('カプッ', [x + 30, y - 48]); SND.play('pon'); caught();
     after(1100, () => { me.busy = false; me.held = false; drawHand(); if (me.ptr) { still(); onBelly(); } });
   }
-  // walking off (spec §3.5): プイッ, his sad face, it turns and walks off the stage (1.2 s), he says his leave line, and the card closes
+  // walking off (spec §3.5): プイッ, his sad face, it turns and walks off the stage (1.2 s), he says his leave line, and the card closes.
+  // What he had still to say is dropped and the line showing cut short (2026-12-02, the final review: lines of a cat gone said to an
+  // empty stage, 「またね」 shut 6–9 s): his leave line is the next he says
   function leave() {
     const me = cur, g = catG(); if (me.st.leaving) return;
     me.st.leaving = true; me.busy = true; me.held = false; me.full = false; me.ptr = null;
+    me.q = []; stop('line');
     ['still', 'stare', 'belly', 'heart', 'blink', 'fall', 'suri'].forEach(stop);
     me.el.querySelector('.nade-ok').disabled = true;
     me.fx = { face: 'aww' }; me.bump = 0; lean(0); look(); drawHand();
@@ -622,9 +625,13 @@ const NADE = (() => {
   }
 
   // ======== opening and closing ========
+  // a toast up now (toast()): what it says, else ''. While a close-up is open toasts are out of sight (CSS: over its title on a small
+  // phone); the last one up as it opens or while it is open is kept and shown again, 3 s, as it shuts (bye, left) — none lost, none over it
+  const toastUp = () => { const t = document.getElementById('toast'); return t && t.classList.contains('show') ? t.textContent : ''; };
   function open(yard, id) {
     const cat = CATS[id]; if (!cat || !yard || !yard.isConnected) return;
     if (document.querySelector('.eat-scene, .talk-card')) return;   // not over the 円 screens or a talk
+    const kept = (cur && cur.toast) || toastUp();   // a cat's word as it greets (yDo's toast, 0.9 s before), CRUISE's word of the day; or the one a card it replaces kept
     if (cur) end();   // one already open: replaced quietly
     const kind = LN('kind')[cat.kind] || [cat.kind, ''], still = calm(), ch = CHAR[cat.char] || SWEET;
     const el = document.createElement('div'); el.className = 'nade-scene' + (still ? ' nade-still' : '');
@@ -637,7 +644,7 @@ const NADE = (() => {
     cur = { id, cat, ch, el, svg: el.querySelector('svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,
       q: [], last: {}, said: {}, keys: {}, ids: new Set(), on: {}, fx: {}, seen: {}, closing: false,
       asleep: sleepy, woke: false, touched: false, full: false, held: false, busy: false, bump: 0, tilt: 0, ptr: null, lastAt: null, strokes: 0, floor: ch.start,
-      huffAt: -1e9, strokeSaid: -1e9, caughtAt: -1e9, loop: null, heard: -1,
+      huffAt: -1e9, strokeSaid: -1e9, caughtAt: -1e9, loop: null, heard: -1, toast: kept,
       st: { mood: ch.start, pose: 'loaf', eyes: sleepy ? 'shut' : 'open', ears: 'up', mouth: 'w', tail: 'sway', paws: 'rest', lean: 0, face: 'drool', leaving: false, purr: 0 } };
     draw();
     const me = cur, ok = el.querySelector('.nade-ok'), zb = el.querySelector('.nade-zh-btn');
@@ -651,6 +658,8 @@ const NADE = (() => {
     document.addEventListener('keydown', me.key, true); window.addEventListener('hashchange', me.route);
     document.addEventListener('pointermove', me.move); document.addEventListener('pointerup', me.up); document.addEventListener('pointercancel', me.up);
     window.addEventListener('blur', me.blur); document.addEventListener('visibilitychange', me.vis);
+    const te = document.getElementById('toast');   // one put up while it is open: the one kept now
+    if (te) { me.toasts = new MutationObserver(() => { const s = toastUp(); if (s) me.toast = s; }); me.toasts.observe(te, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true }); }
     ok.focus({ preventScroll: true });
     if (sleepy) me.zz = pop('Zz', SLEEP_AT, { stay: true });   // asleep: nothing said till it wakes
     else say(cat.char === 'kitten' ? 'kitten' : 'open');
@@ -670,25 +679,28 @@ const NADE = (() => {
     document.removeEventListener('keydown', c.key, true); window.removeEventListener('hashchange', c.route);
     document.removeEventListener('pointermove', c.move); document.removeEventListener('pointerup', c.up); document.removeEventListener('pointercancel', c.up);
     window.removeEventListener('blur', c.blur); document.removeEventListener('visibilitychange', c.vis);
+    if (c.toasts) c.toasts.disconnect();
     c.el.remove();
   }
   // bye: the hero's goodbye at once, the card a second later, the cat's own doing in the scene (a cat walking off: gone at once, nothing
-  // said); left: the cat walked off (hai's nj-away in the scene, any other just stays); route: at once, nothing said
+  // said); left: the cat walked off (hai's nj-away in the scene, any other just stays); route: at once, nothing said. Shut by either of
+  // the first two, the toast it kept is shown again, 3 s from then (still up, its time put back to 3 s: not a blink); a route change (the
+  // hero gone elsewhere) shows none
   function close(how = 'bye') {
     if (!cur) return;
-    const me = cur, cat = me.cat;
+    const me = cur, cat = me.cat, again = () => { if (me.toast) toast(me.toast, 3000); };
     if (how === 'bye') {
       if (me.closing) return;
       if (me.st.leaving) { close('left'); return; }
       me.closing = true; lift();
       me.el.querySelector('.nade-ok').disabled = true; me.q = []; stop('line');
       const bye = (LN('say').bye || [])[0]; if (bye) show(bye);
-      after(1000, () => { end(); answer(cat, cat.fxc, useOf(cat).ms || 1800, true); });
+      after(1000, () => { end(); answer(cat, cat.fxc, useOf(cat).ms || 1800, true); again(); });
       return;
     }
     if (how === 'route') stopSpeaking();
     end();
-    if (how === 'left' && me.id === 'hai') answer(cat, 'nj-away', 4200);
+    if (how === 'left') { if (me.id === 'hai') answer(cat, 'nj-away', 4200); again(); }
   }
   // what is said aloud here, for the generator (talkLines): the hero's lines
   function lines(add) { Object.values(LN('say')).forEach((ls) => ls.forEach((l) => add('hero', l[0]))); }

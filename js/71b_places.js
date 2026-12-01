@@ -507,8 +507,14 @@ function ySlide(yard) {
   next();
 }
 // a thing's part doing its doing from the start — its class off, a reflow, on again — and off once played (ms): a tap's (yDo), a cat's
-// answer as its close-up shuts (NADE), 猫島's cats' own now and then (NEKO)
-function yReplay(part, cls, ms) { part.classList.remove(cls); void part.getBoundingClientRect(); part.classList.add(cls); clearTimeout(part._fxT); part._fxT = setTimeout(() => part.classList.remove(cls), ms); }
+// answer as its close-up shuts (NADE), 猫島's cats' own now and then (NEKO). One doing a part at a time (_fxC): one still playing gives
+// way at once to another (2026-12-02, the final review: its timer cleared, it was left on for good — hai's nj-away under a quick tap's
+// nj-snub, and NEKO counted hai busy from then on)
+function yReplay(part, cls, ms) {
+  if (part._fxC && part._fxC !== cls) part.classList.remove(part._fxC);
+  part.classList.remove(cls); void part.getBoundingClientRect(); part.classList.add(cls); part._fxC = cls;
+  clearTimeout(part._fxT); part._fxT = setTimeout(() => { part.classList.remove(cls); part._fxC = null; }, ms);
+}
 function yDo(yard, t) {
   const h = yard.querySelector('.yhero'); if (!h) return;
   const [x0, y0, x1] = t.box, cx = typeof t.go === 'function' ? yh.X + 600 : (x0 + x1) / 2;

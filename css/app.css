@@ -597,7 +597,7 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 @keyframes nadeLeave { 18% { scale: -1 1; translate: 0 0; } 40% { scale: -1 1; translate: 50px -5px; } 60% { scale: -1 1; translate: 110px 0; } 80% { scale: -1 1; translate: 170px -5px; opacity: 1; } to { scale: -1 1; translate: 240px 0; opacity: 0; } }
 .nade-cat.nade-gone { visibility: hidden; }
 .nade-still, .nade-still * { animation: none !important; transition: none !important; }
-body:has(> .nade-scene) .toast { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; }   /* a toast while it is open (a cat's word as it greets) up top, not over 「またね」 on a small phone */
+body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is open (a cat's word as it greets, CRUISE's word of the day) out of sight: at the foot it covers 「またね」 on a small phone, up top the title (2026-12-02, the final review: an SE's whole title for 3.5 s) — the last one up is shown again as the card shuts (NADE.close) */
 @media (prefers-reduced-motion: reduce) { .nade-scene, .nade-scene * { animation: none !important; transition: none !important; } }
 .mc-had { margin-left: 6px; padding: 0 4px; border: 1.5px solid #c8392f; border-radius: 50%; font-style: normal; font-size: 11px; color: #c8392f; vertical-align: 3px; }
 .mc-top { margin-left: auto; display: flex; align-items: center; gap: 10px; } .mc-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .mc-purse .yen-i { width: 20px; height: 20px; }

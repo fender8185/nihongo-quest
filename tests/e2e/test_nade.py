@@ -10,7 +10,9 @@ names; a stroke slid off the stage or cancelled; no sound; five rounds leaving n
 parts touched where they are drawn.
 猫島's cats about (§4, Task 3): the six on the ground at spots of their own by the hour's band; a stroll with its layer and button going
 along; one tapped on its way stops; a kitten's sibling following; all still at home on a tour and with motion reduced; their own doings
-now and then; nothing left running once the island is left."""
+now and then; nothing left running once the island is left.
+The final review's fixes: a toast never seen over the card (kept out of sight behind it and shown again as it shuts); what the hero
+still had to say dropped as a cat walks off; the island waiting while a close-up is open; one doing a part at a time (hai's walk off)."""
 import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser
@@ -119,17 +121,21 @@ def test_mata_ne_says_goodbye_and_the_cat_answers_in_the_scene(b):
 def test_the_close_up_fits_every_screen(b):
     # spec §3.2: at every size the title, the whole stage, the bubble and the button row are on the screen from the start, nothing scrolls
     # sideways; at 360×640 the stage is at least 300 px wide and it stops growing about 420 px on a tablet or a laptop; a phone turned
-    # sideways (844×390) scrolls inside the card to reach 「またね」
+    # sideways (844×390) scrolls inside the card to reach 「またね」. A toast that comes up meanwhile (公民館's cat's word, say) is never
+    # seen over it: kept out of sight while it is open (the final review's Important 1, Ruling R5)
     sizes = [(360, 640, True), (390, 844, True), (430, 932, True), (320, 568, True), (375, 667, True), (375, 553, True), (768, 1024, False), (1280, 800, False)]
-    # as it opens (the sleeper: its bubble empty), then with the longest line in the bubble and its Chinese shown under it
+    # as it opens (the sleeper: its bubble empty), then with the longest line in the bubble and its Chinese shown under it, and a toast up
+    # (up: shown by toast(); seen: and to be seen — not hidden, not faded out; over: seen where the card is)
     measure = """(async () => { const out = [], text = (e) => { if (!e) return ''; const q = e.cloneNode(true); q.querySelectorAll('rt').forEach((r) => r.remove()); return q.textContent.trim(); };
       for (const worst of [false, true]) {
         if (worst) { NADE.run('say', 'tail'); const z = document.querySelector('.nade-zh-btn'); if (z.getAttribute('aria-pressed') !== 'true') z.click(); toast('布告欄上在找的貓……就坐在布告欄底下嘛！', 4000); }
         else { NADE.close('route'); NADE.open(document.querySelector('#view .yard'), 'tora'); }
         await new Promise((q) => setTimeout(q, 300));
         const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
+        const T = () => { const t = document.getElementById('toast'), cs = getComputedStyle(t), a = R('#toast'), c = R('.nade-card'), seen = t.classList.contains('show') && cs.visibility !== 'hidden' && +cs.opacity > 0;
+          return { up: t.classList.contains('show'), seen, over: seen && a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1], at: a }; };
         out.push({ worst, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, said: text(document.querySelector('.nade-say')), zh: text(document.querySelector('.nade-zh')),
-          title: R('.nade-title'), stage: R('.nade-stage'), bubble: R('.nade-bubble'), foot: R('.nade-foot'), ok: R('.nade-ok'), toast: worst ? R('#toast') : null }); }
+          title: R('.nade-title'), stage: R('.nade-stage'), bubble: R('.nade-bubble'), foot: R('.nade-foot'), ok: R('.nade-ok'), toast: worst ? T() : null }); }
       return JSON.stringify(out); })()"""
     steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + " await go('nekojima', 12); return 1; })()")]
     for w, h, mobile in sizes:
@@ -145,13 +151,64 @@ def test_the_close_up_fits_every_screen(b):
             for k in ('title', 'stage', 'bubble', 'foot'):
                 l, t, rr, bb = x[k]
                 assert l >= 0 and t >= 0 and rr <= x['vw'] and bb <= x['vh'], (w, h, k, x)   # on the screen from the start, no scrolling
-            if x['toast']: assert x['toast'][3] <= x['foot'][1] or x['toast'][1] >= x['foot'][3], (w, h, 'a toast over 「またね」', x)   # a greeting's toast kept clear of the buttons
+            if x['worst']: assert x['toast']['up'] and not x['toast']['seen'] and not x['toast']['over'], (w, h, 'a toast seen over the card', x)   # one is up, yet not to be seen
             sw = x['stage'][2] - x['stage'][0]
             if (w, h) == (360, 640): assert sw >= 300, (w, h, sw)
             assert sw <= 430, (w, h, sw)   # stops growing on a tablet, a laptop
     land = json.loads(out[-1])
     l, t, rr, bb = land['ok']
     assert land['sw'] <= land['vw'] and l >= 0 and t >= 0 and rr <= land['vw'] and bb <= land['vh'], land   # 「またね」 reached inside the card
+
+# the toast as a learner sees it: up (shown by toast()), and seen (not hidden, not faded out) — what it says, else ''
+SEEN = """const tst = document.getElementById('toast'), seen = () => { const cs = getComputedStyle(tst); return tst.classList.contains('show') && cs.visibility !== 'hidden' && +cs.opacity > 0 ? tst.textContent : ''; };"""
+
+def test_a_greetings_toast_never_covers_the_card(b):
+    # the final review's Important 1 (Ruling R5): shiro tapped as a learner taps it — the hero goes over, its greeting's toast goes up (three
+    # lines on an SE) and the card opens 0.9 s later — on a 320×568 iPhone SE and a 360×640 phone: from the moment it opens till the
+    # toast's own time is out (4.6 s from the tap), its title is on the screen with no toast over it, nor over any of the card, though the
+    # toast is up behind it all that while
+    js = """(async () => { %s %s await go('nekojima', 12); const want = PLACE_USE.nekojima.find((q) => q.id === 'shiro').toast;
+      const R = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
+      const meets = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
+      const btn = tap('shiro'), t0 = Date.now(); await until(() => card(), 4000); const opened = Date.now() - t0, out = [];
+      while (Date.now() - t0 < 4900) { const a = R(tst), title = R(document.querySelector('.nade-title')), s = Boolean(seen());
+        out.push({ ms: Date.now() - t0, up: tst.classList.contains('show') && tst.textContent === want, seen: s, overTitle: s && meets(a, title), overCard: s && meets(a, R(card())), title, open: Boolean(card()) });
+        await wait(100); }
+      NADE.close('route'); return JSON.stringify({ btn, opened, vw: innerWidth, vh: innerHeight, out }); })()"""
+    for w, h in ((320, 568), (360, 640)):
+        r = json.loads(ev(b, js % (FRESH, SEEN), pre=[("metrics", (w, h, True))]))
+        s = r['out']
+        assert r['btn'] and r['opened'] <= 3000 and s and all(x['open'] for x in s), (w, h, r)
+        assert s[0]['up'] and sum(x['up'] for x in s) >= 10, (w, h, [(x['ms'], x['up']) for x in s])   # its toast up behind it as it opens, and on (so this can fail)
+        for x in s:
+            l, t, rr, bb = x['title']
+            assert l >= 0 and t >= 0 and rr <= r['vw'] and bb <= r['vh'], (w, h, x)   # the title on the screen …
+            assert not x['seen'] and not x['overTitle'] and not x['overCard'], (w, h, x)   # … and no toast over it, nor over the card
+
+def test_a_toast_kept_behind_the_card_comes_back_as_it_shuts(b):
+    # Ruling R5: a toast up as the card opens is kept — out of sight behind it, it runs out there — and shown again for 3 s as the card
+    # shuts with 「またね」 (shiro's, its greeting's) or as the cat walks off (hai's); one that comes up while the card is open (CRUISE's word
+    # of the day, say) the same; one still up as it shuts, a moment from its end, is up its 3 s after; a route change (the hero gone
+    # elsewhere) brings none back
+    r = json.loads(ev(b, "(async () => { " + PETTING + SEEN + """ await go('nekojima', 12); const out = {}, word = (id) => PLACE_USE.nekojima.find((q) => q.id === id).toast;
+      const gone = () => until(() => !tst.classList.contains('show'), 6000), clear = () => { clearTimeout(toastTimer); tst.classList.remove('show'); tst.textContent = ''; };
+      const shut = async (how) => { if (how === 'bye') document.querySelector('.nade-ok').click(); else touch('back'); await until(() => !card(), 6000); const t0 = Date.now(); await wait(300); return { back: seen(), t0 }; };
+      const opened = () => ({ up: tst.classList.contains('show') ? tst.textContent : '', seen: seen() });
+      tap('shiro'); await until(() => card(), 4000); let at = opened(); await gone(); const ranOut = Boolean(card());
+      let x = await shut('bye'); await wait(1700); out.shiro = { at, ranOut, back: x.back, still: seen() }; await gone(); out.shiro.lasted = Date.now() - x.t0;
+      tap('hai'); await until(() => card(), 4000); at = opened(); await gone(); x = await shut('left'); out.hai = { at, back: x.back }; clear();
+      NADE.open(y(), 'kuro'); await until(() => card(), 2000); toast('漁港外的海上，好像來了一艘好大的郵輪！', 400); await wait(150); at = opened(); await gone();
+      x = await shut('bye'); out.mid = { at, back: x.back }; clear();
+      toast('布告欄上在找的貓……就坐在布告欄底下嘛！', 1500); NADE.open(y(), 'kuro'); await until(() => card(), 2000); await wait(1250); x = await shut('bye'); await wait(2000); out.quick = { back: x.back, still: seen() }; clear();
+      NADE.open(y(), 'kuro'); await until(() => card(), 2000); toast('漁港外的海上，好像來了一艘好大的郵輪！', 300); await gone(); NADE.close('route'); await wait(400); out.route = seen();
+      return JSON.stringify({ out, shiro: word('shiro'), hai: word('hai') }); })()"""))
+    o, cruise, poster = r['out'], '漁港外的海上，好像來了一艘好大的郵輪！', '布告欄上在找的貓……就坐在布告欄底下嘛！'
+    assert o['shiro']['at'] == {'up': r['shiro'], 'seen': ''} and o['shiro']['ranOut'], o['shiro']   # up as it opened, out of sight; run out behind it
+    assert o['shiro']['back'] == r['shiro'] and o['shiro']['still'] == r['shiro'] and 2500 <= o['shiro']['lasted'] <= 4500, o['shiro']   # back after 「またね」, its 3 s
+    assert o['hai'] == {'at': {'up': r['hai'], 'seen': ''}, 'back': r['hai']}, o['hai']   # back as it walks off
+    assert o['mid'] == {'at': {'up': cruise, 'seen': ''}, 'back': cruise}, o['mid']   # one come up while it was open
+    assert o['quick'] == {'back': poster, 'still': poster}, o['quick']   # shut a moment before its end: up its 3 s after, not a blink
+    assert o['route'] == '', o['route']   # gone elsewhere: none back
 
 def test_the_yard_redrawn_behind_it_keeps_the_close_up_and_its_goodbye(b):
     # Review focus 2: a minute tick (or a talk closing) draws the yard anew while the close-up is open — it stays open with its cat, and
@@ -362,6 +419,32 @@ def test_hai_leaves_after_five_strokes(b):
     assert f['four']['leaving'] is False and f['five']['leaving'] is True and f['five']['face'] == 'aww', f
     assert 'プイッ' in f['pops'] and f['leave'] == 1 and f['bye'] == 0 and f['closed'] and f['away'], f
     assert r['back']['leaving'] is True and r['closed'], r
+
+def test_walking_off_drops_the_lines_still_waiting(b):
+    # the final review's Important 2 (spec §3.5: プイッ, it walks off in about 1.2 s, the hero says his leave line, the card shuts): the
+    # black cat stroked at once to its roll (purr, fumi, suri and roll waiting their turns), then its tail poked every 0.75 s till it walks
+    # off — what was still waiting is dropped (the cat gone, none of it is said); his leave line is the next line he says after 「プイッ」, once
+    # it is off the stage, and the only one; the card shuts on that line's time, about 3 s from プイッ (all of it at a quarter of NADE's pace)
+    r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 12); await fresh('kuro'); NADE.setPace(0.25);
+      const log = [], t0 = performance.now(), at = () => Math.round(performance.now() - t0), realS = speakAs;
+      speakAs = (who, ja, cry) => { log.push(['said', plain(ja), at()]); return realS(who, ja, cry); };
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType === 1 && e.textContent.trim() === 'プイッ') log.push(['pop', 'プイッ', at()]); }))).observe(document.querySelector('.nade-pops'), { childList: true });
+      stroke('head', 7); const top = NADE.now(); let pokes = 0;
+      while (!NADE.now().leaving && pokes < 30) { touch('tail'); pokes++; await wait(190); }
+      await until(() => !card(), 8000); const closed = at(); speakAs = realS;
+      return JSON.stringify({ top, pokes, log, closed, gone: !card(), lines: Object.fromEntries(['purr', 'fumi', 'suri', 'roll', 'tail', 'leave', 'bye'].map((k) => [k, L1(k)])) }); })()"""))
+    log, ln = r['log'], r['lines']
+    assert r['top']['mood'] == 100 and r['top']['pose'] == 'belly' and r['gone'], r   # its roll reached; the card gone in the end
+    pui = [i for i, x in enumerate(log) if x[0] == 'pop']
+    assert len(pui) == 1, log
+    said = [x for x in log if x[0] == 'said']
+    after = [x for x in log[pui[0] + 1:] if x[0] == 'said']
+    assert [x[1] for x in after] == [ln['leave']], (after, log)   # his leave line the next and the only one said after プイッ
+    dropped = [k for k in ('purr', 'fumi', 'suri', 'roll', 'tail') if not any(x[1] == ln[k] for x in said)]
+    assert dropped, (said, log)   # some were still waiting as it walked off (so this can fail), never said
+    t_pui, t_leave = log[pui[0]][2], after[0][2]
+    assert 250 <= t_leave - t_pui <= 1000, (t_pui, t_leave, log)   # once it is off the stage (1.2 s; here 0.3 s)
+    assert r['closed'] - t_pui <= 1600, (t_pui, r['closed'], log)   # the card shut about 3 s after プイッ (here 0.8 s), not after all that was waiting
 
 def test_a_kitten_pounces_on_a_still_hand(b):
     # spec §3.5: a kitten watching a hand held still 0.7 s by its paws pounces on it — its paws clamp it, 「カプッ」, and the hero says
@@ -668,6 +751,41 @@ def test_idle_doings_come_now_and_then(b):
         k, *cls = f.split('.')
         assert r['fxc'][k] in cls, (f, r['fxc'][k])   # its own doing
     assert r['pops'] == [] and r['errs'] == [], r   # no words
+
+def test_the_island_waits_while_a_close_up_is_open(b):
+    # the final review's Minor 3: with motion and NEKO at a tenth of its pace, the black cat's close-up open — for 5 s (50 s of the island's
+    # time: a doing every 12–20 s, a stroll every 25–45 s) no cat does a doing of its own, none plays its sound (no other cat's meow or purr
+    # over the petted one's) and none gets up to stroll; the card shut, the doings come again
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      NEKO.setPace(0.1); await go('nekojima', 12); const played = [], realP = SND.play; SND.play = (n, o) => { played.push(n); return realP(n, o); };
+      NADE.open(y(), 'kuro'); await until(() => card(), 2000); const d = doings(), walked = new Set(), t0 = Date.now();
+      while (Date.now() - t0 < 5000) { GROUND.forEach((id) => { if (pose(id) === 'walk') walked.add(id); }); await wait(100); }
+      const during = { open: Boolean(card()), fx: d.fx.filter(own), played: played.slice(), walked: [...walked] };
+      NADE.close('route'); d.fx.length = 0; played.length = 0; await until(() => d.fx.filter(own).length > 0, 6000);
+      const after = { fx: d.fx.filter(own), played: played.slice() }; NEKO.setPace(1); SND.play = realP;
+      return JSON.stringify({ during, after, errs }); })()"""))
+    assert r['during'] == {'open': True, 'fx': [], 'played': [], 'walked': []}, r['during']   # all still under it
+    assert r['after']['fx'] and r['errs'] == [], r   # its doings again once it is shut
+
+def test_hai_tapped_again_as_it_walks_off_is_let_be_after(b):
+    # the final review's Minor 4: hai walked off its close-up (nj-away in the scene, 4.2 s) and tapped again at once — its greeting
+    # (nj-snub) takes the walk off's place, which is taken off then, not left on for good: neither is on once played (well within the
+    # walk off's 4.2 s), and NEKO counts it free again: the only cat left free on the island (each other one's part marked), it does its
+    # own doing again in time (once a tap's hold, 6 s, is over)
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + PET + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      NEKO.setPace(0.1); await go('nekojima', 12); const p = part('hai'), cls = () => [...p.classList];
+      tap('hai'); await until(() => card(), 4000); NADE.setPace(1); touch('back'); await until(() => !card(), 8000);
+      const atClose = cls(); tap('hai'); const t0 = Date.now(), retap = cls();
+      await until(() => card(), 3000); const opened = Boolean(card()); NADE.close('route');
+      Object.keys(NEKO.CAT_AT).filter((id) => id !== 'hai').forEach((id) => part(id).classList.add('nqt-held'));
+      const d = doings(); await until(() => cls().length === 0, 5000); const clear = { at: Date.now() - t0, cls: cls() };
+      await until(() => d.fx.includes('njHai.nj-snub'), 12000); const again = d.fx.filter((f) => f.startsWith('njHai.'));
+      Object.keys(NEKO.CAT_AT).forEach((id) => part(id).classList.remove('nqt-held')); NEKO.setPace(1);
+      return JSON.stringify({ atClose, retap, opened, clear, again, errs }); })()"""))
+    assert 'nj-away' in r['atClose'], r   # walking off in the scene as its card shut (so this can fail)
+    assert 'nj-snub' in r['retap'] and 'nj-away' not in r['retap'] and r['opened'], r   # the greeting in its place at once
+    assert r['clear']['cls'] == [] and r['clear']['at'] <= 3000, r['clear']   # nothing left on once played (nj-snub's 1.4 s)
+    assert r['again'] and all(f == 'njHai.nj-snub' for f in r['again']) and r['errs'] == [], r   # free again: its own doing, unasked
 
 def test_reduced_motion_keeps_them_still(b):
     # spec §4: motion reduced — no stroll (NEKO.strollNow: false) and no doing of their own (2.5 s at a tenth of NEKO's pace: 25 s); the
