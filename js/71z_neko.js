@@ -223,7 +223,7 @@ const NEKO = (() => {
   function head(co, hx, hy, r, o = {}) {
     const e = Array.isArray(co.eye) ? co.eye : [co.eye, co.eye], k = r / 8.8;
     const P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`;
-    const ears = `<path d="M${P(-8.8, -1)} L${P(-8.2, -10)} Q${P(-7.8, -11)} ${P(-7, -10.4)} L${P(-2.8, -6.6)} Z" ${K(co.p ? co.p[1] || co.p[0] : co.c)} ${OUT}/><path d="M${P(8.8, -1)} L${P(8.2, -10)} Q${P(7.8, -11)} ${P(7, -10.4)} L${P(2.8, -6.6)} Z" ${K(co.c)} ${OUT}/>
+    const ears = `<path d="M${P(-8.8, -1)} L${P(-8.2, -10)} Q${P(-7.8, -11)} ${P(-7, -10.4)} L${P(-2.8, -6.6)} Z" ${K(co.p ? co.p[1] || co.p[0] : co.c)} ${OUT}/><path d="M${P(8.8, -1)} L${P(8.2, -10)} Q${P(7.8, -11)} ${P(7, -10.4)} L${P(2.8, -6.6)} Z" ${KX('nj-ear', co.c)} ${OUT}/>
       <path d="M${P(-7.6, -3.6)} L${P(-7.4, -8.2)} L${P(-4.6, -6)} Z M${P(7.6, -3.6)} L${P(7.4, -8.2)} L${P(4.6, -6)} Z" ${K(co.ear)}/>`;
     const face = `<ellipse cx="${f(hx)}" cy="${f(hy)}" rx="${f(8.8 * k)}" ry="${f(7.6 * k)}" ${K(co.c)} ${OUT}/>`;
     let marks = '';
@@ -368,6 +368,7 @@ const NEKO = (() => {
   // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
+    COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
@@ -375,25 +376,28 @@ const NEKO = (() => {
 WALK_BLOCK.nekojima = [[NEKO.BENCH.x - 604, NEKO.BENCH.x - 506, NEKO.BENCH.foot - 6, NEKO.BENCH.foot + 12],
   [NEKO.HAKO[0][0] - 604, NEKO.HAKO[1][0] + 44 - 600, 370 - NEKO.HAKO_TOP - 22 - 4, 370 - NEKO.HAKO_TOP - 22 + 16]];
 
-// ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, walking
-// off, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the shrine
-// (a bow, its bell), the sign (read), 健二's boat (back to みなと with him) ----
+// ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, turning its
+// head away, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the
+// shrine (a bow, its bell), the sign (read), 健二's boat (back to みなと with him). 2026-12-02 (嚕貓): each cat within reach then opens its
+// close-up (NADE) after its greeting; the grey one only turns its head away at first (nj-snub) — it walks off (nj-away) once it leaves
+// its close-up; the tuxedo up on the roof is out of reach ----
 PLACE_USE.nekojima = (() => {
   const { F, CAT_AT, FX, catBox, GROUND_CATS, BENCH, WALL, HAKO, HAKO_TOP, SIGN, STEPS, BOAT } = NEKO;
   const near = (id, dx = -42) => { const [x, y] = CAT_AT[id]; return [x - 600 + dx, GROUND_CATS.includes(id) ? Math.max(16, 370 - y) : 122]; };   // beside one on the ground; a step to the side of one up on a thing (not in front of it: it hidden behind him)
   const box = (id) => { const [x0, y0, x1, y1] = catBox(id).map(Math.round), w = Math.max(34, x1 - x0), h = Math.max(30, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; return [Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(cx + w / 2), Math.round(cy + h / 2)]; };
   const cat = (id, name, more) => Object.assign({ id, name, box: box(id), kind: 'do', go: near(id), back: GROUND_CATS.includes(id) ? 0 : 1, pose: GROUND_CATS.includes(id) ? 'crouch' : 'look', fx: FX(id), over: 1 }, more);
+  const nade = (id) => ({ open: (y) => NADE.open(y, id) });   // its close-up
   return [
-    cat('tora', '虎斑貓', { say: 'ゴロゴロ…', fxc: 'nj-purr', ms: 2600 }),
-    cat('mike', '三花貓', { say: 'ニャーン！', fxc: 'nj-meow', ms: 1800 }),
-    cat('kuro', '黑貓', { say: 'ふわぁ〜', fxc: 'nj-yawn', ms: 2200, go: near('kuro', -50) }),
-    cat('shiro', '白貓', { say: '…ペロッ', fxc: 'nj-blink', ms: 2600, go: near('shiro', 42), toast: '白貓的眼睛一藍一黃（オッドアイ），慢慢眨了一下眼——貓的「我喜歡你」。' }),
-    cat('chatora', '橘貓', { say: 'ゴロ〜ン', fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }),
-    cat('hai', '灰貓', { say: 'プイッ', fxc: 'nj-away', ms: 4200, go: [STEPS.x - 600 + 40, 124], toast: '石像旁邊坐著一隻一動也不動的灰貓……原來是真的貓！' }),
+    cat('tora', '虎斑貓', Object.assign({ say: 'ゴロゴロ…', fxc: 'nj-purr', ms: 2600 }, nade('tora'))),
+    cat('mike', '三花貓', Object.assign({ say: 'ニャーン！', fxc: 'nj-meow', ms: 1800 }, nade('mike'))),
+    cat('kuro', '黑貓', Object.assign({ say: 'ふわぁ〜', fxc: 'nj-yawn', ms: 2200, go: near('kuro', -50) }, nade('kuro'))),
+    cat('shiro', '白貓', Object.assign({ say: '…ペロッ', fxc: 'nj-blink', ms: 2600, go: near('shiro', 42), toast: '白貓的眼睛一藍一黃（オッドアイ），慢慢眨了一下眼——貓的「我喜歡你」。' }, nade('shiro'))),
+    cat('chatora', '橘貓', Object.assign({ say: 'ゴロ〜ン', fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }, nade('chatora'))),
+    cat('hai', '灰貓', Object.assign({ say: '…', fxc: 'nj-snub', ms: 1400, go: [STEPS.x - 600 + 40, 124], toast: '石像旁邊坐著一隻一動也不動的灰貓……原來是真的貓！' }, nade('hai'))),
     cat('hachi', '黑白貓', { say: 'ニャ…？', fxc: 'nj-wake', ms: 2400 }),
-    cat('ko1', '小貓', { say: 'ミャッ！', fxc: 'nj-bat', ms: 1800 }),
-    cat('ko2', '小貓', { say: 'ミャー！', fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }),
-    cat('ko3', '小貓', { say: 'ミィ…', fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }),
+    cat('ko1', '小貓', Object.assign({ say: 'ミャッ！', fxc: 'nj-bat', ms: 1800 }, nade('ko1'))),
+    cat('ko2', '小貓', Object.assign({ say: 'ミャー！', fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }, nade('ko2'))),
+    cat('ko3', '小貓', Object.assign({ say: 'ミィ…', fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }, nade('ko3'))),
     { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + 90, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
     { id: 'teibo', name: '堤防', box: [WALL.x0, WALL.top - 10, WALL.x1, F], kind: 'sit', seats: [20, 58, 96, 134].map((d) => WALL.x0 + d - 600), top: 370 - WALL.top, dep: 130, say: 'うみの かぜ…' },
     { id: 'hako', name: '魚箱', box: [HAKO[0][0], HAKO_TOP - 6, HAKO[1][0] + 40, HAKO_TOP + 24], kind: 'sit', seats: HAKO.map(([x]) => x + 20 - 600), top: 370 - HAKO_TOP, dep: 370 - HAKO_TOP - 22 },

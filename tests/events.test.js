@@ -352,3 +352,18 @@ test('健二\'s boat (FERRY): its lines are checked as an event\'s, who sails wa
   assert.deepEqual(kinds(ferry(F, ['beach', 'pier'])), ['ferry']);   // no such spot there
   assert.deepEqual(kinds(ferry(F, ['island', 'boat'])), ['ferry']);   // a place not drawn
 });
+test('嚕貓 (NADE): its lines, parts and kinds are checked at m1 — a bare kanji, an above-level word, a line with no Chinese, a moment with no line, a part not named', () => {
+  const KEYS = ['open', 'stroke', 'purr', 'fumi', 'suri', 'roll', 'belly', 'bite', 'tail', 'leave', 'bye', 'kitten', 'caught', 'wake'];
+  const say = Object.fromEntries(KEYS.map((k) => [k, [['かわいい！', '好可愛！']]]));
+  const part = Object.fromEntries(['head', 'ear', 'cheek', 'chin', 'back', 'tail', 'paw', 'belly'].map((k) => [k, ['{花|はな}', '花']]));
+  const nade = (o) => check(town([ev()], { NADE: Object.assign({ say, part, kind: { kuro: ['{黒猫|くろねこ|黑貓}', '黑貓'] } }, o) }), DATA);
+  assert.deepEqual(nade({}), []);
+  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { bye: [['また 見て！', '再看！']] }) })), ['bare-kanji']);
+  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { purr: [['{経済|けいざい}！', '經濟！']] }) })), ['level']);   // past the first unit, not glossed
+  assert.deepEqual(kinds(nade({ kind: { kuro: ['{黒猫|くろねこ}', '黑貓'] } })), ['unknown']);   // not in the course, not glossed
+  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { wake: [['おはよう。']] }) })), ['nade']);   // no Chinese
+  const less = Object.assign({}, say); delete less.caught;
+  assert.deepEqual(kinds(nade({ say: less })), ['nade']);   // a moment with no line for it
+  const parts = Object.assign({}, part); delete parts.paw;
+  assert.deepEqual(kinds(nade({ part: parts })), ['nade']);
+});

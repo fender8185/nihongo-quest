@@ -509,5 +509,5 @@ PLACE_USE.yudori = (() => {
     thing('yukataya', 'yukataya', { name: 'ゆかた屋', when: () => YUDORI.isOpen('yukataya'), say: 'きれい…！', open: (y) => YUDORI.yukataya(y) }),   // its hours (ruling 26); its card: a 浴衣 to buy (2026-11-25)
     thing('yukatayashut', 'yukataya', { name: 'ゆかた屋（準備中）', when: () => !YUDORI.isOpen('yukataya'), pick: () => ['しまってる…', YUDORI.shutSay('yukataya')] }),   // shut: when it opens, and a knock (fix round 2)
     thing('kanmi', 'kanmi', { name: '甘味処', say: 'あまい におい…', toast: '甘味処（日式甜點店）：紅色大傘下的長椅，坐著吃糰子、喝茶。' }),
-    { id: 'neko', name: '貓', box: [Math.round(cx - 30 * k), Math.round(cy - 22 * k), Math.round(cx + 30 * k), Math.round(cy + 10 * k)], over: 1, kind: 'do', go: [Math.round(YUDORI.half(YUDORI.H - p) - 14), Math.round(YUDORI.H - p)], back: 1, pose: 'crouch', say: 'ニャ…', fx: 'neko', fxc: 'stir', ms: 2200 }];
+    { id: 'neko', name: '貓', box: [Math.round(cx - 30 * k), Math.round(cy - 22 * k), Math.round(cx + 30 * k), Math.round(cy + 10 * k)], over: 1, kind: 'do', go: [Math.round(YUDORI.half(YUDORI.H - p) - 14), Math.round(YUDORI.H - p)], back: 1, pose: 'crouch', say: 'ニャ…', fx: 'neko', fxc: 'stir', ms: 2200, open: (y) => NADE.open(y, 'yudori') }];   // its close-up (嚕貓, 2026-12-02)
 })();

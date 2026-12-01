@@ -550,6 +550,32 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 .es-foot { display: flex; justify-content: flex-end; align-items: center; margin: 6px 0 10px; } .es-zh-btn[hidden], .es-ok[hidden] { display: none; } .es-ok { width: 100%; }
 .es-card .zh-btn { color: #8a7a6e; border-color: #e0d2bc; }   /* the card's own beige, by day and by night */
 @media (prefers-reduced-motion: reduce) { .eat-scene, .es-bubble.pop { animation: none; transition: none; } }
+/* 嚕貓 (NADE, 2026-12-02): a cat's close-up, laid out as the eating one — the card, the cat's kind as its title, the stage (360 × 420: a
+   finger strokes it, so it never scrolls or zooms the page), the hero's line in a bubble, 中文 and 「またね」 at the foot. The stage as big
+   as lets the whole card be seen at once (the screen's height less the title, a bubble of two lines and its Chinese, the foot and the
+   gaps: 240 px), 300 px across or more on a 360 × 640 phone, 396 at most; a phone on its side scrolls inside the card. Motion reduced
+   (or the page told so: nade-still), nothing on it moves */
+.nade-scene { position: fixed; inset: 0; z-index: 77; display: grid; place-items: center; padding: 12px; background: rgba(40, 24, 12, .5); animation: talkIn .25s ease-out; }
+.nade-card { position: relative; box-sizing: border-box; width: min(420px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border-radius: 20px; text-align: center; background: radial-gradient(120% 80% at 50% 30%, #fff8e8, #f4e2c4); color: #3a2c24; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
+.nade-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.6; }
+.nade-stage { position: relative; margin: 4px auto 0; width: min(100%, 396px, max(240px, calc((100vh - 240px) * .857))); width: min(100%, 396px, max(240px, calc((100dvh - 240px) * .857))); touch-action: none; user-select: none; -webkit-user-select: none; }
+.nade-stage svg { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(90, 60, 30, .12); }
+.nade-hero[data-face="aww"] .es-brow { visibility: hidden; }   /* his own brows give way to the sad ones of that face */
+.nade-pops { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }
+.nade-pop { position: absolute; transform: translate(-50%, -50%); font: 800 20px/1.25 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #c8642c; white-space: nowrap; text-shadow: 0 0 3px #fff6e8, 0 0 3px #fff6e8, 0 0 6px #fff6e8; animation: nadeRise 1.4s ease-out forwards; }
+.nade-pop.nade-stay { color: #6a7a9a; animation: none; }   /* the sleeper's Zz: up till it wakes */
+.nade-pop-zh { display: none; font-size: 12px; font-weight: 700; color: #6a5a4e; } .nade-zh-on .nade-pop-zh { display: block; }
+@keyframes nadeRise { from { opacity: 0; translate: 0 6px; } 15%, 70% { opacity: 1; } to { opacity: 0; translate: 0 -26px; } }
+.nade-bubble { position: relative; margin: 8px 0 0; padding: 8px 12px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
+.nade-bubble::before { content: ''; position: absolute; left: 50%; top: -8px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
+.nade-bubble.nade-pop-in { animation: kotoBump .3s ease-out; }
+.nade-say { margin: 0; min-height: 1.85em; font-size: 16px; font-weight: 700; line-height: 1.85; } .nade-zh { margin: 0; font-size: 12.5px; line-height: 1.4; color: #8a7a6e; }
+.nade-foot { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
+.nade-card .nade-zh-btn { flex: none; color: #8a7a6e; border-color: #e0d2bc; } .nade-card .nade-zh-btn[aria-pressed="true"] { opacity: 1; color: #5a4a3e; border-color: #c9b496; }
+.nade-ok { flex: 1; min-height: 40px; font-size: 16px; } .nade-ok:disabled { opacity: .75; cursor: default; }
+.nade-still, .nade-still * { animation: none !important; transition: none !important; }
+body:has(> .nade-scene) .toast { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; }   /* a toast while it is open (a cat's word as it greets) up top, not over 「またね」 on a small phone */
+@media (prefers-reduced-motion: reduce) { .nade-scene, .nade-scene * { animation: none !important; transition: none !important; } }
 .mc-had { margin-left: 6px; padding: 0 4px; border: 1.5px solid #c8392f; border-radius: 50%; font-style: normal; font-size: 11px; color: #c8392f; vertical-align: 3px; }
 .mc-top { margin-left: auto; display: flex; align-items: center; gap: 10px; } .mc-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .mc-purse .yen-i { width: 20px; height: 20px; }
 .mc-none { margin: 0 0 8px; font-size: 13px; color: var(--fg-3); }
@@ -3403,7 +3429,7 @@ body { --dn-out: var(--day); }
    (nj-yawn), the white one stopping its wash for a slow blink (nj-blink), the ginger rolling about on its back (nj-roll), the grey one by
    the stone cat walking off and back (nj-away), the tuxedo on the roof waking (nj-wake), the kittens batting the float (nj-bat),
    pouncing (nj-pounce) and tumbling over (nj-tumble); the shrine's bell rope swung (nj-ring) */
-.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz), .sky .land :is(.nj-cat, .nj-rope, .nj-pine) { transform-box: fill-box; }
+.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-ear), .sky .land :is(.nj-cat, .nj-rope, .nj-pine) { transform-box: fill-box; }
 .sky .land .nj-cat .nj-tail { animation: njTail 3.4s ease-in-out infinite alternate; } @keyframes njTail { from { rotate: -6deg; } to { rotate: 7deg; } }
 .sky .land :is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]) .nj-tail { animation-duration: 1.3s; }
 .sky .land :is([data-fx="njTora"], [data-fx="njHachi"]) .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; } @keyframes njBreathe { 50% { scale: 1.02 1.07; } }
@@ -3428,6 +3454,10 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njChatora"] .nj-paw { transform-origin: 50% 100%; } .sky .land [data-fx="njChatora"].nj-roll .nj-paw { animation: njPaddle .25s ease-in-out 8 alternate; } @keyframes njPaddle { to { scale: 1 .8; } }
 .sky .land [data-fx="njHai"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njHai"].nj-away .nj-cat { animation: njAway 4s ease-in-out; }
 @keyframes njAway { 0% { translate: 0 0; opacity: 1; } 12% { translate: 0 0; scale: -1 1; } 40% { translate: -34px -4px; scale: -1 1; opacity: 0; } 70% { translate: 30px 0; scale: 1 1; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+/* 2026-12-02 (嚕貓): the grey one's greeting — its head turned away, an ear flicked (nj-snub, 1.2 s); it walks off (nj-away) only once it
+   has left its close-up */
+.sky .land [data-fx="njHai"].nj-snub .nj-head { animation: njSnub 1.2s ease-in-out; } @keyframes njSnub { 18%, 78% { rotate: -15deg; translate: -1px -.4px; scale: .9 1; } }
+.sky .land [data-fx="njHai"] .nj-ear { transform-origin: 30% 100%; } .sky .land [data-fx="njHai"].nj-snub .nj-ear { animation: njEarFlick .14s ease-in-out .4s 4 alternate; } @keyframes njEarFlick { to { rotate: 22deg; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-head { animation: njWake 2.2s ease-in-out; } @keyframes njWake { 20%, 70% { translate: -1px -5px; rotate: -14deg; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-ec { animation: njWakeShut 2.2s ease-in-out; } @keyframes njWakeShut { 25%, 65% { opacity: 0; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-eo { animation: njWakeOpen 2.2s ease-in-out; } @keyframes njWakeOpen { 25%, 65% { opacity: 1; } }
@@ -3436,7 +3466,7 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njKo2"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njKo2"].nj-pounce .nj-cat { animation: njPounce 1.3s ease-in-out; } @keyframes njPounce { 10%, 30% { translate: -1px 0; scale: 1 .9; } 55% { translate: 12px -9px; scale: 1 1; } 75% { translate: 16px 0; } 100% { translate: 0 0; } }
 .sky .land [data-fx="njKo3"] .nj-cat { transform-origin: 50% 70%; } .sky .land [data-fx="njKo3"].nj-tumble .nj-cat { animation: njTumble 1.4s ease-in-out; } @keyframes njTumble { 60% { rotate: -360deg; translate: -10px 0; } 100% { rotate: -360deg; translate: 0 0; } }
 .sky .land .nj-rope { transform-origin: 50% 0%; } .sky .land [data-fx="njJinja"].nj-ring .nj-rope { animation: njRope 1.9s ease-out; } @keyframes njRope { 10% { rotate: 16deg; } 30% { rotate: -12deg; } 50% { rotate: 8deg; } 70% { rotate: -4deg; } }
-@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-rope, .nj-pine) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine) { animation: none !important; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
    looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own

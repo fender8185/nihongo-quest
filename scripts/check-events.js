@@ -422,6 +422,18 @@ function check(T, D, opts = {}) {
       if (unitIdx(FU) < 0) bad('ref', at, `no unit ${FU}`); else text(l[0], FU, at);
     });
   }
+  // 嚕貓 (TOWN.NADE, 2026-12-02): the hero's lines as he pets a cat (say), the parts' names (part) and the cats' kinds (kind) — each
+  // [Japanese, 中文], every kanji marked and a word past the first unit glossed (the harbour's cat can be petted from the first week);
+  // every line the close-up says when its moment comes there (NADE.say's keys), all eight parts named
+  const nd = T.NADE;
+  if (nd) {
+    const pair = (l, at) => { if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || !l[1]) { bad('nade', at, 'a line is [Japanese, 中文]'); return; } text(l[0], 'm1', at); };
+    ['open', 'stroke', 'purr', 'fumi', 'suri', 'roll', 'belly', 'bite', 'tail', 'leave', 'bye', 'kitten', 'caught', 'wake'].forEach((k) => { if (!Array.isArray((nd.say || {})[k]) || !nd.say[k].length) bad('nade', `nade say ${k}`, 'no line for it'); });
+    ['head', 'ear', 'cheek', 'chin', 'back', 'tail', 'paw', 'belly'].forEach((k) => { if (!(nd.part || {})[k]) bad('nade', `nade part ${k}`, 'not named'); });
+    Object.entries(nd.say || {}).forEach(([k, ls]) => (Array.isArray(ls) ? ls : [ls]).forEach((l, i) => pair(l, `nade say ${k}#${i}`)));
+    Object.entries(nd.part || {}).forEach(([k, l]) => pair(l, `nade part ${k}`));
+    Object.entries(nd.kind || {}).forEach(([k, l]) => pair(l, `nade kind ${k}`));
+  }
   // a job's guests (TOWN.GUESTS, 2026-11-24: the フロント's sumo wrestler) — a name and a look, none of the town's, the cruise's or a
   // stall's ids, a voice
   Object.entries(T.GUESTS || {}).forEach(([id, g]) => {

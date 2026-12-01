@@ -17,13 +17,21 @@ const EATSCENE = (() => {
     const svg = host.querySelector('svg'); if (!svg) return '';
     const vb = svg.getAttribute('viewBox').split(' ').map(Number), s = BW / vb[2];
     MX = BX + (1.95 - vb[0]) * s; MY = (-74.2 - vb[1]) * s;   // the mouth's middle (in the body's units: (1.95, -74.2) for every look)
+    const eyes = svg.querySelector('.eyes'), b1 = eyes && eyes.nextElementSibling, b2 = b1 && b1.nextElementSibling;   // his brows, just after his eyes (HERO: a left one and its mirror)
+    [b1, b2].forEach((b) => b && b.classList.add('es-brow'));   // named, for a face with brows of its own (NADE's aww); the eating screen's faces keep his
     svg.querySelectorAll('.arm, .eyes, .mouth').forEach((a) => a.remove());
     return svg.outerHTML.replace('<svg ', `<svg x="${BX}" y="0" width="${BW}" height="${f1(vb[3] * s)}" `);
   }
   // ---- the faces (the old eating screen's, in its 111.5 × 100 face box; its mouth (55.75, 65) set on the hero's, 1.154 times) ----
   const EYE = { star: (x, t) => `<g transform="translate(${x} 40) rotate(${f1(Math.sin(t / 180) * 10)}) scale(${(1 + 0.08 * Math.sin(t / 120)).toFixed(3)})"><path d="M0 -12 L3.2 -3.2 L12 0 L3.2 3.2 L0 12 L-3.2 3.2 L-12 0 L-3.2 -3.2 Z" fill="#ffd34a" stroke="#f0a020" stroke-width="1.4" stroke-linejoin="round"/><circle cx="-2.6" cy="-2.6" r="1.8" fill="#fff"/></g>`,
     happy: (x) => `<path d="M${x - 8} 43 Q${x} 33 ${x + 8} 43" fill="none" stroke="#2a2730" stroke-width="3.2" stroke-linecap="round"/>`,
-    heart: (x, t) => `<g transform="translate(${x} 41) scale(${(0.62 * (1 + 0.1 * Math.sin(t / 110))).toFixed(3)})"><path d="M0 14 C-9 7 -16 2 -16 -5 C-16 -10 -12 -13 -8 -13 C-4.6 -13 -2 -11 0 -8 C2 -11 4.6 -13 8 -13 C12 -13 16 -10 16 -5 C16 2 9 7 0 14 Z" fill="#f2557a"/><ellipse cx="-7" cy="-6" rx="3" ry="2" fill="#fff" fill-opacity=".7"/></g>` };
+    heart: (x, t) => `<g transform="translate(${x} 41) scale(${(0.62 * (1 + 0.1 * Math.sin(t / 110))).toFixed(3)})"><path d="M0 14 C-9 7 -16 2 -16 -5 C-16 -10 -12 -13 -8 -13 C-4.6 -13 -2 -11 0 -8 C2 -11 4.6 -13 8 -13 C12 -13 16 -10 16 -5 C16 2 9 7 0 14 Z" fill="#f2557a"/><ellipse cx="-7" cy="-6" rx="3" ry="2" fill="#fff" fill-opacity=".7"/></g>`,
+    // 嚕貓 (NADE, 2026-12-02): > < screwed shut (s: 1 the left one's >, -1 the right one's <) at a bite; round wet ones when a cat walks off
+    shut: (x, s) => `<path d="M${x - 7 * s} 33.5 L${x + 5 * s} 40 L${x - 7 * s} 46.5" fill="none" stroke="#2a2730" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    wet: (x) => `<ellipse cx="${x}" cy="41" rx="5.4" ry="6.6" fill="#2a2730"/><circle cx="${x - 1.8}" cy="38.4" r="2.1" fill="#fff"/><circle cx="${x + 1.9}" cy="43.8" r="1.1" fill="#fff"/><path d="M${x - 5.6} 47.4 Q${x} 50.6 ${x + 5.6} 47.4" fill="none" stroke="#a9dcf2" stroke-width="1.8" stroke-linecap="round"/>` };
+  // sad brows (aww), the inner ends up, drawn where his own are (the bust's es-brow, hidden under this face) in his hair's darker colour
+  const sadBrows = () => { const c = mixHex(((typeof state === 'object' && state.look) || {}).hairColor || '#6b4a32', '#000000', 0.2);
+    return `<path d="M23 25 Q31.5 23 40.5 17.6 M88.5 25 Q80 23 71 17.6" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/>`; };
   const blush = (k) => `<ellipse cx="20" cy="70" rx="${f1(10 * k)}" ry="${f1(5 * k)}" fill="#f58aa0" fill-opacity=".5"/><ellipse cx="91.5" cy="70" rx="${f1(10 * k)}" ry="${f1(5 * k)}" fill="#f58aa0" fill-opacity=".5"/>`;
   function face(m, t, dy) {   // the mood m's eyes, cheeks and mouth at time t; bob: how far chewing nods the head
     const j = (Math.sin(t / 1000 * Math.PI * 2 * 3.2) + 1) / 2, drip = 3 + (t % 1400) / 1400 * 5;
@@ -36,7 +44,9 @@ const EATSCENE = (() => {
       gulp: EYE.happy(31.8) + EYE.happy(79.2) + blush(1.1) + '<path d="M50 64 Q55.75 69 61.5 64" fill="none" stroke="#7a2e22" stroke-width="2.4" stroke-linecap="round"/>',
       sip: EYE.happy(31.8) + EYE.happy(79.2) + blush(1.15 + 0.08 * j) + '<ellipse cx="55.75" cy="66" rx="3.6" ry="3" fill="#e07a78"/>',
       puha: EYE.happy(31.8) + EYE.happy(79.2) + blush(1.1) + '<path d="M46 61 Q55.75 75 65.5 61 Z" fill="#7a2e22"/><path d="M50 66.5 Q55.75 72 61.5 66.5 Q55.75 64 50 66.5 Z" fill="#f08a96"/>',
-      bliss: EYE.heart(31.8, t) + EYE.heart(79.2, t) + blush(1.1) + '<path d="M45 61 Q55.75 77 66.5 61 Z" fill="#7a2e22"/><path d="M49.5 67.5 Q55.75 73.5 62 67.5 Q55.75 64.5 49.5 67.5 Z" fill="#f08a96"/>'
+      bliss: EYE.heart(31.8, t) + EYE.heart(79.2, t) + blush(1.1) + '<path d="M45 61 Q55.75 77 66.5 61 Z" fill="#7a2e22"/><path d="M49.5 67.5 Q55.75 73.5 62 67.5 Q55.75 64.5 49.5 67.5 Z" fill="#f08a96"/>',
+      ouch: EYE.shut(31.8, 1) + EYE.shut(79.2, -1) + blush(1.15) + '<path d="M46.4 66.6 q2.4 -3.2 4.8 0 t4.8 0 t4.8 0 t4.8 0" fill="none" stroke="#7a2e22" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      aww: (m === 'aww' ? sadBrows() : '') + EYE.wet(31.8) + EYE.wet(79.2) + blush(0.85) + '<path d="M51.6 68.6 Q55.75 65.2 59.9 68.6" fill="none" stroke="#7a2e22" stroke-width="2.4" stroke-linecap="round"/>'
     }[m] || '';
     return { art: `<g transform="translate(${f1(MX)} ${f1(MY + dy)}) scale(1.154) translate(-55.75 -65)">${art}</g>`, bob: m === 'chew' ? 1.6 * j : 0 };
   }
@@ -534,5 +544,7 @@ const EATSCENE = (() => {
     };
   }
   const way = (it) => (DRINK[it[0]] ? DRINK[it[0]][0] : DISH[it[0]] ? DISH[it[0]].way : KUSHI[it[0]] ? 'kushi' : 'bite');   // how a thing is had
-  return { mount, way, N, MEAL: START + N * BITE, BG: Object.keys(BG) };
+  // 嚕貓's close-up (NADE, 2026-12-02) draws the hero with these, not copies: his head and shoulders (bust: it sets where the faces go),
+  // a face by its mood ({ art }), the heart's path
+  return { mount, way, N, MEAL: START + N * BITE, BG: Object.keys(BG), bust: heroArt, face: (m, t = 0) => ({ art: face(m, t, 0).art }), HEART };
 })();

@@ -302,7 +302,8 @@ def test_on_the_island_kenji_waits_by_his_boat_and_takes_you_back_at_any_hour(b)
 def test_every_cat_answers_a_tap(b):
     # spec §2.3: 8–12 cats about the island in coats and poses of their own, each one to tap with a doing of its own (its part: fx) and
     # a sound (meow, purr); the bench, the seawall and the fish crates sat on, the shrine bowed to, the sign read, 健二's boat; the
-    # island's sounds — the sea, gulls by day, a cat now and then
+    # island's sounds — the sea, gulls by day, a cat now and then. 2026-12-02 (嚕貓): a cat within reach then opens its close-up (shut
+    # before the next tap); the grey one by the stone cat greets by turning its head away (nj-snub, 「…」) — still a doing of its own
     r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       state.settings.ambientVol = 1; saveState(); localStorage.setItem('nq_neko', '1');   // as if 健二 had brought the hero over
       const toasts = [], realT = toast; toast = (m, ms) => { toasts.push(m); return realT(m, ms); };
@@ -313,9 +314,9 @@ def test_every_cat_answers_a_tap(b):
       const out = {};
       for (const t of PLACE_USE.nekojima.filter((q) => !q.when || q.when())) {
         const btn = y().querySelector(`.use-btn[data-use="${t.id}"]`); if (!btn) { out[t.id] = 'no button'; continue; }
-        pops.length = 0; toasts.length = 0; fx.length = 0; TALK.close(); btn.click(); await wait(1500);
+        NADE.close('route'); pops.length = 0; toasts.length = 0; fx.length = 0; TALK.close(); btn.click(); await wait(1500);
         out[t.id] = { name: t.name, fx: t.fx || '', did: fx.slice(), pops: pops.slice(), toasts: toasts.slice(), sat: !!document.querySelector('#view .yhero.bench'), talk: !!card(), snd: useSound('nekojima', t).filter(Boolean), part: !!(t.fx && y().querySelector(`.land [data-fx="${t.fx}"]`)) }; }
-      TALK.close(); await go('nekojima', 22, 'night'); amb.night = [SND.scene(), SND.layers()]; toast = realT;
+      NADE.close('route'); TALK.close(); await go('nekojima', 22, 'night'); amb.night = [SND.scene(), SND.layers()]; toast = realT;
       const known = async (n) => Boolean(SND.SYNTH[n]) || (await fetch('sounds/' + n + '-1.m4a', { method: 'HEAD' })).ok, silent = [];
       for (const [id, x] of Object.entries(out)) { if (!x.snd || !x.snd.length) silent.push(id); else for (const n of x.snd) if (!(await known(n))) silent.push(id + ':' + n); }
       return JSON.stringify({ out, amb, silent, errs }); })()"""))
@@ -325,7 +326,8 @@ def test_every_cat_answers_a_tap(b):
     for k, x in cats.items():
         assert any(f.startswith(x['fx'] + '.') for f in x['did']) and x['pops'], (k, x)   # tapped: it does something, a word pops up
         assert set(x['snd']) <= {'meow', 'purr'} and x['snd'], (k, x)   # the cats' own sounds
-    assert len({tuple(x['did'][0].split('.')[1:]) for x in cats.values()}) >= 4, cats   # purring, rolling over, walking off, a meow … not all alike
+    assert len({tuple(x['did'][0].split('.')[1:]) for x in cats.values()}) >= 4, cats   # purring, rolling over, turning away, a meow … not all alike
+    assert cats['hai']['did'][0] == 'njHai.nj-snub' and cats['hai']['pops'] == ['…'], cats['hai']   # its head turned away, 「…」 — it walks off only once it leaves its close-up
     things = {k: x for k, x in r['out'].items() if k not in cats}
     assert all(isinstance(x, dict) for x in things.values()), things   # each has its button
     assert {'bench', 'jinja', 'fuda', 'fune'} <= set(things), things.keys()
