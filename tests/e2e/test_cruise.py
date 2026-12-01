@@ -723,6 +723,91 @@ def test_trip_eight_readies_the_festival_by_day_and_eats_at_the_stalls(b):
     assert r['asks'] >= 20 and r['pts'].count('m8') > len(r['pts']) / 2, r
     assert r['res']['asks'] == r['asks'] and r['res']['first'] == r['asks'] and r['res']['grade'] == 5, r   # S
 
+# where each tourist stands that is no place to stand on 猫島 (during a talk): off its ground, in a thing, or on one of its cats on the
+# ground (NEKO.catBox: the cat's width, its ground line ± a little)
+NJ_BAD = """const njBad = () => { const cats = NEKO.GROUND_CATS.map((id) => { const [x0, , x1, y1] = NEKO.catBox(id); return [x0 - 600, x1 - 600, 370 - y1]; });
+    return [...document.querySelectorAll('#view .tourist')].filter((e) => !e.matches('.bench, .kneel')).map((e) => [e.dataset.who, ...XY(e).map(Math.round)])
+      .filter(([, X, Y]) => Y < 14 || Y > walkTop('nekojima', X) || walkBlocks('nekojima').some((k) => yIn(k, [X, Y])) || cats.some(([a, c, g]) => X > a && X < c && Math.abs(Y - g) < 10)); };"""
+
+def test_trip_nine_sails_to_the_cat_island_and_back(b):
+    # spec §5, §2.3: t9「猫島」— 健・愛 lead (no one new); over in 健二's boat (⛵) to 猫島, he by his boat at every stop there; the
+    # stops on the island on its open floor (none in a thing, off its ground or on a cat); the cat shrine, then the bento on the pier
+    # (eat: 愛's wish for a cat said first — マイク's 「わたしも 飼おうかな」 at the meal follows it): the island's seats taken, the rest in
+    # a ring round the crowd's spot; back by boat (⛵), seen off; every reply right at once: grade S. Afterwards 健二, met now (ruling R8),
+    # offers the island at the harbour at 12:00 (R5: the offer after a real t9)
+    r = json.loads(ev(b, "(async () => { " + FRESH + RIGHT + RIDES + NJ_BAD + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      if (!trip('t9')) return JSON.stringify({ stuck: 'no t9 in TRIPS' }); fast(); CRUISE.skipTo('t9'); await call(); const party = people(), t = trip('t9'), bad = [];
+      const k = t.stops.findIndex((s) => s.eat), nx = t.stops[k + 1] || {}, seats = PLACE_USE.nekojima.filter((q) => q.kind === 'sit').flatMap((q) => q.seats).length; let meal = null;
+      const look = async (p) => { const card = document.querySelector('.talk-card');
+        if (p === 'nekojima' && card) njBad().forEach((q) => bad.push([state.cruise.on.stop, ...q]));   // a talk on the island: where each stands
+        if (!meal && p === 'nekojima' && (state.cruise.on || {}).stop === nx.id && !card) {   // the bento's talk over: at it
+          const ring = [...document.querySelectorAll('#view .tourist:not(.cr-takahashi)')];
+          meal = { n: ring.length, sat: ring.filter((e) => e.matches('.bench')).length, xy: ring.filter((e) => !e.matches('.bench')).map(XY), bar: document.querySelector('.cruise-bar').textContent }; } };
+      const d = await tour(() => !!state.cruise.done.t9, look); await wait(300);
+      const box = document.querySelector('.cr-result'); if (box) box.querySelector('.crr-ok').click(); await wait(200);
+      while (document.querySelector('.talk-card')) { document.querySelector('.talk').click(); await wait(30); }   // 高橋's word with the first pay
+      // 健二 at the harbour at noon (his hours there), met now: his question
+      TOWNEV.clock = { h: 12, day: new Date(2026, 10, 10) }; location.hash = '#/harbor'; document.getElementById('view').innerHTML = ''; route(); await wait(400);
+      const kj = y().querySelector('.npc[data-npc="kenji"]'); let offer = null;
+      if (kj) { kj.click(); await until(() => document.querySelector('.talk-card'), 4000); await wait(100); const j = document.querySelector('.talk-card .talk-ja'), q = j && j.cloneNode(true); if (q) q.querySelectorAll('rt').forEach((e) => e.remove());
+        offer = { ja: q ? q.textContent.trim() : '', replies: [...document.querySelectorAll('.talk-card [data-choose]')].map((x) => x.dataset.go + ':' + x.textContent.trim()) }; }
+      const reveal = t.stops.findIndex((s) => s.lines.some((l) => Array.isArray(l) && l[0] === 'ai' && /飼/.test(l[1])));
+      return JSON.stringify(Object.assign(d, { party: party.length, join: t.join || null, errs, fades, bad: bad.slice(0, 6), meal, seats, eat: [k, t.stops[k] && t.stops[k].at, (t.stops[k] || {}).crowd, (t.stops[k] || {}).hero], reveal,
+        kenji: t.stops.filter((s) => s.at === 'nekojima').map((s) => Boolean((s.cast || {}).kenji)), boats: t.stops.filter((s) => s.go === 'boat').map((s) => s.at),
+        res: state.cruise.res.t9, asks: asks(t).length, pts: asks(t).map((a) => a.pt), offer })); })()"""))
+    assert r.get('stuck') is None and r['errs'] == [], r
+    assert r['party'] == 14 and r['join'] is None, r   # the thirteen and 高橋: no one new
+    assert r['seen'] == titles(b, 8)[1:] and r['order'] == ['harbor', 'nekojima', 'harbor'], r   # over to the island, home again
+    assert r['fades'] == ['⛵ 大家一起搭船去猫島', '⛵ 大家一起搭船去みなと漁港'] and r['boats'] == ['nekojima', 'harbor'], r   # by 健二's boat both ways
+    assert r['kenji'] and all(r['kenji']) and 'kenji' in r['folk']['nekojima'] and 'kenji' in r['folk']['harbor'], r   # 健二 there for them
+    assert r['bad'] == [], r   # on the island, everyone on its open ground (not in the sea, a thing or a cat)
+    k, at, crowd, hero = r['eat']
+    assert at == 'nekojima' and 0 <= r['reveal'] < k, r   # the bento on the island, after 愛 has said she wants a cat
+    m = r['meal']
+    assert m and m['n'] == 13 and m['sat'] == min(13, r['seats']) and '用餐' in m['bar'], m   # the island's seats taken, the rest standing
+    cx, cy = hero[0] + (1 if crowd[0] > hero[0] else -1) * min(112, abs(crowd[0] - hero[0])), crowd[1]
+    xs, ys = [p[0] for p in m['xy']], [p[1] for p in m['xy']]
+    assert len(xs) == 13 - m['sat'] and min(xs) < cx < max(xs) and min(ys) < cy < max(ys), (cx, cy, m)   # the rest in a ring round the crowd's spot
+    assert r['asks'] >= 20 and r['pts'].count('m9') > len(r['pts']) / 2, r
+    assert r['res']['asks'] == r['asks'] and r['res']['first'] == r['asks'] and r['res']['grade'] == 5, r   # S
+    assert r['offer'] and r['offer']['ja'] == 'ねこじま、いくか？' and r['offer']['replies'] == ['boat:はい、おねがいします。', 'later:いいえ、また こんど。'], r['offer']   # 健二's ferry from now on
+
+def test_trip_ten_finds_michiyama_and_lunches_at_genzos_soba_shop(b):
+    # spec §6, §2.4: t10「白鷺城の 道」at 16:00 — 道山 leads; by bus to 白鷺城, where he goes missing (lost: away from the group all its
+    # talk) and is found (back with them as it ends); in next door to そば処しらさぎ for lunch although its hours (11–14) are over: 源三 there
+    # behind his counter, the thirteen sat down; out to the castle again, home by bus; every reply right at once: grade S. t10 the last
+    # trip written: the licence then says the next is being got ready (spec §1.3)
+    r = json.loads(ev(b, "(async () => { " + FRESH + RIGHT + RIDES + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const at16 = async (place) => { TOWNEV.clock = { h: 16, day: new Date(2026, 10, 10) }; location.hash = '#/' + place; document.getElementById('view').innerHTML = ''; route(); await wait(300); };
+      if (!trip('t10')) return JSON.stringify({ stuck: 'no t10 in TRIPS' }); fast(); CRUISE.skipTo('t10'); await at16('harbor');
+      document.querySelector('.cruise-call').click(); await wait(100); document.querySelector('[data-act=cruise-start]').click(); await until(() => document.querySelector('.talk-card'));
+      const party = people(), t = trip('t10'), quiet = () => !document.querySelector('.talk-card'), on = () => state.cruise.on || {};
+      const li = t.stops.findIndex((s) => s.lost), ls = t.stops[li] || {}, si = t.stops.findIndex((s) => s.at === 'soba'), after = (i) => (t.stops[i + 1] || {}).id;
+      const me = () => { const e = document.querySelector('#view .cr-michiyama'); return e && XY(e).map(Math.round); }, hx = (s) => s.hero[0] + Math.sign(s.crowd[0] - s.hero[0]) * Math.min(112, Math.abs(s.crowd[0] - s.hero[0]));
+      let lost = null, found = null, shop = null;
+      const look = async (p) => {
+        if (!lost && p === 'castle' && on().stop === ls.id && !quiet()) lost = { me: me(), cx: hx(ls), who: (ls.lost || [])[0] };   // the stop he is lost at: its talk on
+        if (!found && p === 'castle' && on().stop === after(li) && quiet()) found = { me: me(), cx: hx(ls) };   // its talk over: back with them
+        if (!shop && p === 'soba' && on().stop === after(si) && quiet()) shop = { hour: TOWNEV.now(), genzo: !!y().querySelector('.npc-genzo'), sat: document.querySelectorAll('#view .tourist.bench, #view .tourist.kneel').length,
+          standing: [...document.querySelectorAll('#view .tourist')].filter((e) => !e.matches('.bench, .kneel')).map((e) => e.dataset.who) }; };
+      const d = await tour(() => !!state.cruise.done.t10, look); await wait(300);
+      const box = document.querySelector('.cr-result'); if (box) box.querySelector('.crr-ok').click(); await wait(200);
+      return JSON.stringify(Object.assign(d, { party: party.length, join: t.join || null, errs, fades, lost, found, shop, li, si, last: TOWN.CRUISE.TRIPS[TOWN.CRUISE.TRIPS.length - 1].id,
+        res: state.cruise.res.t10, asks: asks(t).length, pts: asks(t).map((a) => a.pt), card: CRUISE.card(), all: CRUISE.allWritten(), soba: t.stops[si] && { room: !!t.stops[si].room, seat: !!t.stops[si].seat, cast: Object.keys(t.stops[si].cast || {}) } })); })()"""))
+    assert r.get('stuck') is None and r['errs'] == [], r
+    assert r['party'] == 14 and r['join'] is None, r   # the thirteen and 高橋: no one new
+    assert r['seen'] == titles(b, 9)[1:] and r['order'] == ['harbor', 'castle', 'soba', 'castle', 'harbor'], r   # by bus, in to lunch next door, out, home
+    assert len(r['fades']) == 2 and all('公車' in f for f in r['fades']), r   # by bus there and back (the shop's door walked through)
+    lost, found = r['lost'], r['found']
+    assert 0 < r['li'] < r['si'] and lost and lost['who'] == 'michiyama' and abs(lost['me'][0] - lost['cx']) > 400, r   # 道山 far off all the talk, before lunch
+    assert found and abs(found['me'][0] - found['cx']) < 160, r   # and back with them as it ends (a step or two about: they shuffle)
+    assert r['soba'] == {'room': True, 'seat': True, 'cast': ['genzo']}, r['soba']
+    s = r['shop']   # at 16:00, after his hours there: 源三 behind his counter all the same, the thirteen sat down, 高橋 standing by
+    assert s and s['hour'] == 16 and s['genzo'] and s['sat'] == 13 and s['standing'] == ['takahashi'] and 'genzo' in r['folk']['soba'], s
+    assert r['asks'] >= 20 and r['pts'].count('m10') > len(r['pts']) / 2, r
+    assert r['res']['asks'] == r['asks'] and r['res']['first'] == r['asks'] and r['res']['grade'] == 5, r   # S
+    assert r['last'] == 't10' and r['all'] and '準備中' in r['card'] and '再帶' not in r['card'], r['card']   # every trip written done: the next being got ready
+
 def test_an_outdoor_meal_reached_by_following_seats_them_as_one_drawn_there(b):
     # 2026-11-23 (Task 1's open case; the review: in real motion): the group walked over next door (稲荷神社 → 奥社) to a meal out of
     # doors — they come in behind the hero by the tunnel they came through (not drawn at their places: that is reduced motion), walk
@@ -854,25 +939,30 @@ def test_each_trip_keeps_to_its_units_grammar(b):
       // ahead: neither has m11's 〜てあげる・〜てくれる・〜てもらう, m12's みたい・ようだ, m19's quotative 〜って, m28's こそ or m30's
       // しか〜ない, nor t7 m10's 〜たら・〜ば・〜なら (fix round 1: the m19, m28 and m30 patterns, the voiced て, the plain 意向形; fix round 2:
       // 意向形 after a kanji stem + おう, an i-row 一段 or a kana stem (がんばろう), 〜って after any plain form's last kana). Its
-      // teeth: lines that must be caught (ミヨコ's old 「…なるって…」 among them) and look-alikes that must not
+      // teeth: lines that must be caught (ミヨコ's old 「…なるって…」 among them) and look-alikes that must not. t9 (m9) and t10 (m10)
+      // too, 2026-12-01 (Task 7): m19's 〜って after a kanji's own kana, る・た・だ, ない or いい only — a kana 五段 te-form (いって！
+      // つくって！) no longer looks like it; m10's ば leaves 〜なければ (m5's) be; a plain 意向形 before か・ね・よ (行こうか) is caught
       const plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]+\\}/g, '$1'), replies = (t) => t.stops.flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).flatMap((l) => l.opts.map((o) => plain(o[0]))));
       const LATE = { m8: /[てで] ?あ[るりっ]|[てで] ?お[くき]|[てで] ?おい[たてで]|[っん][とど][くきいけ]/,
-        m9: /うと ?思|つもり|予定|(?:[\u4e00-\u9fff](?:[こごそぞとどのぼもろ]う|おう)|[いきぎしじちにひびみりえけげせぜてでねべめれ]よう|[\u4e00-\u9fff]よう|[ぁ-ん][ろぼごぞ]う)(?=[！。？、… ]|$)/,
-        m10: /たら[、 ！？。…]|[えけげせてねべめれ]ば[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
-        m19: /[うくぐすつぬぶむるただい]って(?:[…。、！？]| ?[言聞思])/, m28: /(?<!よう)こそ/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
+        m9: /うと ?思|つもり|予定|(?:[\u4e00-\u9fff](?:[こごそぞとどのぼもろ]う|おう)|[いきぎしじちにひびみりえけげせぜてでねべめれ]よう|[\u4e00-\u9fff]よう|[ぁ-ん][ろぼごぞ]う)(?=[！。？、… かねよ]|$)/,
+        m10: /たら[、 ！？。…]|(?:[えけげせてねべめ]|(?<!なけ)れ)ば[、 ！？。…]|(?<!よう)なら[、 ！？。…]/, m11: /[てで] ?(あげ|くれ|もら)/, m12: /みたい|ようだ|ようです/,
+        m19: /(?:[\u4e00-\u9fff][うくぐすつぬぶむる]|[るただ]|ない|いい)って(?:[…。、！？]| ?[言聞思])/, m28: /(?<!よう)こそ/, m30: /しか[^、。！？]*(?:ない|ません|なかっ)/ };
       const caught = [['m19', '…{言|い}ったでしょう。{今日|きょう}、だれかが {泳|およ}げるように なるって…'], ['m19', 'いいって {言|い}いました'], ['m19', '{行|い}くって {言|い}いました'], ['m19', '{泳|およ}ぐって。'],
         ['m19', '{行|い}かないって。'], ['m28', '{今度|こんど}こそ {泳|およ}ぎます！'], ['m30', 'ゆうたくんしか {食|た}べられません。'], ['m8', 'もう {読|よ}んで あります'], ['m8', 'ここに {並|なら}んで おいて ください'],
-        ['m9', 'いっしょに {泳|およ}ごう！'], ['m9', 'みんなで {食|た}べよう。'], ['m9', '{手伝|てつだ}おう！'], ['m9', 'また {会|あ}おう。'], ['m9', '{歌|うた}おう！'], ['m9', 'ここで {降|お}りよう！'], ['m9', '{早|はや}く {起|お}きよう！'], ['m9', 'がんばろう！']];
+        ['m9', 'いっしょに {泳|およ}ごう！'], ['m9', 'みんなで {食|た}べよう。'], ['m9', '{手伝|てつだ}おう！'], ['m9', 'また {会|あ}おう。'], ['m9', '{歌|うた}おう！'], ['m9', 'ここで {降|お}りよう！'], ['m9', '{早|はや}く {起|お}きよう！'], ['m9', 'がんばろう！'],
+        ['m9', 'いっしょに {行|い}こうね。'], ['m9', 'そろそろ {帰|かえ}ろうか。'], ['m9', 'みんなで {食|た}べようよ！'],
+        ['m10', '{高|たか}ければ、{買|か}いません。'], ['m10', 'まっすぐ {行|い}けば、{着|つ}きます。'], ['m10', '{雨|あめ}が {降|ふ}ったら、{行|い}きません。'], ['m10', 'そばなら、この {店|みせ}です。']];
       const clean = ['ようこそ。', '{泳|およ}げるように なって いますよ！', 'さようなら！', 'ありがとう！', 'そう！', 'どう？', 'ほんとう？', '{行|い}って ください', 'しかし、{行|い}きません', '{待|ま}って！',
-        'がんばって！', 'わかって います', '{行|い}きましょう！', 'おはよう！', 'さいこう！', 'きのう', 'でしょう？'];
+        'がんばって！', 'わかって います', '{行|い}きましょう！', 'おはよう！', 'さいこう！', 'きのう', 'でしょう？',
+        'いって！', 'はいって！', 'つくって！', 'おくって！', 'ねむって。', '{行|い}かなければ なりません。', 'ありがとうね！', 'そうか。', 'ほんとうよ！'];
       const teeth = { missed: caught.filter(([m, x]) => !LATE[m].test(plain(x))).map(([, x]) => x), false: clean.filter((x) => Object.values(LATE).some((re) => re.test(plain(x)))) };
-      const past = (u, k) => Object.keys(LATE).filter((m) => TOWNEV.unitIdx(m) > TOWNEV.unitIdx(u) + k), new7 = trips.filter((t) => ['t7', 't8'].includes(t.id));
+      const past = (u, k) => Object.keys(LATE).filter((m) => TOWNEV.unitIdx(m) > TOWNEV.unitIdx(u) + k), new7 = trips.filter((t) => ['t7', 't8', 't9', 't10'].includes(t.id));
       const late = new7.flatMap((t) => [...past(t.u, 0).flatMap((m) => replies(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, 'reply', s])),
         ...past(t.u, 2).flatMap((m) => text(t).filter((s) => LATE[m].test(s)).map((s) => [t.id, m, s]))]);
       return JSON.stringify({ m7, m6, late, teeth, have: new7.map((t) => t.id) }); })()"""))
     assert r['m7'] == [] and r['m6'] == [], r
     assert r['teeth'] == {'missed': [], 'false': []}, r['teeth']   # each pattern catches its own, none a look-alike
-    assert r['have'] == ['t7', 't8'] and r['late'] == [], r
+    assert r['have'] == ['t7', 't8', 't9', 't10'] and r['late'] == [], r
 
 # ---- the final fix round (2026-11-25, task-8c: the cruise plan's parked list, by its ruling 4) ----
 # parked 11 (Task 1): the group following the hero into a room for a meal sits down as it walks in (mount), before the stop's townsfolk
@@ -885,7 +975,7 @@ def test_no_indoor_meal_stops_townsfolk_stand_on_a_seat(b):
         Object.entries(s.cast).forEach(([id, q]) => { n[1]++; const [X, Y] = isoXY(q[0], q[1]);
           seats.forEach((st) => { const [sx, sy] = isoXY(st[0], st[1], st[2]); if (Math.hypot(sx - X, sy - Y) <= 14) bad.push(`${t.id}.${s.id}:${id}@${st.join()}`); }); }); }));
       return JSON.stringify({ n, bad }); })()"""))
-    assert r['n'] == [7, 7] and r['bad'] == [], r
+    assert r['n'] == [8, 8] and r['bad'] == [], r   # 8: t10's そば処しらさぎ (2026-12-01), 源三 at his kitchen spot
 
 # parked 12 (Task 1): at a meal out of doors those standing round in the ring shuffle a step now and then — about their own place in it,
 # never wandering off a step at a time (the jostle pulls them back): on the beach (nowhere to sit: all eight round), a hundred shuffles
@@ -983,7 +1073,7 @@ def test_a_finger_anywhere_on_takahashis_mark_takes_the_tour_on(b):
 # over them all as it began (frameAll's 0.35 s glide) is done, as a person reading it would find them (the far path in from the
 # beach is long over by then). x, w: the 「！」 across the scene, and the scene's width (not the window's: a wide one has the menu)
 SIGHT = """const still = () => !document.querySelector('#view .yhero.walk, #view .yhero.run, #view .yhero.out, #view .yworld.glide'), rows = [], t0 = Date.now();
-  fast(); CRUISE.skipTo('TRIP'); await call();
+  if (!trip('TRIP')) return JSON.stringify({ stuck: 'no TRIP in TRIPS' }); fast(); CRUISE.skipTo('TRIP'); await call();
   while (!state.cruise.done.TRIP && Date.now() - t0 < 150000) {
     const card = document.querySelector('.talk-card');
     if (card) { await until(still, 4000); if (card.classList.contains('asking')) { const o = right(card); if (!o) break; o.click(); } else document.querySelector('.talk').click(); await wait(15); continue; }
@@ -996,9 +1086,9 @@ SIGHT = """const still = () => !document.querySelector('#view .yhero.walk, #view
 
 def test_takahashis_mark_comes_up_with_him_well_in_sight(b):
     for w, h in ((430, 932), (360, 640)):   # the user's phone, a small one
-        for trip in ('t1', 't2', 't3', 't4', 't5', 't6'):
+        for trip in ('t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10'):   # t7–t10 too (2026-12-01, ruling R13)
             r = json.loads(b.run([("metrics", (w, h, True)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + RIGHT + SIGHT.replace("TRIP", trip) + " })()")], timeout=200)[-1])
-            assert r['done'] and len(r['rows']) == r['marks'], (w, h, trip, r)   # every stop after the first (that one begins by itself) on by its 「！」
+            assert r.get('done') and len(r['rows']) == r['marks'], (w, h, trip, r)   # every stop after the first (that one begins by itself) on by its 「！」
             off = [x for x in r['rows'] if not (x['w'] / 4 - 1 <= x['x'] <= 3 * x['w'] / 4 + 1 if x['cam'] else 24 <= x['x'] <= x['w'] - 24)]
             assert off == [], (w, h, trip, off)   # in the middle half (the camera at an end, or none to move: whole in the scene)
             assert sum(not x['cam'] for x in r['rows']) <= 1, (w, h, trip, r['rows'])   # that only where there is no camera (t4's 大通り)
