@@ -622,6 +622,9 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 .nade-cat[data-tail="up"] .nade-tail { animation: nadeQuiver .09s linear 12 alternate; } @keyframes nadeQuiver { to { rotate: 1.6deg; } }
 .nade-cat[data-ears="flat"] .nade-ears { animation: nadeFlat .3s ease-out; } @keyframes nadeFlat { from { translate: 0 -7px; } 45% { translate: 0 2px; } }
 .nade-cat[data-mouth="lick"] .nade-mouth { animation: nadeLick .36s ease-in-out infinite alternate; } @keyframes nadeLick { to { translate: 0 2px; } }
+.nade-cat[data-pull="l"] .nade-paws > .nade-paw:nth-child(1), .nade-cat[data-pull="r"] .nade-paws > .nade-paw:nth-child(2) { transform-box: fill-box; transform-origin: 50% 100%; animation: nadePull .4s ease-out; }
+@keyframes nadePull { 35% { translate: 0 8px; scale: .9; } }   /* a paw pulled back (サッ), the one touched */
+.nade-cat.nade-ding .nade-bell { transform-box: fill-box; transform-origin: 50% 0; animation: nadeDing .6s ease-in-out; } @keyframes nadeDing { 25% { rotate: 16deg; } 60% { rotate: -12deg; } }   /* ちゃちゃ's bell swung (チリン) */
 .nade-cat.nade-leave { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLeave 1.2s ease-in forwards; }
 @keyframes nadeLeave { 18% { scale: -1 1; translate: 0 0; } 40% { scale: -1 1; translate: 50px -5px; } 60% { scale: -1 1; translate: 110px 0; } 80% { scale: -1 1; translate: 170px -5px; opacity: 1; } to { scale: -1 1; translate: 240px 0; opacity: 0; } }
 .nade-cat.nade-gone { visibility: hidden; }
