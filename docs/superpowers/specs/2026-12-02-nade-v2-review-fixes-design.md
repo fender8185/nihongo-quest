@@ -239,7 +239,7 @@
 - **The hero stands beside the cat (B5),** as 猫島's `beside()` does: 月の湯 [-270, 50], 公民館 [-318, 118], and the harbour beside しお. The cat's greeting and its answer stay visible.
 
 ## 4. Cruise, places and talk
-- **A1 (live on main too).**
+- **A1 (live on main too).** At 844×390 (landscape) every option must also show from the start (Task 1 review, R1): short screens get a smaller yard top pad.
   - `.talk` gets `overflow-y: auto; overscroll-behavior: contain; max-height: 100dvh` (with a 100vh fallback), so a tall card can be scrolled.
   - Below 340 px wide, a reply card stacks the face above the options, and the options run full width.
   - At 320×568, every reply card in t1–t10 and the town events must have:
@@ -256,7 +256,7 @@
 - **A6.** Entering そば処 in 源三's hours starts the camera on the counter (源三 in frame at 390).
 - **A7.** Rewrite:
   - events.js:3759 → 「ガイドさんは、{何|なに}を お{願|ねが}いする つもりですか？」 (中文 「導遊你打算許什麼願？」)
-  - 3652 → 「あら… びんが {割|わ}れて いるわ。」 (中文 「哎呀……罐子破掉了。」)
+  - 3652 → 「びんが {割|わ}れて いるわ。」 (中文 「罐子破掉了。」). The rule against a leading interjection outranks this spec's first wording, 「あら…」 (Task 1 review, R3).
   - 3641 → 「たこやきは、わたしに まかせて おいて！ {大阪|おおさか}の {味|あじ}や！」 (中文 「章魚燒就交給我吧！這可是大阪的味道！」)
 - **A8.** While the hero sits in そば処, an hour change doesn't redraw the room. It is held until he stands. Out of 源三's hours the pot doesn't steam, and its tap says nothing about boiling.
 - **A9.** The new soba menu hero lines lose 「ずずっ！」 and 「ふうふう」 (plain sentences; the older menus are out of scope).
