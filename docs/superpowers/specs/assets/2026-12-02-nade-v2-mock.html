@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>嚕貓 v2 cats</title>
+<style>
+  html { zoom: 1.5; }
+  body { margin: 0; background: #d6d1c8; font-family: "Noto Sans TC", "PingFang TC", system-ui, sans-serif; color: #3a2e26; }
+  #sheet { padding: 14px; display: inline-block; }
+  .head { margin: 0 4px 12px; font-size: 17px; font-weight: 800; }
+  .lineup { display: grid; grid-template-columns: repeat(4, 250px); gap: 14px 12px; }
+  .frames { display: grid; grid-template-columns: repeat(2, 380px); gap: 16px; }
+  .cell { display: flex; flex-direction: column; gap: 5px; }
+  .mini { box-sizing: border-box; width: 250px; padding: 6px; border-radius: 16px; background: radial-gradient(120% 80% at 50% 30%, #fffaf1, #f6ead6); box-shadow: 0 6px 18px rgba(40, 30, 20, .22); }
+  .mini svg { display: block; width: 238px; height: 291px; border-radius: 11px; }
+  .nm { font-family: "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; font-size: 19px; font-weight: 800; text-align: center; }
+  .nm small { font-family: "Noto Sans TC", sans-serif; font-size: 12px; font-weight: 700; color: #8a7a6e; margin-left: 6px; }
+  .tr { font-size: 12.5px; line-height: 1.5; color: #4e4238; padding: 0 4px; text-align: center; }
+  .card { box-sizing: border-box; width: 380px; padding: 10px; border-radius: 20px; text-align: center; background: radial-gradient(120% 80% at 50% 30%, #fffaf1 0%, #f6ead6 100%); box-shadow: 0 10px 30px rgba(40, 30, 20, .28); }
+  .jp { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  h2 { margin: 0 0 4px; font-size: 19px; font-weight: 800; line-height: 1.25; color: #3a2e26; }
+  h2 small { display: block; font-family: "Noto Sans TC", sans-serif; font-size: 11.5px; font-weight: 700; color: #8a7a6e; }
+  svg.stage { display: block; width: 360px; height: 440px; border-radius: 14px; }
+  .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 0 2px; }
+  .pill { font: 700 14px/1 "Noto Sans TC", sans-serif; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #d6c4a8; background: #fffaf2; color: #6a5a4e; }
+  .pill.bye { font-family: "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; font-size: 15px; color: #5a4a3e; border-color: #c9b496; }
+  .meter { display: flex; gap: 5px; }
+  .cap { font-size: 15px; font-weight: 700; color: #3e342c; text-align: center; margin-top: 4px; }
+</style></head><body>
+<div id="sheet"></div>
+<script>
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255];
+  return '#' + ch.map((c) => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k)).map((c) => c.toString(16).padStart(2, '0')).join(''); };
+const lineOf = (co) => (co.dark ? '#18161c' : shade(co.c, -0.46));
+const inkOf = (co) => (co.dark ? '#e2dacd' : '#4a3a2c');
+const HEART = 'M0 5 C-9 -1 -11 -8 -5.6 -10.6 C-2.6 -12 0 -10 0 -7.6 C0 -10 2.6 -12 5.6 -10.6 C11 -8 9 -1 0 5 Z';
+const S = (d, c, wd, extra = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${wd}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const mirror = (g) => `<g transform="translate(360 0) scale(-1 1)">${g}</g>`;
+
+// ---- the places behind ----
+const SKY = '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6dcef"/><stop offset="1" stop-color="#e7f3f8"/></linearGradient></defs><rect width="360" height="440" fill="url(#sky)"/>';
+const SEA = '<rect y="170" width="360" height="90" fill="#7fb6d4"/><path d="M18 190 h40 M118 200 h56 M238 186 h48 M300 214 h40 M58 230 h52 M188 240 h44" stroke="#d8edf7" stroke-width="3" stroke-linecap="round" opacity=".85"/>';
+const PIER = '<rect y="258" width="360" height="182" fill="#ddd7cb"/><rect y="254" width="360" height="8" fill="#c8c1b3"/><path d="M0 336 H360 M118 262 L98 440 M252 262 L282 440" stroke="#c9c2b4" stroke-width="2"/>';
+const GULLS = S('M232 92 q8 -8 16 0 q8 -8 16 0 M70 112 q6 -6 12 0 q6 -6 12 0', '#fff', 2.8);
+const BG = {
+  island: () => SKY + '<ellipse cx="300" cy="70" rx="34" ry="11" fill="#fff" opacity=".85"/><ellipse cx="282" cy="62" rx="18" ry="10" fill="#fff" opacity=".85"/><path d="M0 172 V160 L22 156 V150 H48 V160 L76 154 H100 V164 L124 162 V172 Z" fill="#a9b9c5"/><path d="M30 156 L33 122 H41 L44 156 Z" fill="#f4f1ea"/><path d="M31.6 134 H42.4 M31 146 H43" stroke="#d0453c" stroke-width="3"/><rect x="32" y="114" width="10" height="9" rx="2" fill="#fff3b0"/>' + SEA + GULLS + PIER,
+  harbor: () => SKY + SEA + '<path d="M20 238 L128 238 L114 258 L34 258 Z" fill="#f0ebe0" stroke="#7a6a58" stroke-width="2.4"/><rect x="46" y="214" width="40" height="24" rx="3" fill="#fff" stroke="#7a6a58" stroke-width="2"/><path d="M104 238 V178" stroke="#7a6a58" stroke-width="3"/><path d="M104 182 L126 190 L104 198 Z" fill="#d0453c"/>' + GULLS + PIER + '<rect x="312" y="292" width="30" height="44" rx="6" fill="#5f6470"/><ellipse cx="327" cy="292" rx="19" ry="7" fill="#7a808c"/>',
+  sento: () => `<rect width="360" height="440" fill="#8c5f3e"/>${S(Array.from({ length: 17 }, (_, i) => `M0 ${20 + i * 20} H360`).join(' '), '#6a4630', 2, 'stroke-opacity=".35"')}
+    <rect x="222" y="36" width="116" height="128" rx="4" fill="#ffe7b0" stroke="#5a3a24" stroke-width="6"/>${S('M261 36 V164 M299 36 V164 M222 79 H338 M222 121 H338', '#5a3a24', 4)}
+    <circle cx="76" cy="96" r="38" fill="#f4ede0" stroke="#5a3a24" stroke-width="4"/><text class="jp" x="76" y="112" text-anchor="middle" font-size="46" font-weight="800" fill="#c0453a">ゆ</text>
+    <rect y="356" width="360" height="84" fill="#b8824e"/><rect y="352" width="360" height="12" fill="#9a6a3c"/>${S('M0 396 H360', '#9a6a3c', 2)}`,
+  kominkan: () => `<rect width="360" height="440" fill="#efe5cf"/><rect x="20" y="34" width="140" height="104" rx="4" fill="#c8945a" stroke="#8a5e34" stroke-width="5"/>
+    <rect x="34" y="48" width="44" height="34" fill="#fffaf0" transform="rotate(-4 56 65)"/><rect x="88" y="50" width="56" height="40" fill="#fff3c4" transform="rotate(3 116 70)"/><rect x="44" y="92" width="58" height="34" fill="#e4f0fa" transform="rotate(2 73 109)"/>
+    <circle cx="56" cy="50" r="3.4" fill="#d0453c"/><circle cx="116" cy="52" r="3.4" fill="#3a7ad0"/><circle cx="73" cy="94" r="3.4" fill="#2f9a5a"/>
+    <rect x="232" y="40" width="104" height="120" rx="4" fill="#d6ecf6" stroke="#a8865e" stroke-width="6"/>${S('M284 40 V160 M232 100 H336', '#a8865e', 5)}
+    <rect y="330" width="360" height="110" fill="#cfa874"/><rect y="326" width="360" height="8" fill="#a8824e"/>${S('M0 372 H360 M0 410 H360', '#b8925e', 2)}`,
+  yudori: () => `<rect width="360" height="440" fill="#eadfc8"/>${S(Array.from({ length: 12 }, (_, i) => `M${15 + i * 30} 104 V326`).join(' '), '#9a7650', 5)}
+    <rect width="360" height="104" fill="#2f3f6c"/>${S('M90 30 V104 M180 30 V104 M270 30 V104', '#eadfc8', 5)}
+    ${['ゆ', 'か', 'た', '屋'].map((t, i) => `<text class="jp" x="${45 + i * 90}" y="74" text-anchor="middle" font-size="30" font-weight="800" fill="#f2efe6">${t}</text>`).join('')}
+    <rect y="330" width="360" height="110" fill="#b8875a"/><rect y="324" width="360" height="10" fill="#8a5e34"/>`
+};
+
+// ---- each cat's shape ----
+const BODY = {
+  round: 'M64 404 C60 336 112 290 180 290 C248 290 300 336 296 404 C294 420 268 428 180 428 C92 428 66 420 64 404 Z',
+  chubby: 'M50 404 C44 328 104 284 180 284 C256 284 316 328 310 404 C308 422 276 430 180 430 C84 430 52 422 50 404 Z',
+  slim: 'M82 404 C80 340 122 292 180 292 C238 292 280 340 278 404 C276 420 254 428 180 428 C106 428 84 420 82 404 Z',
+  fluffy: 'M58 404 L52 396 L59 389 L54 378 L64 371 L61 358 L73 352 C88 310 132 288 180 288 C228 288 272 310 287 352 L299 358 L296 371 L306 378 L301 389 L308 396 L302 404 C300 422 270 430 180 430 C90 430 60 422 58 404 Z'
+};
+const HEADS = {
+  round: 'M180 128 C238 128 282 162 286 210 L297 230 L285 236 L294 256 L277 263 C263 290 222 308 180 308 C138 308 97 290 83 263 L66 256 L75 236 L63 230 L74 210 C78 162 122 128 180 128 Z',
+  jowl: 'M180 132 C238 132 280 162 286 208 L303 231 L290 238 L301 259 L282 268 C268 299 224 314 180 314 C136 314 92 299 78 268 L59 259 L70 238 L57 231 L74 208 C80 162 122 132 180 132 Z',
+  slim: 'M180 130 C232 130 272 160 278 206 L288 228 L278 234 L284 252 L270 260 C256 288 220 306 180 308 C140 306 104 288 90 260 L76 252 L82 234 L72 228 L82 206 C88 160 128 130 180 130 Z'
+};
+HEADS.fluffy = HEADS.round;
+const RUFF = (() => { const p = []; for (let i = 0; i <= 34; i++) { const a = (-28 + i * (236 / 34)) * Math.PI / 180, r = i % 2 ? 0.91 : 1; p.push(`${(180 + Math.cos(a) * 128 * r).toFixed(1)} ${(250 + Math.sin(a) * 92 * r).toFixed(1)}`); } return 'M' + p.join(' L') + ' Z'; })();
+const EARL = 'M86 190 C80 152 86 116 102 98 C116 102 144 122 156 142 Z', EARLi = 'M99 170 C99 146 103 124 109 114 C119 120 134 134 142 148 Z';
+const EARL_N = 'M86 190 C80 154 84 128 93 110 L104 119 L111 101 C124 108 144 124 156 142 Z', EARLi_N = 'M99 170 C99 150 102 134 106 126 C116 130 132 138 142 148 Z';
+const TAILS = {
+  wrap: { d: 'M288 398 C316 400 318 424 278 427 C254 428 238 426 226 424', w: 20.6 },
+  hook: { d: 'M288 398 C316 400 318 424 278 427 C258 428 246 427 238 425 L229 410', w: 20.6 },
+  up: { d: 'M276 372 C330 350 340 290 314 260 C306 250 293 254 297 265', w: 20.6, back: 1 },
+  long: { d: 'M272 384 C328 372 340 300 320 250 C314 236 299 236 301 249', w: 14.6, back: 1 },
+  plume: { d: 'M268 380 C330 366 346 294 318 252 C308 238 291 242 297 257', w: 33, back: 1 },
+  stub: { d: 'M282 404 C300 402 308 390 304 378', w: 18 }
+};
+
+function cat(co, lk, st, uid) {
+  const L = lineOf(co), ink = inkOf(co), fur = co.c, w = co.w || co.c, tailC = co.tail || co.c;
+  st = Object.assign({ eyes: lk.eyes || 'open', ears: lk.ears || 'up', mouth: lk.mouth || 'w', tilt: lk.tilt || 0, tail: lk.tail || 'wrap' }, st);
+  let s = `<ellipse cx="180" cy="428" rx="${lk.kitten ? 94 : 132}" ry="${lk.kitten ? 9 : 11}" fill="#4a3a2a" opacity=".16"/>`;
+  // the tail: behind the body or round its front; a bobtail's pom-pom at its side
+  const tail = (t) => { if (t === 'bob') { const c = co.p ? co.p[0] : tailC; const ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]];
+      return ps.map(([dx, dy, r]) => `<circle cx="${294 + dx}" cy="${388 + dy}" r="${r + 2.2}" fill="${L}"/>`).join('') + ps.map(([dx, dy, r]) => `<circle cx="${294 + dx}" cy="${388 + dy}" r="${r}" fill="${c}"/>`).join(''); }
+    const T = TAILS[t]; let g = S(T.d, L, T.w + 5) + S(T.d, tailC, T.w);
+    if (co.m) g += `<path d="${T.d}" pathLength="100" fill="none" stroke="${co.m}" stroke-width="${T.w}" stroke-dasharray="6 9"/>`;
+    if (co.cap) g += `<path d="${T.d}" pathLength="100" fill="none" stroke="${co.p[0]}" stroke-width="${T.w}" stroke-linecap="round" stroke-dasharray="0 80 20"/>`;
+    if (t === 'plume') g += S('M336 300 l9 -3 M337 318 l10 1 M330 338 l9 5 M322 262 l8 -6', L, 2.4);
+    return g; };
+  const T = st.tail, back = T === 'bob' || (TAILS[T] && TAILS[T].back);
+  let low = back ? tail(T) : '';
+  // the body (a loaf seen from the front), its markings, a bib, the chest's white tuft
+  const BD = BODY[lk.body || 'round'];
+  let bm = '';
+  if (co.m) bm += S('M70 362 q16 4 22 18 M68 386 q16 2 20 16 M84 336 q14 6 18 18 M290 362 q-16 4 -22 18 M292 386 q-16 2 -20 16 M276 336 q-14 6 -18 18', co.m, 6.4);
+  if (co.cap) bm += `<ellipse cx="272" cy="360" rx="36" ry="30" fill="${co.p[0]}"/>`;
+  else if (co.p && lk.patchEye) bm += `<ellipse cx="104" cy="380" rx="34" ry="28" fill="${co.p[0]}"/>`;
+  else if (co.p) { const g = `<ellipse cx="98" cy="382" rx="46" ry="36" fill="${co.p[0]}"/>${co.p[1] ? `<ellipse cx="274" cy="352" rx="38" ry="30" fill="${co.p[1]}"/>` : ''}`; bm += co.flip ? mirror(g) : g; }
+  if (w !== fur) bm += `<path d="M136 318 C150 300 210 300 224 318 C232 352 214 398 180 406 C146 398 128 352 136 318 Z" fill="${w}"/>`;
+  low += `<defs><clipPath id="b${uid}"><path d="${BD}"/></clipPath></defs><path d="${BD}" fill="${fur}"/><g clip-path="url(#b${uid})">${bm}</g><path d="${BD}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  if (lk.star) low += `<path d="${HEART}" transform="translate(180 342) scale(1.3)" fill="#ece6dc"/>`;
+  if (!back) low += tail(T);
+  // the front paws: at rest (side by side, or close together when it sits politely), or one raised to show its pads
+  const restPaw = (x) => `<ellipse cx="${x}" cy="418" rx="${lk.polite ? 22 : 25}" ry="15" fill="${w}" stroke="${L}" stroke-width="2.4"/>${S(`M${x - 8} 411 v7 M${x + 6} 411 v7`, L, 2.2)}`;
+  let upPaw = '';
+  if (st.paw === 'up') {
+    low += restPaw(214);
+    const px = 88, py = 330, pad = '#f4a3ad', pl = '#d98892', sq = st.press ? 0.88 : 1;
+    upPaw = S('M144 370 L102 340', L, 34) + S('M144 370 L102 340', fur, 29.2) + (co.m ? S('M114.6 359 L123.4 346.4 M128.6 368 L137.4 355.4', co.m, 4.6) : '') + `
+      <circle cx="${px}" cy="${py}" r="27" fill="${w}" stroke="${L}" stroke-width="2.4"/>
+      <g transform="translate(${px} ${py + 6}) scale(${sq})"><path d="M-12 0 C-12 -10 12 -10 12 0 C12 10 5 16 0 16 C-5 16 -12 10 -12 0 Z" fill="${pad}" stroke="${pl}" stroke-width="1.3"/></g>
+      ${[[-17, -11], [-6.6, -20], [6.6, -20], [17, -11]].map(([dx, dy]) => `<ellipse cx="${px + dx}" cy="${py + dy}" rx="5.4" ry="6.4" fill="${pad}" stroke="${pl}" stroke-width="1.2"/>`).join('')}`;
+  } else low += lk.polite ? restPaw(158) + restPaw(202) : restPaw(146) + restPaw(214);
+  // what it wears at its neck (under the chin): a collar and bell, a neckerchief
+  let neck = '';
+  if (lk.acc === 'bell') neck = S('M104 296 Q180 336 256 296', '#c8402f', 11) + `<circle cx="180" cy="326" r="11" fill="#f0c43c" stroke="#b08a1e" stroke-width="2"/>` + S('M170 327 H190', '#b08a1e', 2) + `<circle cx="180" cy="332" r="2.2" fill="#7a5a10"/>`;
+  if (lk.acc === 'marine' || lk.acc === 'yukata') { const tri = 'M118 292 L242 292 L180 358 Z', yk = lk.acc === 'yukata';
+    const mark = (x, y) => S(`M${x} ${y - 6} V${y + 6} M${x - 5.2} ${y - 3} L${x + 5.2} ${y + 3} M${x - 5.2} ${y + 3} L${x + 5.2} ${y - 3}`, '#e8e4f4', 1.8);
+    neck = `<defs><clipPath id="n${uid}"><path d="${tri}"/></clipPath></defs><path d="${tri}" fill="${yk ? '#2e3f6e' : '#3f6fb0'}" stroke="${yk ? '#1e2a4e' : '#2a4f86'}" stroke-width="2" stroke-linejoin="round"/>
+      <g clip-path="url(#n${uid})">${yk ? mark(156, 318) + mark(204, 318) + mark(180, 338) + mark(132, 300) + mark(228, 300) : S('M110 314 H250 M110 329 H250 M110 344 H250', '#fff', 4.4)}</g>`; }
+  // the head: its ears (a notch in one: さくら耳), a ruff behind a longhair's, its shape, markings, face, what sits on top
+  const HD = HEADS[lk.head || 'round'];
+  const earT = { up: [0, 0, 0], soft: [-12, 0, 2], back: [-26, 2, 8], ika: [-54, 6, 16] }[st.ears];
+  const ear = (side) => { const n = lk.notch === side, big = lk.bigEars ? 1.12 : 1, fill = (side === 'L' ? co.earL : co.earR) || fur;
+    const g = `<g transform="translate(${earT[1]} ${earT[2]}) rotate(${earT[0]} 122 168) translate(122 168) scale(${big}) translate(-122 -168)"><path d="${n ? EARL_N : EARL}" fill="${fill}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/><path d="${n ? EARLi_N : EARLi}" fill="${co.ear}"/>${lk.earTuft ? S('M114 152 l7 -16 M122 158 l9 -14', '#fff', 2.4) : ''}</g>`;
+    return side === 'L' ? g : mirror(g); };
+  let hm = '';
+  if (co.cap) hm += `<path d="M70 200 C80 152 124 128 180 128 C236 128 280 152 290 200 C262 188 226 182 180 182 C134 182 98 188 70 200 Z" fill="${co.p[0]}"/>` + (co.pm ? S('M180 134 V174 M158 138 Q161 156 162 174 M202 138 Q199 156 198 174', co.pm, 5.6) : '');
+  else if (co.p && lk.patchEye) hm += `<ellipse cx="${lk.patchEye === 'R' ? 224 : 136}" cy="212" rx="40" ry="36" fill="${co.p[0]}"/>`;
+  else if (co.p && lk.maro) { const g = `<ellipse cx="104" cy="146" rx="36" ry="24" fill="${co.p[0]}"/><ellipse cx="256" cy="146" rx="36" ry="24" fill="${co.p[1]}"/>`; hm += co.flip ? mirror(g) : g; }
+  else if (co.p) { const g = `<path d="M70 214 C72 162 112 130 164 128 C170 152 162 178 140 190 C118 200 92 204 70 214 Z" fill="${co.p[0]}"/>${co.p[1] ? `<path d="M198 128 C244 132 280 156 290 196 C268 194 242 184 226 170 C212 158 202 144 198 128 Z" fill="${co.p[1]}"/>` : ''}`; hm += co.flip ? mirror(g) : g; }
+  if (co.m) hm += S('M180 138 V170 M158 142 Q162 156 163 170 M202 142 Q198 156 197 170', co.m, 6.4) + S('M68 222 L96 228 M70 242 L95 243 M292 222 L264 228 M290 242 L265 243', co.m, 5.6);
+  if (w !== fur) hm += `<path d="M146 262 C146 242 164 236 180 242 C196 236 214 242 214 262 C214 284 198 297 180 297 C162 297 146 284 146 262 Z" fill="${w}"/>`;
+  hm += `<path d="M272 262 C256 290 220 306 180 306 C214 300 246 286 264 262 Z" fill="#3a2a20" fill-opacity=".07"/>`;
+  // the eyes (a kitten's bigger), lids for drowsy (half) and the cold side-glance (side), lashes
+  const K = lk.kitten ? 1.16 : 1, eyeC = (k) => (Array.isArray(co.eye) ? co.eye[k] : co.eye), [lx, ly] = st.look || lk.look || [0, 0];
+  const eye = (x, k) => { const y = 214, e = st.eyes, o = x < 180 ? -1 : 1, rx = 21 * K, ry = 24 * K;
+    const lash = (px, py, dir) => lk.lashes ? S(`M${px} ${py} l${o * 7} ${dir} M${px - o * 4} ${py + 2} l${o * 6} ${dir + 4}`, ink, 2.6) : '';
+    if (e === 'squint') return S(`M${x - 16} ${y + 7} Q${x} ${y - 11} ${x + 16} ${y + 7}`, ink, 5);
+    if (e === 'shut') return S(`M${x - 16} ${y - 1} Q${x} ${y + 13} ${x + 16} ${y - 1}`, ink, 4.6) + lash(x + o * 16, y - 1, 3);
+    const wide = e === 'wide', pw = (wide ? 12 : 8.6) * K, ph = (wide ? 17 : 15) * K;
+    let g = `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#231e1a"/><ellipse cx="${x}" cy="${y + 1}" rx="${rx - 3}" ry="${ry - 3}" fill="${eyeC(k)}"/><ellipse cx="${x}" cy="${y + 12 * K}" rx="${12 * K}" ry="${6.5 * K}" fill="#fff" opacity=".22"/>
+      <ellipse cx="${x + lx}" cy="${y + 2 + ly}" rx="${pw}" ry="${ph}" fill="#1b1815"/><circle cx="${x - 6 * K + lx * 0.5}" cy="${y - 8 * K + ly * 0.4}" r="${(wide ? 7.4 : 6.6) * K}" fill="#fff"/><circle cx="${x + 7 * K + lx * 0.5}" cy="${y + 9 * K + ly * 0.4}" r="${3 * K}" fill="#fff"/>`;
+    if (e === 'half' || e === 'side') { const lidC = lk.patchEye === (x > 180 ? 'R' : 'L') ? co.p[0] : fur, sd = e === 'side';
+      // the lid's edge from the outer corner to the inner: drowsy (half) droops at the outer corner, the cold glance (side) lies flat
+      const ox = x + o * (rx + 2), ix = x - o * (rx + 2), oy = sd ? y + 2 : y + 4, iy = sd ? y + 2 : y - 5, cy = sd ? y + 1 : y + 3;
+      g += `<path d="M${ox} ${oy} Q${x} ${cy} ${ix} ${iy} L${ix} ${y - ry - 5} L${ox} ${y - ry - 5} Z" fill="${lidC}"/>` + S(`M${ox} ${oy} Q${x} ${cy} ${ix} ${iy}`, ink, sd ? 3.8 : 3.2) + lash(ox - o, oy, 1); }
+    else g += lash(x + o * (rx - 3), y - 12 * K, -5);
+    return g; };
+  const nose = `<path d="M171 244 Q180 240 189 244 Q186 253 180 255 Q174 253 171 244 Z" fill="${co.dark ? '#c98896' : '#ee8f98'}"/>` + S('M180 255 V262', ink, 2.6);
+  const W = S('M165 260 Q172.5 270 180 262 Q187.5 270 195 260', ink, 3);
+  const mouth = { w: W, pout: S('M171 266 Q180 263 189 266', ink, 3),
+    blep: `<path d="M175 265 Q175 277 180 278 Q185 277 185 265 Z" fill="#f08a96" stroke="#c8606e" stroke-width="1.4"/>` + W,
+    smile: `<path d="M163 259 Q180 292 197 259 Q180 266 163 259 Z" fill="#8a3438"/><path d="M170 273 Q180 266 190 273 Q187 284 180 285 Q173 284 170 273 Z" fill="#f08a96"/>`,
+    meow: `<path d="M167 261 Q180 258 193 261 Q190 282 180 284 Q170 282 167 261 Z" fill="#8a3438"/><path d="M173 276 Q180 271 187 276 Q185 283 180 283 Q175 283 173 276 Z" fill="#f08a96"/>` }[st.mouth];
+  const whisk = `<path d="M122 250 L72 240 M122 257 L70 258 M124 264 L76 275 M238 250 L288 240 M238 257 L290 258 M236 264 L284 275" stroke="${co.dark ? '#ece6dc' : '#8a7868'}" stroke-opacity="${co.dark ? 0.85 : 0.6}" stroke-width="1.8" stroke-linecap="round"/>`;
+  const bo = st.blush || lk.rosy ? (co.dark ? 0.42 : 0.66) : (co.dark ? 0.16 : 0.26);
+  const blush = `<ellipse cx="111" cy="248" rx="15" ry="8.5" fill="#f49aa6" opacity="${bo}"/><ellipse cx="249" cy="248" rx="15" ry="8.5" fill="#f49aa6" opacity="${bo}"/>`;
+  const maro = lk.maro ? `<ellipse cx="138" cy="177" rx="10" ry="7" fill="#3a3230"/><ellipse cx="222" cy="177" rx="10" ry="7" fill="#3a3230"/>` : '';
+  const ahoge = lk.ahoge ? S('M176 134 C170 112 184 98 196 106 C204 112 198 124 189 118', L, 8.4) + S('M176 134 C170 112 184 98 196 106 C204 112 198 124 189 118', fur, 4.6) : '';
+  const towel = lk.acc === 'towel' ? `<g transform="rotate(-7 180 134)"><rect x="124" y="116" width="112" height="30" rx="9" fill="#f7f3ea" stroke="#b9ae9c" stroke-width="2"/>${S('M127 126 H233 M127 136 H233', '#7a9cc8', 3)}${S('M202 118 v26', '#d9d0c0', 2)}</g>` + S('M142 104 q-7 -9 0 -18 q7 -9 0 -18 M220 100 q-7 -9 0 -18 q7 -9 0 -18', '#fff', 3, 'opacity=".8"') : '';
+  let head = `${ear('L')}${ear('R')}${lk.head === 'fluffy' ? `<path d="${RUFF}" fill="${fur}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
+    <defs><clipPath id="h${uid}"><path d="${HD}"/></clipPath></defs><path d="${HD}" fill="${fur}"/><g clip-path="url(#h${uid})">${hm}</g><path d="${HD}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>
+    ${blush}${maro}${eye(140, 0)}${eye(220, 1)}${nose}${mouth}${whisk}${ahoge}${towel}`;
+  head = `<g transform="rotate(${st.tilt} 180 304)">${head}</g>`;
+  if (lk.kitten) { low = `<g transform="translate(180 428) scale(.7) translate(-180 -428)">${low}${neck}</g>`; neck = ''; head = `<g transform="translate(180 352) scale(.86) translate(-180 -308)">${head}</g>`; }
+  s += low + neck + head + upPaw;
+  if (st.purr) s += S('M50 352 q-7 12 0 24 M40 346 q-10 18 0 36 M310 352 q7 12 0 24 M320 346 q10 18 0 36', '#fff', 3.4);
+  return s;
+}
+const ripple = (x, y) => `<circle cx="${x}" cy="${y}" r="20" fill="#fff" opacity=".35"/><circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#fff" stroke-width="3" opacity=".95"/>`;
+const trail = (pts) => pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${3 + i * 1.6}" fill="#fff" opacity="${0.3 + i * 0.18}"/>`).join('');
+const heart = (x, y, k, o = 1) => `<path d="${HEART}" transform="translate(${x} ${y}) scale(${k})" fill="#f27b8c" stroke="#fff" stroke-width="${2.4 / k}" opacity="${o}"/>`;
+const pop = (x, y, jp, zh, rot = -8, size = 32) => `<g transform="translate(${x} ${y}) rotate(${rot})" text-anchor="middle" style="paint-order: stroke">
+  <text class="jp" font-size="${size}" font-weight="800" fill="#7a4a26" stroke="#fff" stroke-width="7" stroke-linejoin="round">${jp}</text>
+  ${zh ? `<text y="${size * 0.7}" font-size="${size * 0.44}" font-weight="700" fill="#9a7458" stroke="#fff" stroke-width="5" stroke-linejoin="round">${zh}</text>` : ''}</g>`;
+const label = (x, y, t) => `<g transform="translate(${x} ${y})"><rect x="${-t.length * 8 - 10}" y="-14" width="${t.length * 16 + 20}" height="28" rx="14" fill="#fff" opacity=".92" stroke="#e0cdb2" stroke-width="1.5"/><text class="jp" y="6" text-anchor="middle" font-size="15" font-weight="700" fill="#5a4636">${t}</text></g>`;
+const hint = (t) => `<g transform="translate(180 30)"><rect x="-74" y="-16" width="148" height="32" rx="16" fill="#3a2e26" opacity=".62"/><text y="6" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${t}</text></g>`;
+const meter = (n) => `<span class="meter">${[0, 1, 2, 3, 4].map((i) => `<svg width="22" height="20" viewBox="-12 -13 24 20"><path d="${HEART}" fill="${i < n ? '#f27b8c' : '#eadccb'}" stroke="${i < n ? '#e0606f' : '#d9c7b2'}" stroke-width="1.4"/></svg>`).join('')}</span>`;
+
+const COAT = {
+  tora: { c: '#a8865e', m: '#6a4e34', w: '#eee2cc', ear: '#e6a8a0', eye: '#c8a23a' },
+  mike: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#c8a23a', earL: '#3a3230' },
+  kuro: { c: '#36323c', w: '#36323c', ear: '#7a6068', eye: '#e8c23a', dark: 1 },
+  shiro: { c: '#fbfaf6', w: '#fbfaf6', ear: '#f0b4ac', eye: ['#5aa0d8', '#e8c23a'] },
+  chatora: { c: '#eaa452', m: '#c0702a', w: '#fbe8cc', ear: '#f0a8a0', eye: '#9ab83a' },
+  hai: { c: '#8e96a2', m: '#747b88', w: '#c4c8d0', ear: '#d0a0a6', eye: '#7ab86a' },
+  ko1: { c: '#a89e8c', m: '#6e6454', w: '#efe8dc', ear: '#f0b4ac', eye: '#6a9ad0' },
+  ko2: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#6a9ad0', flip: 1, earR: '#3a3230' },
+  ko3: { c: '#fbfaf6', w: '#fbfaf6', p: ['#9aa0aa'], ear: '#f0b4ac', eye: '#6a9ad0', earR: '#9aa0aa' },
+  minato: { c: '#f6f2ea', w: '#f6f2ea', p: ['#a0a6b0'], pm: '#6f7580', ear: '#ecaaa4', eye: '#b8973e', cap: 1, earR: '#a0a6b0' },
+  sento: { c: '#e6a65a', m: '#c27c3a', w: '#f6e6cc', ear: '#ecaaa4', eye: '#c8a23a' },
+  kominkan: { c: '#e6a65a', m: '#c27c3a', w: '#f6e6cc', ear: '#ecaaa4', eye: '#8fb04a' },
+  yudori: { c: '#e8a050', m: '#c8803a', w: '#e8a050', ear: '#ecaaa4', eye: '#d0a03a', earL: '#c8803a', earR: '#c8803a', tail: '#c8803a' }
+};
+const CATS = [
+  { id: 'tora', name: 'だいきち', zh: '大吉', kind: 'キジトラ・愛睏', place: 'island', lk: { body: 'chubby', head: 'jowl', tail: 'hook', notch: 'L', eyes: 'half' },
+    tr: '島上的老大叔：大臉頰、睡眼惺忪；鉤尾巴（かぎしっぽ），左耳剪耳記號（さくら耳）', pop: ['Zz', '', 268, 150, -6, 30] },
+  { id: 'mike', name: 'みーこ', zh: '', kind: '三毛猫・愛講話', place: 'island', lk: { tail: 'bob', lashes: 1, mouth: 'meow' },
+    tr: '島上的話匣子：嘴巴老是開著喵喵叫；短短的毛球尾巴', pop: ['ニャー', '', 276, 110, 8, 30] },
+  { id: 'kuro', name: 'のり', zh: '海苔', kind: '黒猫・撒嬌', place: 'island', lk: { body: 'slim', head: 'slim', tail: 'long', star: 1 },
+    tr: '細長優雅：金色大眼睛，胸口一撮白毛；細尾巴翹得高高' },
+  { id: 'shiro', name: 'おもち', zh: '麻糬', kind: '白猫・撒嬌', place: 'island', lk: { body: 'fluffy', head: 'fluffy', tail: 'plume', earTuft: 1 },
+    tr: '蓬鬆長毛：一圈毛領、毛撢尾巴；一藍一金的異色瞳', pop: ['ふわふわ', '', 92, 92, -8, 26] },
+  { id: 'chatora', name: 'みかん', zh: '橘子', kind: '茶トラ・愛翻肚', place: 'island', lk: { body: 'chubby', head: 'jowl', eyes: 'squint', mouth: 'smile' }, st: { blush: 1 },
+    tr: '圓滾滾的胖橘貓：老是笑咪咪，一摸就翻肚' },
+  { id: 'hai', name: 'ぎん', zh: '銀', kind: 'サバトラ・傲嬌', place: 'island', lk: { body: 'slim', head: 'slim', tail: 'long', notch: 'R', bigEars: 1, eyes: 'side', look: [7, 1], ears: 'soft', tilt: 7, mouth: 'pout' },
+    tr: '瘦瘦的灰虎斑：半瞇眼斜眼看人、下巴抬高；右耳剪耳記號', pop: ['ツーン', '', 88, 104, -10, 28] },
+  { id: 'ko1', name: 'こてつ', zh: '', kind: '子猫・最勇敢', place: 'island', lk: { kitten: 1, ahoge: 1, tail: 'stub', bigEars: 1, eyes: 'wide', mouth: 'meow' },
+    tr: '小虎斑：頭頂一撮呆毛（アホ毛），愛用小手拍東西', pop: ['ミャッ', '', 270, 150, 8, 28] },
+  { id: 'ko2', name: 'あずき', zh: '紅豆', kind: '子猫・愛撲', place: 'island', lk: { kitten: 1, maro: 1, tail: 'stub', bigEars: 1 },
+    tr: '小三花：眼睛上兩顆圓點眉（麻呂眉），最愛撲過來' },
+  { id: 'ko3', name: 'ころ', zh: '', kind: '子猫・愛跌倒', place: 'island', lk: { kitten: 1, patchEye: 'R', tail: 'stub', bigEars: 1, tilt: -11 },
+    tr: '右眼一圈灰色眼罩，愛歪頭，走著走著就滾一圈（ころころ）', pop: ['？', '', 272, 160, 10, 34] },
+  { id: 'minato', name: 'せんちょう', zh: '船長', kind: 'サバ白・愛講話', place: 'harbor', lk: { body: 'chubby', head: 'jowl', acc: 'marine', mouth: 'meow' },
+    tr: '漁港的「船長」：頭頂灰毛像戴帽子，藍白條紋領巾；吃魚吃得圓滾滾' },
+  { id: 'sento', name: 'ゆず', zh: '柚子', kind: '茶トラ・愛睏', place: 'sento', lk: { acc: 'towel', rosy: 1, eyes: 'shut' },
+    tr: '月の湯的貓：頭頂小毛巾，泡完澡臉紅紅的', pop: ['ほかほか', '', 276, 76, 8, 26] },
+  { id: 'kominkan', name: 'だいふく', zh: '大福', kind: '茶トラ・撒嬌', place: 'kominkan', lk: { acc: 'bell', polite: 1 },
+    tr: '公民館的乖寶寶：紅項圈掛金鈴鐺，坐得端端正正', pop: ['チリン', '', 268, 300, 8, 24] },
+  { id: 'yudori', name: 'あんず', zh: '杏桃', kind: '茶トラ・愛睏', place: 'yudori', lk: { body: 'slim', acc: 'yukata', lashes: 1, eyes: 'shut' },
+    tr: 'ゆかた屋的貓：浴衣花色領巾，耳朵尾巴顏色較深；長睫毛，愛打瞌睡', pop: ['うとうと', '', 92, 150, -8, 24] }
+];
+const byId = Object.fromEntries(CATS.map((c) => [c.id, c]));
+const mode = new URLSearchParams(location.search).get('s') || 'lineup';
+const only = (new URLSearchParams(location.search).get('only') || '').split(',').filter(Boolean), SHOWN = only.length ? CATS.filter((c) => only.includes(c.id)) : CATS;
+if (mode === 'lineup') {
+  document.getElementById('sheet').innerHTML = `${only.length ? '' : '<div class="head">13 隻貓：每隻自己的名字、身形、尾巴、表情和小配件</div>'}<div class="lineup" style="grid-template-columns: repeat(${Math.min(4, SHOWN.length)}, 250px)">${SHOWN.map((c, i) => `<div class="cell"><div class="mini"><svg viewBox="0 0 360 440">${BG[c.place]()}${cat(COAT[c.id], c.lk, c.st || {}, 'L' + i)}${c.pop ? pop(c.pop[2], c.pop[3], c.pop[0], c.pop[1], c.pop[4], c.pop[5]) : ''}</svg></div>
+    <div class="nm">${c.name}<small>${c.zh ? c.zh + '・' : ''}${c.kind}</small></div><div class="tr">${c.tr}</div></div>`).join('')}</div>`;
+} else {
+  const F = [
+    { id: 'kuro', cap: '① 平常：呼吸、眨眼，眼睛跟著你的手指', n: 1, st: { look: [4, -4] }, over: hint('用手指摸摸看') + ripple(318, 120) },
+    { id: 'mike', cap: '② 摸頭：瞇眼、耳朵貼下、頭頂上來、呼嚕震動', n: 3, st: { eyes: 'squint', ears: 'back', tilt: -5, blush: 1, purr: 1, mouth: 'w' },
+      over: trail([[126, 160], [146, 150], [166, 144]]) + ripple(188, 140) + heart(270, 160, 1.3) + heart(300, 128, 0.9, 0.85) + heart(250, 118, 0.7, 0.7) + pop(276, 72, 'ゴロゴロ', '呼嚕呼嚕') },
+    { id: 'chatora', cap: '③ 臉頰：用臉蹭你的手指', n: 4, st: { eyes: 'shut', ears: 'soft', tilt: 12, blush: 1, mouth: 'blep', tail: 'up' },
+      over: ripple(304, 292) + heart(84, 150, 1.1) + heart(60, 120, 0.8, 0.8) + pop(96, 74, 'スリスリ', '蹭蹭', 8) },
+    { id: 'tora', cap: '④ 肉球：舉起來給你按', n: 2, st: { eyes: 'wide', look: [-5, 5], tilt: -4, paw: 'up', press: 1 },
+      over: ripple(88, 336) + label(92, 396, 'にくきゅう') + pop(262, 84, 'ぷにぷに', '軟Q軟Q', 6) }
+  ];
+  document.getElementById('sheet').innerHTML = `<div class="frames">${F.map((f, i) => { const c = byId[f.id];
+    return `<div class="cell"><div class="card"><h2 class="jp">${c.name}<small>${c.kind.split('・')[0].replace(/\{.*?\}/g, '')}</small></h2>
+      <svg class="stage" viewBox="0 0 360 440">${BG[c.place]()}${cat(COAT[c.id], c.lk, Object.assign({}, c.st || {}, f.st), 'F' + i)}${f.over}</svg>
+      <div class="foot"><span class="pill">中文</span>${meter(f.n)}<span class="pill bye">またね</span></div></div><div class="cap">${f.cap}</div></div>`; }).join('')}</div>`;
+}
+</script></body></html>
