@@ -236,7 +236,7 @@
   - a red collar with a gold bell.
 - **なつ (ゆかた屋):** the obi-style bow (js/71y_yudori.js).
 - **ゆかた屋's cat can be reached (B4).** The 「花月」 way tag no longer covers the cat's button at any size or hour. Move the tag clear of the step, or the cat's button above it.
-- **The hero stands beside the cat (B5),** as 猫島's `beside()` does: 月の湯 [-270, 50], 公民館 [-318, 118], and the harbour beside しお. The cat's greeting and its answer stay visible.
+- **The hero stands beside the cat (B5),** as 猫島's `beside()` does: 月の湯 [-214, 66], 公民館 [-286, 128] and the harbour [-80, 82] (the review quoted the old spots, [-270, 50] and [-318, 118], which are where the hero covered the cats). The cat's greeting and its answer stay visible.
 
 ## 4. Cruise, places and talk
 - **A1 (live on main too).** At 844×390 (landscape) every option must also show from the start (Task 1 review, R1): short screens get a smaller yard top pad.
