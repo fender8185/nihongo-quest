@@ -3519,8 +3519,9 @@ body { --dn-out: var(--day); }
 .sky .land .nj-curl .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; }
 /* away from home, its doing by its pose (B1: asleep, the kittens tumbled, pounced and meowed): sat (nj-sit), a kitten's meow — head round,
    mouth open — the black one's yawn, the white one's slow blink, the ginger's tail swished (nj-swish); curled up asleep (nj-curl), an ear
-   flicked (nj-flick), its tail's tip twitched (nj-twitch) or a resettle (nj-settle). A home doing's name it is given there (a close-up's
-   goodbye, NADE: its own fxc) does the same as the pose's: never a pounce, a tumble, a roll nor a stretch out of its own pose */
+   flicked (nj-flick), its tail's tip twitched (nj-twitch) or a resettle (nj-settle) — so the tuxedo asleep on the roof unasked (nj-asleep:
+   one curled up asleep in its own pose; ruling R11). A home doing's name it is given there (a close-up's goodbye, NADE: its own fxc) does
+   the same as the pose's: never a pounce, a tumble, a roll nor a stretch out of its own pose */
 .sky .land :is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble) .nj-sit .nj-head { animation: njMeowHead 1.6s ease-in-out; }
 .sky .land :is(:is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble), [data-fx="njKuro"].nj-yawn) .nj-sit .nj-mo { animation: njMouth 1.5s ease-in-out; }
 .sky .land :is(:is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble), [data-fx="njKuro"].nj-yawn) .nj-sit .nj-mw { animation: njMouthW 1.5s ease-in-out; }
@@ -3528,9 +3529,9 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njShiro"].nj-blink .nj-sit .nj-eo { animation: njBlinkSat 2.4s ease-in-out; } @keyframes njBlinkSat { 25%, 60% { opacity: 0; } }
 .sky .land [data-fx="njShiro"].nj-blink .nj-sit .nj-ec { animation: njBlinkSatShut 2.4s ease-in-out; } @keyframes njBlinkSatShut { 25%, 60% { opacity: 1; } }
 .sky .land [data-fx="njChatora"]:is(.nj-swish, .nj-roll) .nj-sit .nj-tail { animation: njSwish .4s ease-in-out 4 alternate; } @keyframes njSwish { from { rotate: -12deg; } to { rotate: 14deg; } }
-.sky .land .nj-curl .nj-ear { transform-origin: 30% 100%; } .sky .land :is(.nj-flick, .nj-meow, .nj-yawn, .nj-blink, .nj-roll, .nj-swish, .nj-bat, .nj-pounce, .nj-tumble) .nj-curl .nj-ear { animation: njEarFlick .14s ease-in-out .2s 4 alternate; }
-.sky .land .nj-twitch .nj-curl .nj-tail { animation: njTwitch .2s ease-in-out .1s 6 alternate; } @keyframes njTwitch { from { rotate: 0deg; } to { rotate: 11deg; } }
-.sky .land .nj-settle .nj-cat.nj-curl { transform-origin: 50% 100%; animation: njSettle 1.5s ease-in-out; } @keyframes njSettle { 30% { scale: 1.05 .94; translate: 0 -.6px; } 60% { scale: .98 1.03; translate: .8px 0; } }
+.sky .land :is(.nj-curl, .nj-asleep) .nj-ear { transform-origin: 30% 100%; } .sky .land :is(.nj-flick, .nj-meow, .nj-yawn, .nj-blink, .nj-roll, .nj-swish, .nj-bat, .nj-pounce, .nj-tumble) :is(.nj-curl, .nj-asleep) .nj-ear { animation: njEarFlick .14s ease-in-out .2s 4 alternate; }
+.sky .land .nj-twitch :is(.nj-curl, .nj-asleep) .nj-tail { animation: njTwitch .2s ease-in-out .1s 6 alternate; } @keyframes njTwitch { from { rotate: 0deg; } to { rotate: 11deg; } }
+.sky .land .nj-settle .nj-cat:is(.nj-curl, .nj-asleep) { transform-origin: 50% 100%; animation: njSettle 1.5s ease-in-out; } @keyframes njSettle { 30% { scale: 1.05 .94; translate: 0 -.6px; } 60% { scale: .98 1.03; translate: .8px 0; } }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine, .nj-leg) { animation: none !important; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when

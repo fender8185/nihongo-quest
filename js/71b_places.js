@@ -385,9 +385,10 @@ const USED = (() => {
 })();
 // hit: where in its box a thing takes a tap, when not all of it — a polygon in the land's units (a wall's slanted board seen in the
 // room, its box the screen's square round it: みなと寿司's tags; 2026-11-25, parked from the cruise's Task 4: their box took the taps
-// beside 源さん's head under them) — the button itself none, its dot still shown
+// beside 源さん's head under them), or several (湯けむり通り's shops: a front and its sign, 2026-12-02) — the button itself none, its
+// dot still shown
 const useHit = (t) => { if (!t.hit) return ''; const [x0, y0, x1, y1] = t.box, pc = (v, a, b) => `${(((v - a) / (b - a)) * 100).toFixed(1)}%`;
-  return `<i class="use-hit" aria-hidden="true" style="clip-path:polygon(${t.hit.map(([x, y]) => `${pc(x, x0, x1)} ${pc(y, y0, y1)}`).join(',')})"></i>`; };
+  return (Array.isArray(t.hit[0][0]) ? t.hit : [t.hit]).map((h) => `<i class="use-hit" aria-hidden="true" style="clip-path:polygon(${h.map(([x, y]) => `${pc(x, x0, x1)} ${pc(y, y0, y1)}`).join(',')})"></i>`).join(''); };
 // a thing's button over its box: from the world's middle, up from its foot, its size, and how high it lies (out of doors, the nearer the
 // higher; over: over those round it) — as drawn (useBtnsHtml) and as one moves with its thing (猫島's cats walking: NEKO)
 const useBtnAt = (place, t) => { const [x0, y0, x1, y1] = t.box; return { left: x0 - 600, bottom: 370 - y1, width: x1 - x0, height: y1 - y0, z: INDOOR.includes(place) ? 1 : Math.round(150 - (370 - y1) / 4) + (t.over ? 60 : 0) }; };

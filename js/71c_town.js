@@ -2328,9 +2328,10 @@ function sentoHtml() {
   // the cat on the bench (2026-11-11, the user: finer, like the bakery's): a ginger tabby asleep, curled up with its head on its
   // paws, eyes shut, a cream muzzle and paws, stripes over its back and brow, pink in its ears; its sides rise and fall and its
   // tail's tip twitches now and then. Stroked (purr): it nuzzles up, an ear flicks, the tail curls, it blushes. ゆず (2026-12-02,
-  // 嚕貓 v2, C7): asleep on a folded bath towel on the bench (a sento's cat never bathes), its cheeks rosy and warm (ぬくぬく)
+  // 嚕貓 v2, C7): asleep on a folded bath towel on the bench (a sento's cat never bathes), its cheeks rosy and warm (ぬくぬく) — rosier
+  // still stroked (purr), and dim with the rest by night
   const catG = ['#e6a65a', '#5a4a3a'], catS = ['#c27c3a', '#4a3a2e'], catW = ['#f6e6cc', '#6a5e54'], catIn = ['#ecaaa4', '#6a5a70'], catInk = ['#4a3a2c', '#24243a'], fine = 'stroke="#2b1c12" stroke-opacity=".22" stroke-width=".7"';
-  const towel = `<g class="stowel"><rect x="-20" y="-4.2" width="42" height="4.4" rx="1.8" ${hc('#f7f3ea', '#5c5c74')} stroke="#b9ae9c" stroke-width=".6"/><path d="M-19 -2.9 H21 M-19 -1.4 H21" fill="none" ${hs('#ddd4c4', '#4a4a62')} stroke-width=".6"/><path d="M-19.4 -2.15 H21.4" fill="none" ${hs('#7a9cc8', '#3a4a7a')} stroke-width="1.1"/><path d="M13.6 -4 v4" ${hs('#ddd4c4', '#4a4a62')} stroke-width=".7"/></g>`;
+  const towel = `<g class="stowel"><rect x="-20" y="-4.2" width="42" height="4.4" rx="1.8" ${hc('#f7f3ea', '#5c5c74')}/><rect x="-20" y="-4.2" width="42" height="4.4" rx="1.8" fill="none" ${hs('#b9ae9c', '#3e3e58')} stroke-width=".6"/><path d="M-19 -2.9 H21 M-19 -1.4 H21" fill="none" ${hs('#ddd4c4', '#4a4a62')} stroke-width=".6"/><path d="M-19.4 -2.15 H21.4" fill="none" ${hs('#7a9cc8', '#3a4a7a')} stroke-width="1.1"/><path d="M13.6 -4 v4" ${hs('#ddd4c4', '#4a4a62')} stroke-width=".7"/></g>`;
   const cat = `<g data-fx="scat"><g transform="translate(334 ${F + 47})"><ellipse cx="0" cy=".6" rx="21" ry="1.8" fill="#2b1c12" fill-opacity=".16"/>${towel}<g transform="translate(0 -4)">
     <g class="ctail fx-flick"><path d="M-13 -2.4 C-19 -.4 -25 -1.6 -27.6 -6.6 C-28.6 -8.6 -28 -10.4 -26.4 -10.6" fill="none" ${hs(...catG)} stroke-width="3.6"/><path d="M-27.6 -6.6 C-28.6 -8.6 -28 -10.4 -26.4 -10.6" fill="none" ${hs(...catS)} stroke-width="3.6"/></g>
     <g class="fx-breathe"><path d="M-16 0 C-18.4 -9 -12 -17.6 -1 -18 C9 -18.4 17.4 -13 18 -5 C18.2 -2 17 0 15 0 Z" ${hc(...catG)} ${fine}/><path d="M-10 -15.4 q1.6 3 .6 5.6 M-5.4 -17.2 q1.6 3 .8 6 M-.6 -17.8 q1.4 3 .6 5.6" fill="none" ${hs(...catS)} stroke-width="1.3"/>
@@ -2338,7 +2339,7 @@ function sentoHtml() {
       <g class="chead"><path d="M11.2 -15.6 L15.4 -21.6 Q16.3 -22.3 16.6 -21.3 L17.4 -12.4 Z" ${hcx('ear', ...catG)} ${fine}/><path d="M2.2 -12.4 L2.9 -21.4 Q3.2 -22.4 4.1 -21.7 L8.2 -15.8 Z" ${hc(...catG)} ${fine}/><path d="M3.4 -14.4 L3.9 -19.4 L6.8 -16.4 Z" ${hc(...catIn)}/>
         <path d="M1.6 -9.4 C1.6 -14.6 5.2 -17.4 9.8 -17.4 C14.4 -17.4 18 -14.6 18 -9.6 C18 -5.4 14.4 -3.2 9.8 -3.2 C5.2 -3.2 1.6 -5.4 1.6 -9.4 Z" ${hc(...catG)} ${fine}/><path d="M12.4 -16.4 L15.3 -19.4 L15.9 -14.4 Z" ${hc(...catIn)}/>
         <path d="M9.8 -17 v2.4 M7.6 -16.6 l.6 2 M12 -16.6 l-.6 2" fill="none" ${hs(...catS)} stroke-width="1"/><ellipse cx="9.8" cy="-6.6" rx="3.6" ry="2.5" ${hc(...catW)}/>
-        <g class="blush"><ellipse cx="4.4" cy="-7" rx="2.3" ry="1.3" fill="#f08a96" fill-opacity=".8"/><ellipse cx="15.2" cy="-7" rx="2.3" ry="1.3" fill="#f08a96" fill-opacity=".8"/></g>
+        <g class="blush"><ellipse cx="4.4" cy="-7" rx="2.3" ry="1.3" ${hc('#f08a96', '#7a4c62')} fill-opacity=".55"/><ellipse cx="15.2" cy="-7" rx="2.3" ry="1.3" ${hc('#f08a96', '#7a4c62')} fill-opacity=".55"/></g>
         <path d="M5.4 -10.2 q1.5 1.4 3 0 M11.2 -10.2 q1.5 1.4 3 0 M8.3 -6.2 q.75 .8 1.5 0 q.75 .8 1.5 0" fill="none" ${hs(...catInk)} stroke-width=".9"/><path d="M9 -7.8 h1.6 l-.8 .9 Z" fill="#d07a7a"/>
         <path d="M5.8 -6.8 l-4.4 -.6 M5.8 -5.8 l-4.2 .6 M13.8 -6.8 l4.4 -.6 M13.8 -5.8 l4.2 .6" stroke="#fff" stroke-opacity=".5" stroke-width=".5"/></g></g></g></g></g>`;
   // the milk machine (finer): a sheen along its top, the sign framed, its three bottles (milk, coffee milk, fruit milk) with their

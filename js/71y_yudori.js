@@ -116,11 +116,17 @@ const YUDORI = (() => {
     return g + (b.sign ? sign(b) : '');
   }
   // its sign hung out from the wall over the pavement, flat to the eye: a dark board, a lighter rim, the characters down it and their
-  // readings small beside each (ruby, read down) — the further shops' higher up so that none hides another
-  function sign(b) {
-    const sd = b.side, L = b.L, ps = pAt(b, 0.78), k = ps / K, n = b.sign.reduce((m, [t]) => m + [...t].length, 0);
+  // readings small beside each (ruby, read down) — the further shops' higher up so that none hides another. signAt: where its board is
+  // (as drawn here, and as its button takes a tap there: PLACE_USE.yudori)
+  const signAt = (b) => { const sd = b.side, L = b.L, ps = pAt(b, 0.78), k = ps / K, n = b.sign.reduce((m, [t]) => m + [...t].length, 0);
     const fs = Math.min(21, 108 / (n + 0.7)), rs = fs * 0.4, top = b.tall - 14 + 18 * (b.y0 > 150) + 26 * (b.y0 > 220), len = fs * (n + 0.7);
-    const w = fs + rs + 9, x0 = 600 + sd * (L - 3) * k, x1 = 600 + sd * (L - 3 - w) * k, xl = Math.min(x0, x1), y0 = -60 + ps * (1 - top / K), bw = Math.abs(x1 - x0), bh = len * k;
+    const w = fs + rs + 9, x0 = 600 + sd * (L - 3) * k, x1 = 600 + sd * (L - 3 - w) * k;
+    return { sd, L, k, fs, rs, x0, xl: Math.min(x0, x1), y0: -60 + ps * (1 - top / K), bw: Math.abs(x1 - x0), bh: len * k }; };
+  // a shop's face as its button takes a tap on it (PLACE_USE.yudori): its front from the ground to its eaves, and its sign's board
+  const face = (id) => { const b = shop(id), P0 = (t, V) => P(b.side, pAt(b, t), b.L, V), { xl, y0, bw, bh } = signAt(b);
+    return [[P0(0.04, 0), P0(0.04, b.tall), P0(0.96, b.tall), P0(0.96, 0)], [[xl, y0], [xl + bw, y0], [xl + bw, y0 + bh], [xl, y0 + bh]]]; };
+  function sign(b) {
+    const { sd, L, k, fs, rs, x0, xl, y0, bw, bh } = signAt(b);
     let txt = '', i = 0;
     b.sign.forEach(([t, r]) => { const cs = [...t], y = y0 + (0.35 * fs + i * fs) * k;
       cs.forEach((c, j) => { txt += `<text x="${f(xl + (4 + fs / 2) * k)}" y="${f(y + (j + 0.86) * fs * k)}" text-anchor="middle" font-size="${f(fs * k)}" font-weight="700" ${hc('#f6ead0', '#ffe9b0')} ${SERIF}>${c}</text>`; });
@@ -340,7 +346,8 @@ const YUDORI = (() => {
   // a cat asleep on the step of ゆかた屋, curled, its tail round it; tapped: its ear and tail stir (2026-12-02: their colours were lost to a
   // second class attribute — the ears drawn black, the tail not at all — darker orange as meant). なつ (2026-12-02, 嚕貓 v2, C23): an
   // obi-style bow tied at the back of its neck, indigo with a pink knot as ゆかた屋's own (not a triangle scarf), its wings out past its head.
-  // (B4: 花月's way tag, up the street over the step, took every tap on the cat at every size: now down over 花月's own gate, html)
+  // (B4: 花月's way tag, up the street over the step, took every tap on the cat at every size: now down over 花月's own gate and a
+  // little out over the street, html — clear of the cat above it and of the middle of 花月's own front, ruling R12)
   function cat() {
     const s = shop('yukataya'), p = pAt(s, 0.74), k = p / K, [x, y] = P(1, p, s.L - 10, 6), Q = (dx, dy) => `${f(x + dx * k)} ${f(y + dy * k)}`;
     const bow = `<g class="yd-bow"><path d="M${Q(0, -10.6)} L${Q(-3.4, -14.8)} Q${Q(-4.6, -11.8)} ${Q(-3.4, -9.4)} Z M${Q(0, -10.6)} L${Q(4.2, -15)} Q${Q(5.6, -11.6)} ${Q(4, -9)} Z M${Q(0, -10.6)} L${Q(1, -5.8)} L${Q(2.8, -6.6)} Z" ${hc('#2e3f6e', '#1c2440')} stroke="#1e2a4e" stroke-width="${f(0.5 * k)}" stroke-linejoin="round"/>
@@ -386,7 +393,7 @@ const YUDORI = (() => {
       ${TOWNEV.castHtml('yudori')}
       <button type="button" class="thing way-btn" data-act="go-place" data-to="onsen" aria-label="回湯の花駅前" style="margin-left:-32px;bottom:2px"><span class="tag">${ySign('back', '回駅前')}</span></button>
       <button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="yubatake" aria-label="往湯畑" style="margin-left:-32px;bottom:${FAR + 4}px"><span class="tag">${ySign('onsen', '湯畑')}</span></button>
-      ${(([x, y]) => `<button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="ryokan" aria-label="進旅館「花月」" style="margin-left:${Math.round(x) - 32}px;bottom:${Math.round(y) + 40}px"><span class="tag">${ySign('door', '花月')}</span></button>`)(door('kagetsu'))}
+      ${(([x, y]) => `<button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="ryokan" aria-label="進旅館「花月」" style="margin-left:${Math.round(x) - 44}px;bottom:${Math.round(y) + 40}px"><span class="tag">${ySign('door', '花月')}</span></button>`)(door('kagetsu'))}
       <div class="ysel"></div>`;
   }
 
@@ -488,7 +495,7 @@ const YUDORI = (() => {
     if (now && now.isConnected) yHeroRedraw(now);
     toast('買了浴衣！已經換上了（想換顏色或換回來：到衣櫃）。', 4600);
   }
-  return { H, Y0, FAR, HALF0, K, END, scale, half, top, clamp, SHOPS, shop, pAt, door, BLOCKS, passWay, passFade, open, isOpen, shutSay, hoursSay, sig, html, shateki, prize, PRIZES, PRICE, played, yukataya, YUKATA_YEN, BUY };
+  return { H, Y0, FAR, HALF0, K, END, scale, half, top, clamp, SHOPS, shop, pAt, door, face, BLOCKS, passWay, passFade, open, isOpen, shutSay, hoursSay, sig, html, shateki, prize, PRIZES, PRICE, played, yukataya, YUKATA_YEN, BUY };
 })();
 DOWN.yudori = YUDORI;   // seen down its length (71a_yard.js)
 // the pavement's things reaching into the street (YUDORI.BLOCKS) — ゆのはな堂's price board only while it stands out there, the shop open
@@ -499,10 +506,13 @@ function yudoriHtml() { return YUDORI.html(); }
 // ---- what can be tapped along the street: each shop (its sign and front), ゆのはな堂's steamers (its menu, or when it opens), the
 // 射的, the inn's gate, the gutter, the cat. Kept here, as 大通り's are, their boxes worked out from the street's own geometry ----
 PLACE_USE.yudori = (() => {
-  const { K } = YUDORI, S = (id) => YUDORI.shop(id), box = (s) => { const a = YUDORI.pAt(s, 0.04), b = YUDORI.pAt(s, 0.96), x = (p, L) => 600 + s.side * L * p / K, y = (p, V) => -60 + p * (1 - V / K);
-    const xs = [x(a, s.L), x(b, s.L), x(YUDORI.pAt(s, 0.78), s.L - 32)], ys = [y(a, 0), y(b, 0), y(YUDORI.pAt(s, 0.78), s.tall + 10)];
-    return [Math.round(Math.min(...xs)), Math.round(Math.min(...ys)), Math.round(Math.max(...xs)), Math.round(Math.max(...ys))]; };
-  const thing = (id, s, more) => Object.assign({ id, box: box(S(s)), kind: 'do', go: YUDORI.door(s), back: 1, pose: 'look' }, more);   // a thing of shop s's front
+  const { K } = YUDORI, S = (id) => YUDORI.shop(id);
+  // a shop's button: round its front and its sign (YUDORI.face); one with another shop beyond it on its side takes a tap only where it
+  // is drawn, its front or its sign (hit) — the one beyond reached where it shows past it (2026-12-02, ruling R12: 射的's box, its
+  // sign's reach out over the street, took the taps on 酒屋 at every size, ゆかた屋's those on 甘味処); the last on each side its whole box
+  const box = (id) => { const pts = YUDORI.face(id).flat(), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round); };
+  const hit = (id) => (YUDORI.SHOPS.some((o) => o.side === S(id).side && o.y0 > S(id).y0) ? YUDORI.face(id) : undefined);
+  const thing = (id, s, more) => Object.assign({ id, box: box(s), hit: hit(s), kind: 'do', go: YUDORI.door(s), back: 1, pose: 'look' }, more);   // a thing of shop s's front
   const p = YUDORI.pAt(S('yukataya'), 0.74), cx = 600 + (S('yukataya').L - 10) * p / K, cy = -60 + p * (1 - 6 / K), k = p / K;   // the cat on ゆかた屋's step
   return [
     thing('yunohanado', 'yunohanado', { name: 'ゆのはな堂（溫泉饅頭）', when: () => YUDORI.open(), buy: 'yunohanado', say: 'いい におい…！' }),

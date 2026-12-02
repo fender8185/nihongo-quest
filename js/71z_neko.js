@@ -31,7 +31,7 @@ const NEKO = (() => {
   const BOLLARDS = [104, 292];
   const WALL = { x0: 300, x1: 452, top: 212 };   // the seawall: its ends, its top (sat on)
   const PINE = 462;   // the black pine's foot, behind the seawall's right end
-  const BENCH = { x: 362, y: 288, foot: 58 };   // the bench under the pine: its left end, its seat's top, its foot (Y up)
+  const BENCH = { x: 362, y: 288, foot: 58, w: 90 };   // the bench under the pine: its left end, its seat's top, its foot (Y up), how long
   const STACK = [[470, 3, ['#3f7ac8', '#e6a23c', '#3f7ac8']], [512, 2, ['#e6a23c', '#3f7ac8']]];   // the crates stacked: [left edge, how many, colours]
   const HAKO = [[474, '#3f7ac8'], [522, '#e6c23a']], HAKO_TOP = 268;   // the two low crates to sit on (upside down): left edges, their top
   const NET = [556, 642];   // the net heaped at the back
@@ -239,10 +239,14 @@ const NEKO = (() => {
     const e = Array.isArray(co.eye) ? co.eye : [co.eye, co.eye], k = r / 8.8;
     const P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`, X = (s, pts) => pts.map(([x, y]) => P(-s * x, y));   // a left ear's points on side s (−1 left, 1 right)
     const pe = co.p && (co.p[1] || co.p[0]), ps = co.p ? (co.p[1] ? 1 : -1) : 0, side = co.pSide || ps;   // the coloured ear, over the patch of its colour (as drawn: a small dark one up on the right, a lone one on the left)
-    const ear = (s) => { const n = co.notch === s, c = side === s && pe ? pe : co.c, cls = [s > 0 && 'nj-ear', n && 'nj-notch'].filter(Boolean).join(' ');   // the right one flicks (nj-ear)
-      const d = X(s, n ? [[-8.8, -1], [-8.4, -9.2], [-7.1, -5.6], [-5.3, -8.8], [-2.8, -6.6]] : [[-8.8, -1], [-8.2, -10], [-7.8, -11], [-7, -10.4], [-2.8, -6.6]]);
-      return `<path d="M${d[0]} L${d[1]} ${n ? 'L' : 'Q'}${d[2]} ${n ? 'L' : ''}${d[3]} L${d[4]} Z" ${cls ? KX(cls, c) : K(c)} ${OUT}/>`
-        + `<path d="M${X(s, n ? [[-7.6, -3.6], [-7.8, -5.6], [-5.1, -4.7]] : [[-7.6, -3.6], [-7.4, -8.2], [-4.6, -6]]).join(' L')} Z" ${K(co.ear)}/>`; };
+    // an ear, its pink and (a notched one) its V cut traced darker (nj-notch), together: the right one flicks whole (nj-ear). The cut is
+    // about 4 px deep on a phone however small the head (fix round 1: だいきち's 2.5 px was hardly seen), to below the middle of the ear
+    const cut = Math.min(5.2, 3.7 / k), vb = -10.8 + cut;   // the V's depth in the head's own units, where its point is
+    const ear = (s) => { const n = co.notch === s, c = side === s && pe ? pe : co.c;
+      const d = X(s, n ? [[-8.8, -1], [-9, -11], [-6.8, vb], [-4.9, -10.6], [-2.8, -6.6]] : [[-8.8, -1], [-8.2, -10], [-7.8, -11], [-7, -10.4], [-2.8, -6.6]]);
+      return `<g${s > 0 ? ' class="nj-ear"' : ''}><path d="M${d[0]} L${d[1]} ${n ? 'L' : 'Q'}${d[2]} ${n ? 'L' : ''}${d[3]} L${d[4]} Z" ${K(c)} ${OUT}/>`
+        + `<path d="M${X(s, n ? [[-7.4, -2.6], [-7.6, -4.6], [-5.6, -4.8]] : [[-7.6, -3.6], [-7.4, -8.2], [-4.6, -6]]).join(' L')} Z" ${K(co.ear)}/>`
+        + (n ? `<path class="nj-notch" d="M${d[1]} L${d[2]} L${d[3]}" fill="none" stroke="#2b1c12" stroke-opacity=".3" stroke-width="${f(0.8 * k)}" stroke-linejoin="round"/>` : '') + '</g>'; };
     const face = `<ellipse cx="${f(hx)}" cy="${f(hy)}" rx="${f(8.8 * k)}" ry="${f(7.6 * k)}" ${K(co.c)} ${OUT}/>`;
     let marks = '';
     if (co.m) marks += `<path d="M${P(0, -7.2)} v2.6 M${P(-2.6, -7)} l.7 2.2 M${P(2.6, -7)} l-.7 2.2 M${P(-8.4, -1)} h2.6 M${P(-8.6, 1.4)} h2.4 M${P(8.4, -1)} h-2.6 M${P(8.6, 1.4)} h-2.4" fill="none" ${KS(co.m)} stroke-width="${f(1.1 * k)}" stroke-linecap="round"/>`;
@@ -280,7 +284,7 @@ const NEKO = (() => {
   // curled up asleep (on the crates, on a roof): its body round, its head down on its paws at the front, the tail round its front — a
   // hook tail (co.hook: だいきち up on the crates) hung over the edge instead, its tip bent
   function catCurl(co) {
-    const tail = co.hook ? `<g class="nj-tail" style="transform-origin:0% 0%"><path d="M11.4 -3.6 C16.4 -3.6 17.6 1 17 7.2 L13.6 10" fill="none" ${KSX('nj-hook', co.c)} stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${co.m ? `<path d="M15.4 -2.4 l1.2 2.2 M17.6 2.4 l-2.4 .6" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`
+    const tail = co.hook ? `<g class="nj-tail" style="transform-origin:0% 0%"><path d="M11.4 -3.6 C16.4 -3.6 17.6 1 17 7.2" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/><path d="M17 7.2 L13 10.6" fill="none" ${KSX('nj-hook', co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.4 -2.4 l1.2 2.2 M17.6 2.4 l-2.4 .6" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`
       : `<g class="nj-tail" style="transform-origin:85% 0%"><path d="M13 -4 C17 1 6 2.6 -6 1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M10 1.4 l1 -2.4 M4 2 l.6 -2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`;
     return `<ellipse cx="0" cy=".4" rx="15" ry="2" ${shade('.14')}/><g class="nj-body"><ellipse cx="1" cy="-6.6" rx="13.4" ry="7" ${K(co.c)} ${OUT}/>${stripes(co, [-2, 3, 8], -13, 6)}${patches(co, [[4, -9, 4.6, 3], [-3, -5, 3, 2.4]])}${co.tux ? `<path d="M-8 -1 Q-4 -5 2 -1 Z" ${K('#fbfaf6')}/>` : ''}</g>
       ${tail}
@@ -353,10 +357,12 @@ const NEKO = (() => {
   const placed = (id, a) => `translate(${f(a.x)} ${f(a.y)}) scale(${f(CAT_AT[id][2] * a.face)} ${f(CAT_AT[id][2])})`;
   const art = (id, pose, face = CAT_AT[id][3]) => (pose === 'home' ? POSE[id] : PLAIN[pose])(Object.assign({ face }, COAT[id]));   // facing left: its head turned back (head)
   // a cat where it is: its [data-fx] (what a tap sets moving), inside it the cat placed (nj-cat: moved whole — rolled over, walked off;
-  // with its pose: nj-home in its own, nj-sit, nj-curl, nj-walk away from it — what its doings do goes by it, css)
+  // with its pose: nj-home in its own, nj-sit, nj-curl, nj-walk away from it, nj-asleep too where its own is curled up asleep (the tabby
+  // on the crates, the tuxedo on the roof) — what its doings do goes by it, css)
+  const catCls = (id, pose) => `nj-cat nj-${pose}${pose === 'home' && POSE[id] === catCurl ? ' nj-asleep' : ''}`;
   function cat(id) {
     const a = look(id);
-    return `<g data-fx="${FX(id)}"><g transform="${placed(id, a)}"><g class="nj-cat nj-${a.pose}">${art(id, a.pose, a.face)}</g></g></g>`;
+    return `<g data-fx="${FX(id)}"><g transform="${placed(id, a)}"><g class="${catCls(id, a.pose)}">${art(id, a.pose, a.face)}</g></g></g>`;
   }
   const catBox = (id) => { const [x, y] = where(id), k = CAT_AT[id][2], w = 26 * k, h = 40 * k; return [x - w, y - h, x + w, y + 4]; };   // where it is now
 
@@ -381,7 +387,7 @@ const NEKO = (() => {
         ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${float()}${back}
         <g class="nj-gulls">${gull(120, -60, 0)}${gull(380, -120, 1)}${gull(860, -150, 2)}</g>
       </svg>
-      ${benchProps(BENCH.x, BENCH.y, BENCH.foot)}
+      ${benchProps(BENCH.x, BENCH.y, BENCH.foot, BENCH.w)}
       ${HAKO.map(([x, c]) => landProp(370 - HAKO_TOP - 22, `${groundShade(x + 20, HAKO_TOP + 23, 22, 2.4)}${crate(x, HAKO_TOP, c, 1)}`, null, [x - 2, HAKO_TOP - 2, x + 42, HAKO_TOP + 26])).join('')}
       ${front}
       ${yHeroHtml()}
@@ -415,10 +421,12 @@ const NEKO = (() => {
   const drop = (name) => { clearTimeout(M.t.get(name)); M.t.delete(name); };
   const free = (id) => { const e = M.el[id], a = at[id]; return Boolean(e) && !offUntil[id] && !(a && a.walk) && performance.now() - (M.held[id] || -1e9) > HOLD && !e.fx.classList.length
     && ((typeof NADE === 'object' && NADE.now()) || {}).id !== id && !(id === 'chatora' && a.pose === 'home'); };
-  // the low crates' and the bench's tops seen from behind (B11: one passing just behind them walked along their tops, its paws hidden
-  // behind them): the ground behind each kept clear on the cats' ways up to a little past where its top is seen — [X0, X1, Y0, Y1] as
-  // WALK_BLOCK's, the cats' own (the hero, a head taller, is seen standing behind them)
-  const TOPS = [[HAKO[0][0] - 604, HAKO[1][0] + 44 - 600, 370 - HAKO_TOP - 22 - 4, 370 - HAKO_TOP + 8], [BENCH.x - 604, BENCH.x - 506, BENCH.foot - 6, 370 - (BENCH.y - 26) + 8]];
+  // what stands in the way on the quay (WALK_BLOCK.nekojima): the bench, its foot to a little behind it (as the park's), and the two low
+  // crates — [X0, X1, Y0, Y1] in the hero's units; and the same for the cats' ways, the ground behind each kept clear up to a little past
+  // where its top is seen (B11: one passing just behind them walked along their tops, its paws hidden behind them; the hero, a head
+  // taller, is seen standing behind them)
+  const BLOCKS = [[BENCH.x - 604, BENCH.x + BENCH.w + 4 - 600, BENCH.foot - 6, BENCH.foot + 12], [HAKO[0][0] - 604, HAKO[1][0] + 44 - 600, 370 - HAKO_TOP - 22 - 4, 370 - HAKO_TOP - 22 + 16]];
+  const TOPS = BLOCKS.map(([x0, x1, y0], i) => [x0, x1, y0, 370 - [BENCH.y - 26, HAKO_TOP][i] + 8]);   // the bench's back, the crates' tops
   // on the island's open ground: where the hero may walk, not in (nor by: yRoute's margin round them) what stands there, off those tops
   const onGround = ([x, y]) => { const X = x - 600, Y = 370 - y; return Math.abs(X) <= ycam.YW / 2 - 20 && Y >= 12 && Y <= walkTop('nekojima', X) && !walkBlocks('nekojima').concat(TOPS).some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])); };
   // 30 px and more from every other cat on the ground but those (where each is and where it is going)
@@ -438,7 +446,7 @@ const NEKO = (() => {
     e.svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`); e.svg.dataset.box = `${x0} ${370 - y1} ${x1 - x0} ${y1 - y0}`; e.svg.style.zIndex = String(300 - Math.round(370 - a.y)); yFitProp(e.svg);
     if (e.btn) { const p = useBtnAt('nekojima', e.t); Object.assign(e.btn.style, { marginLeft: `${p.left}px`, bottom: `${p.bottom}px`, width: `${p.width}px`, height: `${p.height}px`, zIndex: String(p.z) }); }
   }
-  const draw = (id) => { const e = M.el[id], a = at[id]; e.cat.setAttribute('class', 'nj-cat nj-' + a.pose); e.cat.innerHTML = art(id, a.pose, a.face); e.face = a.face; };
+  const draw = (id) => { const e = M.el[id], a = at[id]; e.cat.setAttribute('class', catCls(id, a.pose)); e.cat.innerHTML = art(id, a.pose, a.face); e.face = a.face; };
   // one on the ground (id: that one; else any) that is free up and off to a free spot of its own, its kitten sibling after it — false if
   // none can go
   function strollNow(id) {
@@ -513,12 +521,13 @@ const NEKO = (() => {
   // a close-up open (NADE): the island waits — no doing nor stroll begins under it (2026-12-02, the final review: another cat's meow or
   // purr over the petted one's purr, as if that one had meowed)
   const petting = () => typeof NADE === 'object' && Boolean(NADE.now());
-  // one free cat's own doing unasked, as a tap plays it (its part given its fxc for its time): no words, its sound soft
+  // one free cat's own doing unasked, as a tap plays it (its part given its fxc for its time; or its own unasked, idle: the tuxedo asleep
+  // on the roof, woken only by a tap): no words, its sound soft
   function idleNow() {
     if (petting()) return;
     const can = Object.keys(CAT_AT).filter((id) => free(id) && M.el[id].t); if (!can.length) return;
-    const e = M.el[can[Math.floor(Math.random() * can.length)]], [s] = useSound('nekojima', e.t);
-    yReplay(e.fx, e.t.fxc, e.t.ms || 1800); M.played.add(e.fx);
+    const e = M.el[can[Math.floor(Math.random() * can.length)]], t = e.t.idle || e.t, [s] = useSound('nekojima', t);
+    yReplay(e.fx, t.fxc, t.ms || 1800); M.played.add(e.fx);
     if (s) SND.play(s, { vol: 0.25 });
   }
   const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still() && !petting()) strollNow(); strolls(); });
@@ -536,7 +545,7 @@ const NEKO = (() => {
   function awaitBack(id) { later('back ' + id, Math.max(0, offUntil[id] - performance.now()), () => { stray(id, 'on'); later('home ' + id, OUT_MS, () => { delete offUntil[id]; stray(id, 'home'); }); }); }
   function stray(id, how) {
     const e = M.el[id], home = how === 'home', face = how === 'off' || how === 'gone' ? 1 : CAT_AT[id][3], [x, y] = CAT_AT[id];
-    e.g.setAttribute('transform', placed(id, { x, y, face })); e.cat.setAttribute('class', `nj-cat nj-${home ? 'home' : `walk nj-${how}`}`); e.cat.innerHTML = art(id, home ? 'home' : 'walk', face);
+    e.g.setAttribute('transform', placed(id, { x, y, face })); e.cat.setAttribute('class', home ? catCls(id, 'home') : `nj-cat nj-walk nj-${how}`); e.cat.innerHTML = art(id, home ? 'home' : 'walk', face);
     if (e.btn) e.btn.hidden = !home;
   }
   // the kitten's float swung as it bats it at home (B13: the float the island's now, out of its drawing)
@@ -618,15 +627,14 @@ const NEKO = (() => {
     COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
     SPOTS, where, mount, strollNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // the cats about (2026-12-02): strollNow and setPace for tests
     poseOf: (id) => (CAT_AT[id] ? look(id).pose : null),   // an island cat's pose now (home, sit, curl, walk; NADE: a sleeper opens asleep), else null
-    route,   // a cat's way between two spots, round what stands there and off the crates' and the bench's tops (tests)
+    BLOCKS, route,   // what stands in the way on the quay; a cat's way between two spots, round it and off the crates' and the bench's tops (tests)
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
 // ---- the stone steps up to the shrine: a way up off the quay (FLIGHTS, 2026-12-02, A5) — to its bell on the top step and down again ----
 FLIGHTS.nekojima = [{ x: NEKO.STEPS.x - 600, w0: NEKO.STEPS.w0, w1: NEKO.STEPS.w1, foot: 370 - NEKO.F, top: 370 - NEKO.STEPS.top }];
-// ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates ----
-WALK_BLOCK.nekojima = [[NEKO.BENCH.x - 604, NEKO.BENCH.x - 506, NEKO.BENCH.foot - 6, NEKO.BENCH.foot + 12],
-  [NEKO.HAKO[0][0] - 604, NEKO.HAKO[1][0] + 44 - 600, 370 - NEKO.HAKO_TOP - 22 - 4, 370 - NEKO.HAKO_TOP - 22 + 16]];
+// ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates (NEKO.BLOCKS) ----
+WALK_BLOCK.nekojima = NEKO.BLOCKS;
 
 // ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, turning its
 // head away, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the
@@ -673,11 +681,13 @@ PLACE_USE.nekojima = (() => {
     cat('shiro', '白貓', Object.assign({ say: '…ペロッ', fxc: 'nj-blink', ms: 2600, go: near('shiro', 42), toast: '白貓的眼睛一藍一黃（オッドアイ），慢慢眨了一下眼——貓的「我喜歡你」。' }, nade('shiro'))),
     cat('chatora', '橘貓', Object.assign({ say: 'ゴロ〜ン', fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }, nade('chatora'))),
     cat('hai', '灰貓', Object.assign({ say: '…', fxc: 'nj-snub', ms: 1400, go: [STEPS.x - 600 + 40, 124], toast: '石像旁邊坐著一隻一動也不動的灰貓……原來是真的貓！' }, nade('hai'))),
-    cat('hachi', '黑白貓', { say: 'ニャ…？', fxc: 'nj-wake', ms: 2400 }),
+    // the tuxedo asleep on the roof (ruling R11): woken by a tap, a sleepy chirp; unasked, asleep still — an ear, its tail, a resettle,
+    // a soft purr at most
+    cat('hachi', '黑白貓', { say: 'ニャ…？', fxc: 'nj-wake', ms: 2400, idle: { get fxc() { return CURLED[Math.floor(Math.random() * CURLED.length)]; }, ms: 1600, snd: 'purr' } }),
     cat('ko1', '小貓', Object.assign({ say: 'ミャッ！', fxc: 'nj-bat', ms: 1800 }, nade('ko1'))),
     cat('ko2', '小貓', Object.assign({ say: 'ミャー！', fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }, nade('ko2'))),
     cat('ko3', '小貓', Object.assign({ say: 'ミィ…', fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }, nade('ko3'))),
-    { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + 90, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
+    { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + BENCH.w, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
     { id: 'teibo', name: '堤防', box: [WALL.x0, WALL.top - 10, WALL.x1, F], kind: 'sit', seats: [20, 58, 96, 134].map((d) => WALL.x0 + d - 600), top: 370 - WALL.top, dep: 130, say: 'うみの かぜ…' },
     { id: 'hako', name: '魚箱', box: [HAKO[0][0], HAKO_TOP - 6, HAKO[1][0] + 40, HAKO_TOP + 24], kind: 'sit', seats: HAKO.map(([x]) => x + 20 - 600), top: 370 - HAKO_TOP, dep: 370 - HAKO_TOP - 22 },
     // up its steps to the top (FLIGHTS: by their foot), its bell rung there, not from below (2026-12-02, A5)
