@@ -552,21 +552,74 @@ def test_soba_is_not_redrawn_while_the_hero_sits_and_the_pot_is_cold_out_of_hour
         useThing(y(), PLACE_USE.soba.find((q) => q.id === 'stool0')); await wait(300); const sat = !!y().querySelector('.yhero.bench'), steamed = steam();
         TOWNEV.clock = { h: 14.05, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(400);
         const held = { same: y() === yard0, genzo: !!genzo(), sat: !!y().querySelector('.yhero.bench') };
-        yHeroWalk(y(), isoXY(9, 9.5)); await until(() => y() !== yard0, 4000); await wait(300);   // up and over the floor
+        yHeroWalk(y(), isoXY(9, 9.5)); await wait(400); const up = { same: y() === yard0, sat: !!y().querySelector('.yhero.bench') };   // up and over the floor: not drawn anew at once
+        sceneMinute(); await until(() => y() !== yard0, 4000); await wait(300);   // the minute's tick: drawn anew now
         const after = { redrawn: y() !== yard0, genzo: !!genzo(), steam: steam() };
         const btn = y().querySelector('.use-btn[data-use="nabe"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2); await wait(200);
         toasts.length = 0; pops.length = 0; window.__fx = []; new MutationObserver((ms) => ms.forEach((m) => { if (m.target.dataset && m.target.dataset.fx === 'sbnabe' && m.target.classList.length) window.__fx.push([...m.target.classList].join('.')); })).observe(y(), { attributes: true, attributeFilter: ['class'], subtree: true });
         window.__spy = { toasts, pops };
-        return JSON.stringify({ sat, steamed, held, after, hit: aim(btn) }); })()"""),
+        return JSON.stringify({ sat, steamed, held, up, after, hit: aim(btn) }); })()"""),
       ("tap", "window.__mid"),
       ("eval", """(async () => { await new Promise((q) => setTimeout(q, 2200));
         return JSON.stringify({ pops: window.__spy.pops.slice(), toasts: window.__spy.toasts.slice(), fx: window.__fx.slice(), steam: document.querySelectorAll('#view [data-fx="sbnabe"] .fx-steam').length }); })()""")], timeout=120)
     r, tap = json.loads(out[0]), json.loads(out[-1])
     assert r['sat'] and r['steamed'] > 0, r   # at 13:30: sat at the counter, the pot steaming
     assert r['held'] == {'same': True, 'genzo': True, 'sat': True}, r['held']   # 14:00 while he sits: not drawn anew
-    assert r['after']['redrawn'] and not r['after']['genzo'] and r['after']['steam'] == 0, r['after']   # up: drawn anew, 源三 gone, the pot cold
+    assert r['up'] == {'same': True, 'sat': False}, r['up']   # up: not drawn anew at once (ruling R5: over what he got up for)
+    assert r['after']['redrawn'] and not r['after']['genzo'] and r['after']['steam'] == 0, r['after']   # the minute's tick after: drawn anew, 源三 gone, the pot cold
     assert r['hit'] and tap['steam'] == 0 and tap['fx'] == [], (r, tap)   # tapped: no steam, no boiling up
     assert 'ぐつぐつ…' not in tap['pops'] and not any(w in t for t in tap['toasts'] for w in ('滾', '煮麵', 'ぐつぐつ')), tap   # nothing said of boiling
+    assert 'じゅんびちゅう…' in tap['pops'] and 'そば処しらさぎ 11:00〜14:00 營業。' in tap['toasts'], tap   # but when it opens, as the shut tags say
+
+# sat at そば処's counter at 13:30, the clock then past 14:00 (源三's hours over: the room's redraw held while he sits); window.__yard0: the
+# room as it was. Then a finger on a thing (its middle: window.__mid, for the trusted tap after) — real motion
+SATE = """ window.matchMedia = mm;   // real motion
+  await go('soba', 13.5); window.__yard0 = y(); useThing(y(), PLACE_USE.soba.find((q) => q.id === 'stool0')); await until(() => y().querySelector('.yhero.bench'), 6000); await wait(300);
+  TOWNEV.clock = { h: 14.05, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(300);
+  const sat = { sat: !!y().querySelector('.yhero.bench'), same: y() === window.__yard0 };"""
+
+def test_sat_through_the_hour_the_shogi_board_still_answers(b):
+    # ruling R5 (the fix round): sat through 14:00, a finger on 源三's shogi board — he gets up and goes over, and the board's word comes:
+    # the room not drawn anew as he gets there (its doing, 300 ms on, would find the room gone and do nothing). The minute's tick may still
+    # come at any moment, as for anyone standing (the runner's second try absorbs one landing in these seconds)
+    out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + SBKIT + SEEN + SATE + """
+        const btn = y().querySelector('.use-btn[data-use="shogi"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2); await wait(300);
+        return JSON.stringify(Object.assign(sat, { hit: aim(btn) })); })()"""),
+      ("tap", "window.__mid"),
+      ("eval", """(async () => { const wait = (ms) => new Promise((q) => setTimeout(q, ms)), until = async (f, ms) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(50); return f(); };
+        const card = await until(() => document.querySelector('.talk-card'), 6000), j = card && card.querySelector('.talk-ja'), q = j && j.cloneNode(true); if (q) q.querySelectorAll('rt, button').forEach((e) => e.remove());
+        return JSON.stringify({ who: card ? card.querySelector('.talk-name').firstChild.textContent : '', ja: q ? q.textContent.trim() : '', same: document.querySelector('#view .yard') === window.__yard0 }); })()""")], timeout=120)
+    r, tap = json.loads(out[0]), json.loads(out[-1])
+    assert r == {'sat': True, 'same': True, 'hit': True}, r   # sat, 14:00 held under him; the board's middle takes a finger
+    assert tap['who'] == '源三' and '一局' in tap['ja'] and tap['same'], tap   # up and over: his word, the room as it was
+
+def test_sat_through_the_hour_the_way_out_goes_straight_to_the_castle(b):
+    # ruling R5: sat through 14:00, a finger on the way out — he gets up, walks to the door, fades and is at 白鷺城: そば処 not drawn anew on the
+    # way (源三 gone and the hero back un-faded for a moment before the castle)
+    out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + SBKIT + SEEN + SATE + """
+        const btn = y().querySelector('.way-btn[data-to="castle"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + 32); await wait(300);
+        window.__yards = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('yard')) window.__yards.push(n.dataset.place); }))).observe(document.getElementById('view'), { childList: true });
+        return JSON.stringify(Object.assign(sat, { hit: aim(btn) })); })()"""),
+      ("tap", "window.__mid"),
+      ("eval", """(async () => { const wait = (ms) => new Promise((q) => setTimeout(q, ms));
+        for (let i = 0; i < 160 && !document.querySelector('#view .yard[data-place="castle"]'); i++) await wait(50);
+        return JSON.stringify({ yards: window.__yards, hash: location.hash }); })()""")], timeout=120)
+    r, way = json.loads(out[0]), json.loads(out[-1])
+    assert r == {'sat': True, 'same': True, 'hit': True}, r
+    assert way == {'yards': ['castle'], 'hash': '#/castle'}, way   # the next place drawn is the castle: the shop not drawn anew on the way out
+
+def test_kenji_landing_is_not_left_halfway_by_a_hidden_page(b):
+    # ruling R9 (the fix round): 健二 off his boat with the hero and on his way to his net when the page is hidden (another app over it; the
+    # town's people stop) — back to it, he is at his net, his walk's end, and free: not held halfway along the quay
+    r = json.loads(ev(b, "(async () => { " + FRESH + NJKIT + """ window.matchMedia = mm; TOWNLIFE.still = false;   // real motion, the town's people about
+      state.town.seen = { kenji: 1 }; state.cruise.done.t9 = '2026-11-09'; saveState(); const net = TOWN.SPOTS.harbor.net;
+      localStorage.setItem('nq_neko', '1'); await go('nekojima', 12); NEKO.ride('harbor');
+      await until(() => y() && y().dataset.place === 'harbor', 8000); await wait(1000); const mid = on();   // on his way (he sets off a beat behind the hero)
+      const hide = (v) => { if (v) Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); else delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); };
+      hide(true); await wait(300); hide(false); await wait(1500);
+      return JSON.stringify({ mid, at: on(), net: [net.X, net.Y] }); })()"""))
+    assert r['mid'] and abs(r['mid'][0] - r['net'][0]) > 20, r   # caught on his way
+    assert r['at'] and abs(r['at'][0] - r['net'][0]) <= 20 and abs(r['at'][1] - r['net'][1]) <= 14, r   # at his net after, not halfway
 
 def test_kenji_lands_with_you_back_from_the_island(b):
     # A12: back from 猫島 in 健二's boat (the boat>harbor arrival), he comes off it with the hero — by the boat as the harbour is drawn — then

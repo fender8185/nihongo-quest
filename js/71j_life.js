@@ -30,7 +30,8 @@ const TOWNLIFE = (() => {
   const turnTo = (w, x) => { if (w.el.matches('.bench, .kneel') || S.indoor) return; const dx = x - w.pos[0]; w.back = false; w.turn = Math.abs(dx) > 20; if (w.turn) w.flip = dx < 0; face(w); };
   function halt(w, cut = true) {   // cut short (tapped, the hero near, away): their next stroll later on
     if (!w.walk) return;
-    w.walk = null; w.el.classList.remove('walk', 'run'); w.back = false; face(w);
+    const m = w.walk; w.walk = null; w.el.classList.remove('walk', 'run'); w.back = false; face(w);
+    if (w.landing) { w.pos = m.seg[m.seg.length - 1][1].slice(); put(w); if (m.done) m.done(); return; }   // off a boat (land): at its end at once, let go there — not left held halfway along the quay (the page hidden)
     if (cut) later(w, rnd(3000, 6000));
   }
   // may they now: stroll, fidget
@@ -199,7 +200,7 @@ const TOWNLIFE = (() => {
       w = { el, id, home: from.slice(), pos: from.slice(), k: c.size || 1, roam: null, run: false, back: false, turn: false, flip: false, held: true, near: false, waved: true, walk: null, leaving: true };
       s.w.set(id, w);
     }
-    w.landing = true; w.held = true; halt(w, false); clearTimeout(w.t); w.pos = from.slice(); put(w);
+    halt(w, false); w.landing = true; w.held = true; clearTimeout(w.t); w.pos = from.slice(); put(w);
     const off = w.leaving, there = () => { w.landing = false; if (off) { w.el.remove(); if (S === s) s.w.delete(id); return; } w.held = false; turnTo(w, yh.X); later(w, rnd(4000, 8000)); };
     s.t.push(setTimeout(() => { if (S === s && alive()) walk(w, off ? wayOut(id, s.place, w.pos) : w.home, there, { free: off, within: 3.4 }); }, 600));   // a beat behind him
   };

@@ -472,7 +472,7 @@ function ySit(yard, t, X) {
   if (part) part.classList.add('ride-' + t.ride); h.classList.add('ride-' + t.ride); yh.use.part = part;   // in the same frame: in step
 }
 function yUseEnd(yard) {   // up off a seat, a ride, the slide (a walk, the place drawn anew)
-  const u = yh.use; if (!u) return; yh.use = null; yh.s = 0; yh.z = 0; yh.stood = true;   // stood: what the hour changed while he sat, drawn once he is where he goes (yStood)
+  const u = yh.use; if (!u) return; yh.use = null; yh.s = 0; yh.z = 0;
   if (u.off) u.off();
   if (u.part) u.part.classList.remove('ride-swing', 'ride-rock');
   const h = yard && yard.querySelector('.yhero');
@@ -562,7 +562,7 @@ function yHeroWalk(yard, to, done, free) {   // free: on the way out of the plac
   const from = [yh.X, yh.Y], aim = INDOOR.includes(yPlace) ? (free ? to : isoClamp(to)) : yOnFlight(yPlace, to) ? to.slice() : DOWN[yPlace] && !free ? DOWN[yPlace].clamp(to) : [Math.max(-lim, Math.min(lim, to[0])), Math.max(12, Math.min(free ? 222 : walkTop(yPlace, Math.max(-lim, Math.min(lim, to[0]))), to[1]))];   // a spot up a flight of steps: kept
   const pts = yFlightWay(yPlace, from, aim, free) || yRoute(yPlace, from, aim, free), goal = pts[pts.length - 1], seg = []; let len = 0;   // round what stands in the way; up or down a flight by its foot
   for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d) { seg.push([pts[i - 1], pts[i], len, d]); len += d; } }
-  if (!el || len < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { yh.X = goal[0]; yh.Y = goal[1]; if (el) yHeroPlace(yard); yHeroSave(); if (done) done(); yStood(); return; }
+  if (!el || len < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { yh.X = goal[0]; yh.Y = goal[1]; if (el) yHeroPlace(yard); yHeroSave(); if (done) done(); return; }
   const v = Math.max(170, len / 1.1) * (DOWN[yPlace] ? Math.max(0.4, DOWN[yPlace].scale((from[1] + goal[1]) / 2) / 0.5) : 1); yh.v = v;   // px a second: a long way hurries, about a second at most; down a street's length (DOWN), slower the further in (a step there is short)
   const face = ([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1]; yh.back = dy > 0; if (Math.abs(dx) > 1) yh.flip = dx < 0; yh.turn = Math.abs(dx) > 0.5 * Math.abs(dy); };   // across the lawn: a little turned
   let on = seg[0]; face(on);
@@ -575,13 +575,10 @@ function yHeroWalk(yard, to, done, free) {   // free: on the way out of the plac
     yh.X = q[0][0] + (q[1][0] - q[0][0]) * t; yh.Y = q[0][1] + (q[1][1] - q[0][1]) * t; yh.rem = len - d; yHeroPlace(yard);
     SND.step(SND.groundOf(yPlace, yGroundAt(yPlace, yh.X, yh.Y)), v > 260);   // his footsteps, by what is underfoot
     if (d < len) { yh.raf = requestAnimationFrame(step); return; }
-    el.classList.remove('walk', 'run'); yh.rem = undefined; yCamSettle(yard); yHeroSave(); if (done) done(); yStood();
+    el.classList.remove('walk', 'run'); yh.rem = undefined; yCamSettle(yard); yHeroSave(); if (done) done();
   };
   yh.raf = requestAnimationFrame(step);
 }
-// up off a seat (yUseEnd) and there where he went: the hour's changes held back while he sat (sceneHeld; 2026-12-02, A8: そば処 drawn anew
-// at 14:00 under him, 源三 gone and he stood up) drawn now — unless sat down again
-function yStood() { if (!yh.stood) return; yh.stood = false; setTimeout(() => { if (document.body.classList.contains('scene')) sceneMinute(); }, 0); }
 // 古道具屋 tapped (1.2.0): the hero runs over the lawn to the foot of the hill path and up its zigzag to the shop's door — small
 // with the distance, outlined so he stands out, behind the house — then in. Tapped again on the way: straight in. Next time out he
 // stands at the foot of the path.

@@ -352,14 +352,15 @@ const CRUISE = (() => {
   const frameX = (s) => { const [cx] = crowdAt(s), gx = guideAt(s)[0]; return s.cam !== undefined ? s.cam : (cx + Math.sign(cx - gx) * 50 + gx) / 2; };
   const talkers = (s) => { const n = {}; s.lines.forEach((l) => { if (Array.isArray(l) && !(s.lost && s.lost[0] === l[0])) n[l[0]] = (n[l[0]] || 0) + 1; }); return n; };   // who speaks at a stop (not one lost far off): their lines there
   // Those who speak at a stop stand where the camera looks (2026-12-02, A3: on a phone some 250 px of the land show, and the crowd's far
-  // side with its speakers was off the screen): the places nearest the frame's middle theirs, the most lines first; the rest in turn
-  // after them; the newly-weds side by side in a row
+  // side with its speakers was off the screen): the places nearest the frame's middle theirs, the front rows first, the most lines first;
+  // the rest in turn after them; the newly-weds side by side in a row
   function slots(s, i, ids) {
     const units = [];
     ids.forEach((id) => { if (id === 'ai' && ids.includes('ken')) return; units.push(id === 'ken' && ids.includes('ai') ? ['ken', 'ai'] : [id]); });
     const r = units.length ? (i * 3) % units.length : 0, order = units.slice(r).concat(units.slice(0, r)), n = order.flat().length;
     const [cx, cy] = crowdAt(s), f = S.indoor ? 1 : yScale(cy) / yScale(60), g = grid(n, s.rows === 3), out = {};
-    const said = talkers(s), w = (u) => u.reduce((a, id) => a + (said[id] || 0), 0), mid = frameX(s), dist = (k) => Math.abs(cx + g[k][0] * f - mid);
+    const said = talkers(s), w = (u) => u.reduce((a, id) => a + (said[id] || 0), 0), mid = frameX(s), rows = [...new Set(g.map((q) => q[1]))].sort((a, b) => a - b);   // the rows, the front first
+    const lim = (ycam.W || 250) / 2 - 16, dist = (k) => { const d = Math.abs(cx + g[k][0] * f - mid); return d > lim ? 1000 + d : d + rows.indexOf(g[k][1]) * 40; };   // in the frame (the land a screen shows, a figure's half besides) first; there each row further back as 40 px further off: who speaks to the front (a back row may stand behind a stall's front, its layer over them)
     const free = g.map((_, k) => k), at = {}, take = (k) => free.splice(free.indexOf(k), 1)[0];
     const two = (cand) => { for (const a of cand) { const b = free.filter((q) => q !== a && g[q][1] === g[a][1] && Math.abs(Math.abs(g[q][0] - g[a][0]) - 32) < 1).sort((p, q) => dist(p) - dist(q))[0]; if (b !== undefined) return [a, b]; } return cand.slice(0, 2); };
     const place = (u, cand) => { (u.length === 1 ? [cand[0]] : two(cand)).forEach((k, j) => { at[u[j]] = take(k); }); };
@@ -400,28 +401,31 @@ const CRUISE = (() => {
   // newcomer sits first, on the seat nearest the crowd's spot (2026-11-23, the review: 水野 stood at his own lunch, the newest last of
   // all) — in the middle of the meal, where the camera looks
   const seatAt = (q) => (Array.isArray(q) ? isoXY(q[0], q[1]) : [q.X, q.t.dep]);
-  // one seat's sitter drawn over another's face: nearer us (deeper in a room, u + v; out of doors less dep), within 27 px across, their
+  // one seat's sitter drawn over another's face: nearer us (deeper in a room, u + v; out of doors less dep), within 30 px across, their
   // head over the other's middle (the dining room's tables: the two with their backs to us before the two facing us)
   const sitter = (q) => { const r = Array.isArray(q), k = r ? ISO.k : yScale(q.t.dep), [X, Y] = r ? isoXY(q[0], q[1], q[2]) : [q.X, q.t.top - 40 * k]; return { X, Y, h: 180 * k, d: r ? q[0] + q[1] : -q.t.dep }; };
-  const covers = (a, b) => { const A = sitter(a), B = sitter(b); return A.d > B.d + 0.3 && Math.abs(A.X - B.X) < 27 && A.Y + A.h > B.Y + B.h / 2 && A.Y < B.Y + B.h; };
+  // one standing there (the hero; 高橋 with his flag: as tall as its top, out to either side as far as it flies, whichever way he turns —
+  // t4's 梅子 sat behind him had it over her chest)
+  const standing = ([X, Y], flag) => { const k = S.indoor ? ISO.k : yScale(Y); return { X, Y, h: (flag ? 252 : 183) * k, w: flag ? 94 * k : 30, d: S.indoor ? isoUV(X, Y).reduce((a, b) => a + b) : -Y }; };
+  const covers = (a, b) => { const A = a.h !== undefined ? a : sitter(a), B = sitter(b); return A.d > B.d + 0.3 && Math.abs(A.X - B.X) < (A.w || 30) && A.Y + A.h > B.Y + B.h / 2 && A.Y < B.Y + B.h; };
   function spots(s, i, ids) {
     const m = meal(s), free = !m ? [] : S.indoor ? seats() : benches(), seat = {}, at = slots(s, i, ids);
     const sat = (id) => Boolean((S.ppl.get(id) || {}).seat), lost = (id) => Boolean(s.lost) && s.lost[0] === id, out = m && !S.indoor;
     const j = (current() || {}).join, [cx, cy] = crowdAt(s), far = (q) => { const [X, Y] = seatAt(q); return Math.hypot(X - cx, Y - cy); };
     if (m && ids.includes(j) && !sat(j) && !lost(j) && free.length) seat[j] = free.splice(free.reduce((b, q, k) => (far(q) < far(free[b]) ? k : b), 0), 1)[0];
     if (m) {   // the rest (2026-12-02, A2/A3: 愛 sat off a phone's screen at t7's lunch, others behind someone's back): the seats where the camera looks first
-      const mid = frameX(s), said = talkers(s), off = (q) => Math.abs(seatAt(q)[0] - mid); free.sort((a, b) => off(a) - off(b));
+      const mid = frameX(s), said = talkers(s), back = (q) => Array.isArray(q) && / back /.test(` ${q[3]} `), off = (q) => Math.abs(seatAt(q)[0] - mid) + (back(q) ? 80 : 0); free.sort((a, b) => off(a) - off(b));   // in a room a seat with its back to us as if 80 px further off: who speaks faces us when one free in the middle can
       const who = ids.filter((id) => !seat[id] && !sat(id) && !lost(id)), talk = who.filter((id) => said[id]).sort((a, b) => said[b] - said[a]), rest = who.filter((id) => !said[id]);
       const take = (id, q) => { seat[id] = q; free.splice(free.indexOf(q), 1); };
-      if (out) {   // out of doors who speaks sits on a seat before those standing round (in front of the ring's middle), else stands at the ring's front; the rest of the seats to the others
+      if (out) {   // out of doors who speaks sits on a seat before those standing round (in front of the ring's middle), else stands at the ring's front, on the camera's side; the seats left to the others, never to one who speaks behind the ring
         talk.forEach((id) => { const q = free.find((c) => c.t.dep < cy - 4); if (q) take(id, q); });
-        [...rest, ...talk.slice().reverse()].forEach((id) => { if (!seat[id] && free.length) take(id, free[0]); });
+        rest.forEach((id) => { if (free.length) take(id, free[0]); });
       }
       else {   // in a room who speaks sits where no one sits before them — the seat before kept free while there are seats to spare — the others after
-        const taken = [...S.ppl.values()].map((p) => p.seat).filter(Boolean).concat(Object.values(seat)); let spare = free.length - who.length;
+        const taken = [...S.ppl.values()].map((p) => p.seat).filter(Boolean).concat(Object.values(seat), [standing(heroAt(s)), standing(guideAt(s), true)]); let spare = free.length - who.length;   // (高橋 and the hero standing by: before a seat too)
         talk.forEach((id) => {
           if (!free.length) return;
-          const q = free.find((c) => !taken.some((o) => covers(o, c)) && free.filter((o) => covers(o, c)).length <= spare) || free[0];
+          const q = free.find((c) => !taken.some((o) => covers(o, c)) && free.filter((o) => covers(o, c)).length <= Math.max(spare, 0)) || free[0];   // (fewer seats than them: none free before it, all will be sat in)
           take(id, q); taken.push(q); free.filter((o) => covers(o, q)).forEach((o) => { if (spare > 0) { free.splice(free.indexOf(o), 1); spare -= 1; } });
         });
         rest.forEach((id) => { if (free.length) take(id, free[0]); });
@@ -834,7 +838,7 @@ const CRUISE = (() => {
         ids.forEach((id) => { const p = el(id, at[id]), q = m.seat[id]; p.ring = m.ring && !q ? at[id] : null; if (q) sit(p, q); });
         if (!follow) bringOut(s, true);   // not come along behind him (a reload at the stop, the hero back to them): its townsfolk at their spots too, at once (ruling R21, 2026-12-01)
         facing(s); round(); S.look = 'going';   // his 「！」 (bar, below) held back till the camera has gone over to them from the hero
-        S.t.push(setTimeout(() => { frameAll(s); if (S.look === 'going') lookIn(420); }, 60));   // (frameAll's glide: 0.35 s)
+        S.t.push(setTimeout(() => { if (S.busy) return; frameAll(s); if (S.look === 'going') lookIn(420); }, 60));   // (frameAll's glide: 0.35 s) — not over the next stop begun meanwhile, led here for it (2026-12-02: at the tests' pace t1's farewell framed as its harbour cat)
       }
       if (follow && was.pend === place) {   // led here for the next stop: on to it once they are in
         S.busy = true; S.t.push(setTimeout(() => { if (!alive()) return; S.busy = false; const i = nextStop(t, stepOf(t, cs().on)); if (t.stops[i].at === place) run(i); else bar(); }, paced(calm() ? 300 : 400 + ids.length * 160 + 1600)));
