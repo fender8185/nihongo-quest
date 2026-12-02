@@ -303,23 +303,38 @@ def test_every_cat_answers_a_tap(b):
     # spec §2.3: 8–12 cats about the island in coats and poses of their own, each one to tap with a doing of its own (its part: fx) and
     # a sound (meow, purr); the bench, the seawall and the fish crates sat on, the shrine bowed to, the sign read, 健二's boat; the
     # island's sounds — the sea, gulls by day, a cat now and then. 2026-12-02 (嚕貓): a cat within reach then opens its close-up (shut
-    # before the next tap); the grey one by the stone cat greets by turning its head away (nj-snub, 「…」) — still a doing of its own
-    r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+    # before the next tap); the grey one by the stone cat greets by turning its head away (nj-snub, 「…」) — still a doing of its own.
+    # Each tapped as a finger taps it (2026-12-02, B4: .click() never knew what was over a button): the camera over its button, a trusted
+    # tap where elementFromPoint finds that button — a cat's at its middle, a thing's where no cat's button is over it — at 390 × 844
+    setup = "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
       state.settings.ambientVol = 1; saveState(); localStorage.setItem('nq_neko', '1');   // as if 健二 had brought the hero over
       const toasts = [], realT = toast; toast = (m, ms) => { toasts.push(m); return realT(m, ms); };
       const view = document.getElementById('view'), pops = [], fx = [];
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) pops.push(n.textContent); }))).observe(view, { childList: true, subtree: true });
       new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.dataset && e.dataset.fx && e.classList.length) fx.push(e.dataset.fx + '.' + [...e.classList].join('.')); })).observe(view, { attributes: true, attributeFilter: ['class'], subtree: true });
       await go('nekojima', 12); const amb = { day: [SND.scene(), SND.layers(), SND.later('nekojima').map((x) => x[0])] };
-      const out = {};
-      for (const t of PLACE_USE.nekojima.filter((q) => !q.when || q.when())) {
-        const btn = y().querySelector(`.use-btn[data-use="${t.id}"]`); if (!btn) { out[t.id] = 'no button'; continue; }
-        NADE.close('route'); pops.length = 0; toasts.length = 0; fx.length = 0; TALK.close(); btn.click(); await wait(1500);
-        out[t.id] = { name: t.name, fx: t.fx || '', did: fx.slice(), pops: pops.slice(), toasts: toasts.slice(), sat: !!document.querySelector('#view .yhero.bench'), talk: !!card(), snd: useSound('nekojima', t).filter(Boolean), part: !!(t.fx && y().querySelector(`.land [data-fx="${t.fx}"]`)) }; }
-      NADE.close('route'); TALK.close(); await go('nekojima', 22, 'night'); amb.night = [SND.scene(), SND.layers()]; toast = realT;
+      // the camera over a thing's button (held there), and where a finger touches that button: a cat's middle, else the first spot of it
+      // (a 7 × 7 grid over it) no other button is over — null if none
+      const aim = (id) => { const t = PLACE_USE.nekojima.find((q) => q.id === id), btn = y().querySelector(`.use-btn[data-use="${id}"]`); if (!btn) return null;
+        YCAM.free = true; yCamTo(y(), (parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2) * ycam.YW / 1200);
+        const r = btn.getBoundingClientRect(), hit = (x, yy) => { const e = document.elementFromPoint(x, yy); return Boolean(e && btn.contains(e)); };
+        const pts = [[0.5, 0.5]].concat(NEKO.CAT_AT[id] ? [] : [...Array(49).keys()].map((k) => [(k % 7 + 0.5) / 7, (Math.floor(k / 7) + 0.5) / 7]));
+        const p = pts.map(([a, c]) => [r.left + r.width * a, r.top + r.height * c]).find(([x, yy]) => hit(x, yy)); return p || null; };
+      window.__t = { y, go, wait, card, aim, toasts, pops, fx, realT, amb, out: {},
+        reset: () => { NADE.close('route'); TALK.close(); pops.length = 0; toasts.length = 0; fx.length = 0; },
+        took: (id) => { const t = PLACE_USE.nekojima.find((q) => q.id === id); return { name: t.name, fx: t.fx || '', did: fx.slice(), pops: pops.slice(), toasts: toasts.slice(), sat: !!document.querySelector('#view .yhero.bench'), talk: !!card(), snd: useSound('nekojima', t).filter(Boolean), part: !!(t.fx && y().querySelector(`.land [data-fx="${t.fx}"]`)), tapped: Boolean(window.__aimed) }; } };
+      return JSON.stringify(PLACE_USE.nekojima.filter((q) => !q.when || q.when()).map((t) => t.id)); })()"""
+    ids = json.loads(b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", setup)], timeout=90)[-1])
+    steps = []
+    for tid in ids:
+        steps += [("eval", "(() => { window.__t.reset(); window.__aimed = null; return 1; })()"), ("tap", "(window.__aimed = window.__t.aim('%s'))" % tid),
+                  ("eval", "(async () => { await window.__t.wait(1500); window.__t.out['%s'] = window.__t.took('%s'); return 1; })()" % (tid, tid))]
+    steps.append(("eval", """(async () => { const T = window.__t, out = T.out; NADE.close('route'); TALK.close(); await T.go('nekojima', 22, 'night'); T.amb.night = [SND.scene(), SND.layers()]; toast = T.realT;
       const known = async (n) => Boolean(SND.SYNTH[n]) || (await fetch('sounds/' + n + '-1.m4a', { method: 'HEAD' })).ok, silent = [];
       for (const [id, x] of Object.entries(out)) { if (!x.snd || !x.snd.length) silent.push(id); else for (const n of x.snd) if (!(await known(n))) silent.push(id + ':' + n); }
-      return JSON.stringify({ out, amb, silent, errs }); })()"""))
+      return JSON.stringify({ out, amb: T.amb, silent, errs: window.__errs }); })()"""))
+    r = json.loads(b.run(steps, timeout=90)[-1])
+    assert all(x['tapped'] for x in r['out'].values()), {k: x['tapped'] for k, x in r['out'].items()}   # each where a finger touches it
     cats = {k: x for k, x in r['out'].items() if isinstance(x, dict) and x['name'].endswith('貓')}
     assert 8 <= len(cats) <= 12, r['out'].keys()
     assert len({x['fx'] for x in cats.values()}) == len(cats) and all(x['fx'] and x['part'] for x in cats.values()), cats   # each its own moving part

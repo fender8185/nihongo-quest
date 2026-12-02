@@ -607,7 +607,8 @@ def test_ground_cats_sit_by_the_hour_band_and_keep_to_it_on_a_redraw(b):
 def test_a_cat_strolls_and_its_button_and_layer_go_with_it(b):
     # spec §4: with motion, the black cat sent off (NEKO.strollNow) walks to another spot of its own — drawn walking, its layer moving along
     # with it, its button over it all the way (where useBtnsHtml would put it, its middle within 4 px of the cat) and its z-index 300 − Y at
-    # every step — and there takes that spot's pose; sat down, it is curled up asleep 6 s later (NEKO's pace a tenth for that)
+    # every step — and there sits down (home: its own pose; 2026-12-02, B10: sat first at a spot to sleep in too); sat down, it is curled
+    # up asleep 6 s later (NEKO's pace a tenth for that)
     r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       await go('nekojima', 12); NEKO.setPace(0.1); const from = NEKO.where('kuro'), began = NEKO.strollNow('kuro'), samples = [];
       for (let i = 0; i < 10; i++) { await wait(200); samples.push(Object.assign(lay('kuro'), { pose: pose('kuro') })); }
@@ -624,7 +625,7 @@ def test_a_cat_strolls_and_its_button_and_layer_go_with_it(b):
         assert abs(x['lx'] - x['x']) <= 4 and abs(x['bx'] - x['x']) <= 4 and x['lz'] == x['wz'] and x['btn'] == x['fresh'], x
     t = r['there']
     hit = [p for p in r['spots'] if p[:2] == [t['x'], t['y']]]
-    assert hit and hit[0][:2] != r['from'] and t['pose'] == hit[0][2], (t, r['spots'], r['from'])   # at another of its own, in its pose
+    assert hit and hit[0][:2] != r['from'] and t['pose'] == ('home' if hit[0][2] == 'home' else 'sit'), (t, r['spots'], r['from'])   # at another of its own: sat (B10), or home in its own pose
     assert t['lz'] == t['wz'] and t['btn'] == t['fresh'], t
     assert r['after'] == ('curl' if t['pose'] == 'sit' else t['pose']), r   # 換地方睡
     assert r['errs'] == [], r
@@ -741,15 +742,18 @@ def test_nothing_runs_once_the_island_is_left(b):
 
 def test_idle_doings_come_now_and_then(b):
     # spec §4: with motion, now and then (every 12–20 s; here at a tenth of NEKO's pace) a cat left be does its own doing — its part given
-    # its own class (PLACE_USE's fxc) — with no words popping up
-    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
-      NEKO.setPace(0.1); await go('nekojima', 12); const d = doings(); await wait(5000); NEKO.setPace(1);
-      const fxc = Object.fromEntries(PLACE_USE.nekojima.filter((t) => NEKO.CAT_AT[t.id]).map((t) => [t.fx, t.fxc]));
-      return JSON.stringify({ fx: d.fx.filter(own), pops: d.pops, fxc, errs }); })()"""))
+    # its own class (PLACE_USE's fxc) by the pose it is in then (2026-12-02, B1: at home its own; sat, its own sat doing; curled up, an ear,
+    # its tail's tip or a resettle) — with no words popping up
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + T3 + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      NEKO.setPace(0.1); await T3.go('nekojima', 12); const d = doings(), rec = T3.rec(); await wait(5000); NEKO.setPace(1);
+      return JSON.stringify({ fx: rec.fx, pops: d.pops, errs }); })()"""))
+    home = {'njTora': 'nj-purr', 'njMike': 'nj-meow', 'njKuro': 'nj-yawn', 'njShiro': 'nj-blink', 'njChatora': 'nj-roll', 'njHai': 'nj-snub', 'njHachi': 'nj-wake', 'njKo1': 'nj-bat', 'njKo2': 'nj-pounce', 'njKo3': 'nj-tumble'}
+    sat = {'njKuro': 'nj-yawn', 'njShiro': 'nj-blink', 'njChatora': 'nj-swish', 'njKo1': 'nj-meow', 'njKo2': 'nj-meow', 'njKo3': 'nj-meow'}
     assert r['fx'], r   # some cat did something
     for f in r['fx']:
-        k, *cls = f.split('.')
-        assert r['fxc'][k] in cls, (f, r['fxc'][k])   # its own doing
+        k, rest = f.split('.', 1); cls, pose = rest.split('@')
+        want = home[k] if pose == 'home' else sat[k] if pose == 'sit' else cls if cls in ('nj-flick', 'nj-twitch', 'nj-settle') else None
+        assert cls == want, (f, pose)   # its own, by its pose
     assert r['pops'] == [] and r['errs'] == [], r   # no words
 
 def test_the_island_waits_while_a_close_up_is_open(b):
@@ -767,26 +771,6 @@ def test_the_island_waits_while_a_close_up_is_open(b):
     assert r['during'] == {'open': True, 'fx': [], 'played': [], 'walked': []}, r['during']   # all still under it
     assert r['after']['fx'] and r['errs'] == [], r   # its doings again once it is shut
 
-def test_hai_tapped_again_as_it_walks_off_is_let_be_after(b):
-    # the final review's Minor 4: hai walked off its close-up (nj-away in the scene, 4.2 s) and tapped again at once — its greeting
-    # (nj-snub) takes the walk off's place, which is taken off then, not left on for good: neither is on once played (well within the
-    # walk off's 4.2 s), and NEKO counts it free again: the only cat left free on the island (each other one's part marked), it does its
-    # own doing again in time (once a tap's hold, 6 s, is over)
-    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + PET + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
-      NEKO.setPace(0.1); await go('nekojima', 12); const p = part('hai'), cls = () => [...p.classList];
-      tap('hai'); await until(() => card(), 4000); NADE.setPace(1); touch('back'); await until(() => !card(), 8000);
-      const atClose = cls(); tap('hai'); const t0 = Date.now(), retap = cls();
-      await until(() => card(), 3000); const opened = Boolean(card()); NADE.close('route');
-      Object.keys(NEKO.CAT_AT).filter((id) => id !== 'hai').forEach((id) => part(id).classList.add('nqt-held'));
-      const d = doings(); await until(() => cls().length === 0, 5000); const clear = { at: Date.now() - t0, cls: cls() };
-      await until(() => d.fx.includes('njHai.nj-snub'), 12000); const again = d.fx.filter((f) => f.startsWith('njHai.'));
-      Object.keys(NEKO.CAT_AT).forEach((id) => part(id).classList.remove('nqt-held')); NEKO.setPace(1);
-      return JSON.stringify({ atClose, retap, opened, clear, again, errs }); })()"""))
-    assert 'nj-away' in r['atClose'], r   # walking off in the scene as its card shut (so this can fail)
-    assert 'nj-snub' in r['retap'] and 'nj-away' not in r['retap'] and r['opened'], r   # the greeting in its place at once
-    assert r['clear']['cls'] == [] and r['clear']['at'] <= 3000, r['clear']   # nothing left on once played (nj-snub's 1.4 s)
-    assert r['again'] and all(f == 'njHai.nj-snub' for f in r['again']) and r['errs'] == [], r   # free again: its own doing, unasked
-
 def test_reduced_motion_keeps_them_still(b):
     # spec §4: motion reduced — no stroll (NEKO.strollNow: false) and no doing of their own (2.5 s at a tenth of NEKO's pace: 25 s); the
     # same with motion walks and does (so this can fail)
@@ -795,6 +779,297 @@ def test_reduced_motion_keeps_them_still(b):
     still, moving = json.loads(ev(b, js % (FRESH + ABOUT))), json.loads(ev(b, js % (MOTION + ABOUT)))
     assert still == {'s': [False, False], 'fx': [], 'same': True}, still
     assert moving['s'][0] is True and not moving['same'] and moving['fx'], moving
+
+# ======== the review's fixes to the cats in the scenes (2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md
+# §3; Task 3: B1, B4, B5, B10–B14, C8, each cat's own look) ========
+# T3: helpers kept on the page between a test's steps (one with a finger's taps runs as several: the cdp 'tap' step between evals) —
+# go(place, h, d): there at an hour of the day d days after the tests' own (2026-11-10); pose(id): what an island cat is drawn doing
+# (its classes: home, sit, curl, walk); part, btn; aim(id): the camera held over a use button (or sel: a button of the page), its
+# middle on the screen when a finger there would touch it (elementFromPoint says so: ruling 7, B4), else null — the 'tap' step's point;
+# rec(): from then on each class an island cat's part is given ('njKo2.nj-pounce@curl': with its pose then; each record's own change —
+# the next record's old value, or the classes now — as a class taken off that was not there still writes the attribute) and each sound
+# (SND.use's, SND.play's); fig(): the hero's figure on the screen (what is drawn of him)
+T3 = """window.T3 = (() => { const T = {}, y = () => document.querySelector('#view .yard');
+    T.y = y; T.wait = (ms) => new Promise((q) => setTimeout(q, ms));
+    T.until = async (f, ms = 20000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await T.wait(50); return f(); };
+    T.go = async (place, h = 12, d = 0, light = 'day') => { state.settings.theme = light; TOWNEV.clock = { h, day: new Date(2026, 10, 10 + d) }; sceneTick(); location.hash = '#/' + place; document.getElementById('view').innerHTML = ''; route(); await T.wait(300); };
+    T.part = (id) => y().querySelector(`.land [data-fx="${NEKO.FX(id)}"]`); T.btn = (id) => y().querySelector(`.use-btn[data-use="${id}"]`);
+    T.pose = (id) => { const c = T.part(id).querySelector('.nj-cat').getAttribute('class').split(' '); return ['sit', 'curl', 'walk'].find((p) => c.includes('nj-' + p)) || 'home'; };
+    T.aim = (id, sel) => { const b = sel ? document.querySelector(sel) : T.btn(id); if (!b || b.hidden) return null; const p = y() && y().dataset.place;
+      if (!sel && !DOWN[p] && !INDOOR.includes(p)) { YCAM.free = true; yCamTo(y(), (parseFloat(b.style.marginLeft) + parseFloat(b.style.width) / 2) * ycam.YW / 1200); }
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, yy = r.top + r.height / 2, e = document.elementFromPoint(x, yy); return e && b.contains(e) ? [x, yy] : null; };
+    T.rec = () => { const r = { fx: [], snd: [] }, ids = Object.fromEntries(Object.keys(NEKO.CAT_AT).map((id) => [NEKO.FX(id), id]));
+      new MutationObserver((ms) => ms.forEach((m, i) => { const e = m.target, id = e.dataset && ids[e.dataset.fx]; if (!id) return; const was = (m.oldValue || '').split(' '), next = ms.slice(i + 1).find((n) => n.target === e);
+        (next ? (next.oldValue || '').split(' ') : [...e.classList]).filter((c) => c && !was.includes(c)).forEach((c) => r.fx.push(`${e.dataset.fx}.${c}@${T.pose(id)}`)); })).observe(document.getElementById('view'), { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true });
+      const u = SND.use, p = SND.play; SND.use = (place, t) => { r.snd.push(...useSound(place, t).filter(Boolean)); return u(place, t); }; SND.play = (n, o) => { r.snd.push(n); return p(n, o); };
+      return r; };
+    T.fig = () => { const u = [1e9, 1e9, -1e9, -1e9]; y().querySelectorAll('.yhero svg :is(path, ellipse, circle, rect, polygon)').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { u[0] = Math.min(u[0], r.left); u[1] = Math.min(u[1], r.top); u[2] = Math.max(u[2], r.right); u[3] = Math.max(u[3], r.bottom); } }); return u; };
+    return T; })();"""
+# where an island cat's marks are on its head as seen (C8): the middle (screen x) of what is drawn in that colour in its head, less the
+# head's own middle (its box: ears, face and whiskers about it) — under 0 on the left as we see it, over 0 on the right; its facing (the
+# sign of its drawing's x scale)
+SIDE = """const side = (id, c) => { const hd = T3.part(id).querySelector('.nj-hd') || T3.part(id).querySelector('.nj-head'), r = hd.getBoundingClientRect(), mid = (r.left + r.right) / 2;
+    const es = [...hd.querySelectorAll('*')].filter((e) => (e.getAttribute('style') || '').includes('--c:' + c)); if (!es.length) return null;
+    const xs = es.map((e) => { const q = e.getBoundingClientRect(); return (q.left + q.right) / 2; }); return Math.round((xs.reduce((a, v) => a + v, 0) / xs.length - mid) * 10) / 10; };
+  const facing = (id) => (T3.part(id).firstElementChild.getAttribute('transform').includes('scale(-') ? -1 : 1);
+  const rel = (id, sel) => { const hd = T3.part(id).querySelector('.nj-hd'), e = T3.part(id).querySelector(sel); if (!hd || !e) return null; const q = hd.getBoundingClientRect(), m = e.getBoundingClientRect(); return Math.round(((m.left + m.right) - (q.left + q.right)) / 2 * 10) / 10; };"""
+# a home doing out of its own pose (B1): never seen on one curled up asleep — the class, or what it moves
+HOME_DOINGS = {'nj-pounce', 'nj-tumble', 'nj-roll', 'nj-yawn', 'nj-stretch'}
+HOME_MOVES = {'njPounce', 'njTumble', 'njRoll', 'njStretch', 'njYawnHead', 'njMouth', 'njMeowHead', 'njPaddle', 'njBat'}
+
+def test_a_curled_cat_never_meows_or_tumbles(b):
+    # B1 (spec §3.1): each of the six on the ground curled up asleep at a spot of its own (an hour and a day that has it there) — its
+    # doing unasked (every other cat held busy, NEKO at a tenth of its pace), its greeting to a finger's tap and its answer to 「またね」
+    # (a finger's tap too) are an ear flicked, its tail's tip twitched or a resettle, a soft purr at most: no meow (sound or word), none
+    # of the pounce, the tumble, the roll, the stretch or the yawn — the answer, given its home doing's name by the close-up (NADE),
+    # drawn as the ear flick too (what moves: no pounce, tumble, roll, stretch, yawn nor open mouth)
+    setup = "(async () => { " + MOTION + T3 + """ const found = {};
+      for (let d = 0; d < 40 && Object.keys(found).length < 6; d++) for (const h of [8, 12, 16, 20]) {
+        await T3.go('nekojima', h, d); NEKO.GROUND_CATS.forEach((id) => { if (!found[id] && T3.pose(id) === 'curl') found[id] = [h, d]; }); }
+      return JSON.stringify(found); })()"""
+    found = json.loads(b.run([("nav", URL), ("wait", READY), ("eval", setup)], timeout=120)[-1])
+    assert sorted(found) == sorted(['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3']), found
+    out = {}
+    for cid, (h, d) in found.items():
+        prep = """(async () => { NEKO.setPace(0.1); NADE.close('route'); await T3.go('nekojima', %d, %d); const id = '%s', others = Object.keys(NEKO.CAT_AT).filter((o) => o !== id);
+          others.forEach((o) => T3.part(o).classList.add('nqt-held')); const r = window.__r = T3.rec(), mine = () => r.fx.filter((f) => f.startsWith(NEKO.FX(id) + '.'));
+          const pose = T3.pose(id); await T3.until(() => mine().length > 0, 5000); await T3.wait(100);
+          const idle = { pose, fx: mine(), snd: r.snd.slice() }; r.fx.length = 0; r.snd.length = 0; window.__pops = [];
+          new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) window.__pops.push(n.textContent); }))).observe(document.getElementById('view'), { childList: true, subtree: true });
+          return JSON.stringify(idle); })()""" % (h, d, cid)
+        greet = """(async () => { const id = '%s', r = window.__r; await T3.until(() => NADE.now() && NADE.now().id === id, 5000);
+          const g = { open: (NADE.now() || {}).id === id, pose: T3.pose(id), fx: r.fx.filter((f) => f.startsWith(NEKO.FX(id) + '.')), snd: r.snd.slice(), pops: window.__pops.slice() };
+          r.fx.length = 0; r.snd.length = 0; return JSON.stringify(g); })()""" % cid
+        answer = """(async () => { const id = '%s', r = window.__r, p = T3.part(id); await T3.until(() => !document.querySelector('.nade-card'), 4000);
+          await T3.until(() => p.classList.length > 0, 3000); await T3.wait(250);
+          const an = (s) => [...p.querySelectorAll(s)].map((e) => getComputedStyle(e).animationName);
+          const a = { pose: T3.pose(id), cls: [...p.classList], snd: r.snd.slice(), cat: an('.nj-cat'), head: an('.nj-head'), mouth: an('.nj-mo'), body: an('.nj-body'), ear: an('.nj-ear') };
+          Object.keys(NEKO.CAT_AT).forEach((o) => T3.part(o).classList.remove('nqt-held')); NEKO.setPace(1); return JSON.stringify(a); })()""" % cid
+        res = b.run([("eval", prep), ("tap", "T3.aim('%s')" % cid), ("eval", greet), ("tap", "T3.aim(null, '.nade-ok')"), ("eval", answer)], timeout=60)
+        out[cid] = [json.loads(x) for x in res]
+    for cid, (idle, g, a) in out.items():
+        assert idle['pose'] == 'curl' and idle['fx'], (cid, idle)   # curled up, and it did something of its own (so this can fail)
+        for phase, x in (('idle', idle), ('greeting', g)):
+            cls = {f.split('.', 1)[1].split('@')[0] for f in x['fx']}
+            assert cls and cls <= {'nj-flick', 'nj-twitch', 'nj-settle'} and not cls & HOME_DOINGS, (cid, phase, x)
+            assert 'meow' not in x['snd'] and set(x['snd']) <= {'purr'}, (cid, phase, x)
+        assert g['open'] and g['pose'] == 'curl' and g['pops'] and not any(k in ''.join(g['pops']) for k in ('ニャ', 'ミャ', 'ミィ')), (cid, g)   # its word not a meow
+        assert a['pose'] == 'curl' and a['cls'] and 'meow' not in a['snd'] and set(a['snd']) <= {'purr'}, (cid, a)
+        assert not set(a['cat'] + a['head'] + a['mouth'] + a['body']) & HOME_MOVES and a['ear'] and set(a['ear']) == {'njEarFlick'}, (cid, a)   # its ear flicked, nothing else of it
+
+def test_arriving_at_a_curl_spot_sits_first(b):
+    # B10 (spec §3.1): one at home sent to its spot to sleep in (NEKO.strollNow, Math.random held as it picks: that spot) sits down as it
+    # gets there and curls up asleep 6 s later once left be (NEKO at a tenth of its pace: 0.6 s, more if it does a doing of its own
+    # meanwhile) — not curled up the moment it arrives
+    r = json.loads(ev(b, "(async () => { " + MOTION + T3 + """ NEKO.setPace(0.1); const out = [];
+      for (const id of ['ko3', 'kuro', 'shiro', 'ko1']) {
+        const curl = NEKO.SPOTS[id].find((s) => s[2] === 'curl'); let ok = false;
+        for (let d = 0; d < 12 && !ok; d++) for (const h of [8, 12, 16, 20]) { await T3.go('nekojima', h, d); if (T3.pose(id) === 'home') { ok = true; break; } }
+        if (!ok) continue;
+        const ss = NEKO.SPOTS[id].slice(1), k = ss.indexOf(curl), r0 = Math.random; Math.random = () => (k + 0.5) / ss.length; let began; try { began = NEKO.strollNow(id); } finally { Math.random = r0; }
+        await T3.until(() => T3.pose(id) !== 'walk', 20000); const at = NEKO.where(id), first = T3.pose(id), t1 = Date.now();
+        await T3.until(() => T3.pose(id) === 'curl', 7000); out.push({ id, began, at, curl: curl.slice(0, 2), first, curled: Date.now() - t1, final: T3.pose(id) }); }
+      NEKO.setPace(1); return JSON.stringify(out); })()"""))
+    there = [x for x in r if x['began'] and x['at'] == x['curl']]
+    assert len(there) >= 2, r   # sent there and got there (so this can fail)
+    for x in there:
+        assert x['first'] == 'sit' and x['final'] == 'curl' and 300 <= x['curled'] <= 6000, x   # sat first, curled up later (later still if it did a doing of its own meanwhile: once left be)
+
+def test_home_doings_play_once_on_arriving_home(b):
+    # B14 (spec §3.1): the black one and the ginger one away from home sent home (Math.random held: home) — getting there each plays its
+    # own once as it settles into its own pose: the black one's stretch (nj-yawn), the ginger's roll (nj-roll), given that class once as
+    # it arrives and nothing else of its own in the 1.5 s after, nothing on the way
+    r = json.loads(ev(b, "(async () => { " + MOTION + T3 + """ const out = {};
+      for (const id of ['kuro', 'chatora']) {
+        const home = NEKO.CAT_AT[id].slice(0, 2), clear = () => NEKO.GROUND_CATS.filter((o) => o !== id).every((o) => Math.hypot(NEKO.where(o)[0] - home[0], NEKO.where(o)[1] - home[1]) >= 30); let ok = false;
+        for (let d = 0; d < 12 && !ok; d++) for (const h of [8, 12, 16, 20]) { await T3.go('nekojima', h, d); if (T3.pose(id) !== 'home' && clear()) { ok = true; break; } }
+        const rec = T3.rec(), mine = () => rec.fx.filter((f) => f.startsWith(NEKO.FX(id) + '.'));
+        const r0 = Math.random; Math.random = () => 0.01; let began; try { began = NEKO.strollNow(id); } finally { Math.random = r0; }
+        await T3.until(() => T3.pose(id) !== 'walk', 20000); const onWay = mine().filter((f) => !f.endsWith('@home')), there = T3.pose(id); await T3.wait(1500);
+        out[id] = { ok, began, there, at: NEKO.where(id), home, onWay, after: mine().filter((f) => f.endsWith('@home')) }; }
+      return JSON.stringify(out); })()"""))
+    want = {'kuro': 'nj-yawn', 'chatora': 'nj-roll'}
+    for cid, x in r.items():
+        assert x['ok'] and x['began'] is True and x['there'] == 'home' and x['at'] == x['home'], (cid, x)   # away, sent home, there
+        assert x['onWay'] == [] and [f.split('.', 1)[1].split('@')[0] for f in x['after']] == [want[cid]], (cid, x)   # once, as it settles
+
+# the low crates' and the bench's tops seen from behind (B11), in the hero's units: [X0, X1] (what each spans), [Y0, Y1] (from its feet
+# to a little past its top: a cat's paws there are hidden behind it or along its top)
+TOPBANDS = [[474 - 600, 562 - 600, 370 - 290, 370 - 268 + 6], [362 - 600, 452 - 600, 370 - 312, 370 - 262 + 6]]
+
+def test_walkers_keep_off_the_crate_and_bench_tops(b):
+    # B11 (spec §3.1): at 7:00 the kitten at home by the net sent to its spot by the seawall (the review's walk: along the low crates' and
+    # the bench's tops), its sibling trailing it — every frame of every cat on its way (each animation frame) clear of both tops: none
+    # within 8 px of either's span with its paws between its feet and a little past its top; so every way between two spots of any of the
+    # six (NEKO.route, every 2 px along it)
+    r = json.loads(ev(b, "(async () => { " + MOTION + T3 + """ await T3.go('nekojima', 7); const at0 = NEKO.where('ko1'), home = NEKO.CAT_AT.ko1.slice(0, 2), s = [];
+      const r0 = Math.random; Math.random = () => 0.999; let began; try { began = NEKO.strollNow('ko1'); } finally { Math.random = r0; }
+      let on = true; const tick = () => { NEKO.GROUND_CATS.forEach((id) => { if (T3.pose(id) === 'walk') { const [x, yy] = NEKO.where(id); s.push([id, x - 600, 370 - yy]); } }); if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      await T3.wait(500); await T3.until(() => NEKO.GROUND_CATS.every((id) => T3.pose(id) !== 'walk'), 25000); on = false;
+      const ways = []; if (NEKO.route) NEKO.GROUND_CATS.forEach((id) => NEKO.SPOTS[id].forEach((p) => NEKO.SPOTS[id].forEach((q) => { if (p === q) return; const w = NEKO.route(p, q), pts = [];
+        for (let i = 1; i < w.length; i++) { const n = Math.max(1, Math.ceil(Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]) / 2)); for (let j = 0; j <= n; j++) pts.push([w[i - 1][0] + (w[i][0] - w[i - 1][0]) * j / n - 600, 370 - (w[i - 1][1] + (w[i][1] - w[i - 1][1]) * j / n)]); }
+        ways.push([id, p.slice(0, 2), q.slice(0, 2), pts]); })));
+      return JSON.stringify({ at0, home, began, s, end: NEKO.where('ko1'), ways, route: Boolean(NEKO.route) }); })()"""))
+    along = lambda X, Y: [k for k, (x0, x1, y0, y1) in enumerate(TOPBANDS) if y0 <= Y <= y1 and x0 - 8 <= X <= x1 + 8]
+    assert r['began'] is True and r['at0'] == r['home'] and r['end'] == [324, 266] and len(r['s']) > 60, {k: r[k] for k in ('began', 'at0', 'home', 'end')}   # the review's walk
+    assert [x for x in r['s'] if along(x[1], x[2])] == [], [x for x in r['s'] if along(x[1], x[2])][:12]
+    assert r['route'] and len(r['ways']) == 36, len(r['ways'])
+    for cid, p, q, pts in r['ways']:
+        assert [pt for pt in pts if along(*pt)] == [], (cid, p, q, [pt for pt in pts if along(*pt)][:6])
+
+def test_hai_stays_away_a_while_and_comes_back_clear_of_the_statue(b):
+    # B12 (spec §3.1): ぎん walks off its close-up (a touch on its back): in the scene it gets up and goes off to the right in its walking
+    # drawing (away from the stone cat on its left), fading out, and stays away 30–60 s (NEKO at a tenth of its pace: 3–6 s) — its button
+    # hidden all that while, none for a finger there — then comes back from the right, never left of where it sits, and sits there again,
+    # its button back where a finger touches it, NEKO counting it free: its own doing comes again unasked (the final review's Minor 4)
+    r = json.loads(ev(b, "(async () => { " + MOTION + ABOUT + PET + T3 + """ NEKO.setPace(0.1); await T3.go('nekojima', 12); YCAM.free = true; yCamTo(y(), NEKO.CAT_AT.hai[0] - 600); await T3.wait(200);
+      const p = T3.part('hai'), c = () => p.querySelector('.nj-cat'), hb = T3.btn('hai'), R = (e) => e.getBoundingClientRect(), home = R(c()), mid = (home.left + home.right) / 2;
+      NADE.open(y(), 'hai'); await until(() => card(), 3000); NADE.setPace(1); touch('back'); await until(() => !card(), 8000); const t0 = Date.now(), s = [];
+      while (Date.now() - t0 < 12000) { const k = c().getAttribute('class'), q = R(c()), cs = getComputedStyle(c());
+        s.push({ t: Date.now() - t0, k, x: Math.round((q.left + q.right) / 2), op: +cs.opacity, disp: cs.display, hidden: hb.hidden });
+        if (k.includes('nj-home') && Date.now() - t0 > 2500) break; await T3.wait(80); }
+      await T3.wait(200); const back = T3.aim('hai'), others = Object.keys(NEKO.CAT_AT).filter((o) => o !== 'hai'); others.forEach((o) => T3.part(o).classList.add('nqt-held'));
+      const rec = T3.rec(); await T3.until(() => rec.fx.some((f) => f.startsWith('njHai.')), 6000); const again = rec.fx.filter((f) => f.startsWith('njHai.'));
+      others.forEach((o) => T3.part(o).classList.remove('nqt-held')); NEKO.setPace(1);
+      return JSON.stringify({ mid: Math.round(mid), s, back, again, last: c().getAttribute('class') }); })()"""))
+    s, mid = r['s'], r['mid']
+    off = [x for x in s if 'nj-off' in x['k']]; gone = [x for x in s if x['disp'] == 'none']; on = [x for x in s if 'nj-on' in x['k']]
+    assert off and s[0] is off[0] and 'nj-walk' in off[0]['k'] and off[-1]['x'] > off[0]['x'] + 10, s[:8]   # off to the right in its walking drawing
+    assert gone and on and 2700 <= on[0]['t'] <= 6400, [(x['t'], x['k']) for x in s]   # away 3–6 s (30–60 s at its own pace)
+    assert all(x['x'] >= mid - 4 for x in s if x['disp'] != 'none' and x['op'] > 0.05), (mid, [(x['t'], x['x'], x['op']) for x in s])   # never left of its spot: clear of the stone cat
+    assert on[0]['x'] > mid + 10 and all(x['hidden'] for x in s if 'nj-home' not in x['k']), (mid, on[:3])   # back from the right; no button meanwhile
+    assert 'nj-home' in r['last'] and r['back'], r   # sat there again, a finger reaches it
+    assert r['again'] == ['njHai.nj-snub@home'], r['again']   # and free again: its own doing comes unasked (the only cat not held busy)
+
+def test_ko1s_float_stays_when_ko1_walks(b):
+    # B13 (spec §3.1): the float the kitten bats at hangs off the net as the island's own — drawn in the island, not in the kitten — and
+    # stays hanging there as the kitten walks off; batting it at home (nj-bat) swings it (nj-swing), its meow away from home does not
+    r = json.loads(ev(b, "(async () => { " + MOTION + T3 + """ let d0 = null; for (let d = 0; d < 12 && !d0; d++) for (const h of [8, 12, 16, 20]) { await T3.go('nekojima', h, d); if (T3.pose('ko1') === 'home') { d0 = [h, d]; break; } }
+      YCAM.free = true; yCamTo(y(), NEKO.CAT_AT.ko1[0] - 600); await T3.wait(100);
+      const fl = () => y().querySelector('.nj-land .nj-float'), R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); };
+      const f0 = fl(), inKitten = Boolean(T3.part('ko1').querySelector('.nj-float')), at0 = f0 && R(f0);
+      yReplay(T3.part('ko1'), 'nj-bat', 1800); await T3.wait(60); const swung = Boolean(f0 && f0.classList.contains('nj-swing')); await T3.wait(1900);
+      const r0 = Math.random; Math.random = () => 0.5; let began; try { began = NEKO.strollNow('ko1'); } finally { Math.random = r0; }
+      await T3.wait(1200); const walking = T3.pose('ko1'), mid = fl() && R(fl());
+      await T3.until(() => T3.pose('ko1') !== 'walk', 20000); yReplay(T3.part('ko1'), 'nj-meow', 1800); await T3.wait(60);
+      return JSON.stringify({ d0, f0: Boolean(f0), inKitten, at0, swung, began, walking, mid, end: fl() && R(fl()), swungAway: Boolean(fl() && fl().classList.contains('nj-swing')), pose: T3.pose('ko1') }); })()"""))
+    assert r['d0'] and r['f0'] and not r['inKitten'] and r['swung'], r   # the island's float, swung as it is batted at home
+    assert r['began'] is True and r['walking'] == 'walk' and r['mid'] == r['at0'] and r['end'] == r['at0'], r   # still there as the kitten walks off
+    assert r['pose'] in ('sit', 'curl') and not r['swungAway'], r   # its meow away from home swings nothing
+
+def test_heads_facing_us_do_not_mirror(b):
+    # C8 (spec §3.1): a head drawn facing us is never mirrored with its body — the calico kitten walking home to the right (its body
+    # turned right) and sat at home turned left: its black ear and patch on our left all the way; ぶち at home turned right and at its spot
+    # to sleep in turned left: its grey patch on our left both ways
+    r = json.loads(ev(b, "(async () => { " + MOTION + T3 + SIDE + """ const find = async (id, want) => { for (let d = 0; d < 12; d++) for (const h of [8, 12, 16, 20]) { await T3.go('nekojima', h, d);
+        const [x, yy] = NEKO.where(id); if (x === want[0] && yy === want[1]) return true; } return false; };
+      const out = { ko2: [], ko3: [] }; out.ko2found = await find('ko2', NEKO.SPOTS.ko2[2]);
+      const r0 = Math.random; Math.random = () => 0.01; let began; try { began = NEKO.strollNow('ko2'); } finally { Math.random = r0; } out.began = began;
+      let on = true; const tick = () => { if (T3.pose('ko2') === 'walk') out.ko2.push([facing('ko2'), side('ko2', '#3a3230')]); if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      await T3.wait(300); await T3.until(() => T3.pose('ko2') !== 'walk', 20000); on = false; out.ko2.push([facing('ko2'), side('ko2', '#3a3230'), T3.pose('ko2')]);
+      for (const spot of [NEKO.SPOTS.ko3[0], NEKO.SPOTS.ko3[2]]) if (await find('ko3', spot)) out.ko3.push([facing('ko3'), side('ko3', '#9aa0aa'), T3.pose('ko3')]);
+      return JSON.stringify(out); })()"""))
+    assert r['ko2found'] and r['began'] is True and len(r['ko2']) > 20, r
+    assert {f for f, *_ in r['ko2']} == {1, -1} and r['ko2'][-1][2] == 'home', r['ko2'][-3:]   # both ways: on its way home and sat there
+    assert all(s is not None and s < -1 for _, s, *__ in r['ko2']), r['ko2']   # its black ear and patch on our left all the way
+    assert {f for f, *_ in r['ko3']} == {1, -1} and all(s is not None and s < -1 for _, s, __ in r['ko3']), r['ko3']
+
+# the thirteen one can stroke: 猫島's nine within reach and the town's four, by their use buttons ([place, id])
+CATS13 = [['nekojima', c] for c in ('tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3')] + [['harbor', 'cat'], ['sento', 'cat'], ['kominkan', 'neko'], ['yudori', 'neko']]
+NADE_ID = {'harbor': 'minato', 'sento': 'sento', 'kominkan': 'kominkan', 'yudori': 'yudori'}
+
+def test_every_cat_can_be_tapped_by_a_finger(b):
+    # B4 (spec §3.2): on a 390 × 844 and a 320 × 568 phone, at 8, 12, 16 and 20 o'clock, each of the thirteen with the camera over it: the
+    # middle of its button is what a finger there touches (elementFromPoint: no tag, nobody, nothing over it — ゆかた屋's was under 花月's
+    # way tag at every size and hour, .click() never knew; so ゆかた屋's at the other six sizes too); and on the 390 one at noon a finger's
+    # tap there (trusted, hit-tested as one) opens each one's close-up
+    probe = """(async () => { const out = {}; let at = ''; for (const h of [8, 12, 16, 20]) for (const [place, id] of %s) { if (at !== place + h) { NADE.close('route'); await T3.go(place, h); at = place + h; }
+        const p = T3.aim(id); out[`${place}.${id}.${h}`] = p ? 'ok' : (() => { const b = T3.btn(id); if (!b) return 'no button'; const q = b.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          return e ? (e.closest('button, .npc, .yhero') || e).outerHTML.slice(0, 100) : 'off the screen'; })(); }
+      return JSON.stringify(out); })()""" % json.dumps(CATS13)
+    steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + T3 + " return 1; })()")]
+    for w, h in ((390, 844), (320, 568)):
+        steps += [("metrics", (w, h, True)), ("eval", probe)]
+    yud = "(async () => { const out = {}; for (const h of [8, 12, 16, 20]) { NADE.close('route'); await T3.go('yudori', h); out[h] = T3.aim('neko') ? 'ok' : (() => { const q = T3.btn('neko').getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e ? (e.closest('button') || e).outerHTML.slice(0, 100) : 'off the screen'; })(); } return JSON.stringify(out); })()"
+    more = [(360, 640, True), (375, 667, True), (430, 932, True), (768, 1024, False), (1280, 800, False), (844, 390, True)]
+    for w, h, m in more:
+        steps += [("metrics", (w, h, m)), ("eval", yud)]
+    steps.append(("metrics", (390, 844, True)))
+    for place, cid in CATS13:
+        want = NADE_ID.get(place, cid)
+        steps += [("eval", "(async () => { NADE.close('route'); await T3.go('%s', 12); return 1; })()" % place), ("tap", "T3.aim('%s')" % cid),
+                  ("eval", "(async () => { await T3.until(() => NADE.now() && NADE.now().id === '%s', 4000); const n = (NADE.now() || {}).id || null; NADE.close('route'); return n; })()" % want)]
+    out = b.run(steps, timeout=120)
+    for (w, h), x in zip(((390, 844), (320, 568)), out[1:3]):
+        bad = {k: v for k, v in json.loads(x).items() if v != 'ok'}
+        assert bad == {}, (w, h, bad)
+    for (w, h, _), x in zip(more, out[3:3 + len(more)]):
+        bad = {k: v for k, v in json.loads(x).items() if v != 'ok'}
+        assert bad == {}, ('yudori', w, h, bad)   # 花月's tag clear of ゆかた屋's cat at every size
+    opened = out[3 + len(more) + 1::2]
+    assert opened == [NADE_ID.get(p, c) for p, c in CATS13], list(zip(CATS13, opened))
+
+def test_the_hero_stands_beside_the_town_cats(b):
+    # B5 (spec §3.2): the harbour's, 月の湯's, 公民館's and ゆかた屋's cat tapped by a finger at 390 × 844 — the hero goes over beside it as on
+    # 猫島 (beside()), not onto it: there (before its close-up opens) what is drawn of him covers at most a tenth of the cat's button, and he
+    # is within 90 px of it; so its greeting and its answer are seen
+    steps = [("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", "(async () => { " + FRESH + T3 + " return 1; })()")]
+    town = [c for c in CATS13 if c[0] != 'nekojima']
+    for place, cid in town:
+        steps += [("eval", "(async () => { NADE.close('route'); await T3.go('%s', 12); return 1; })()" % place), ("tap", "T3.aim('%s')" % cid),
+                  ("eval", """(async () => { const t = PLACE_USE['%s'].find((q) => q.id === '%s'); await T3.until(() => Math.abs(yh.X - t.go[0]) < 1 && Math.abs(yh.Y - t.go[1]) < 1, 3000); await T3.wait(150);
+                    const c = T3.btn('%s').getBoundingClientRect(), f = T3.fig(), o = Math.max(0, Math.min(c.right, f[2]) - Math.max(c.left, f[0])) * Math.max(0, Math.min(c.bottom, f[3]) - Math.max(c.top, f[1]));
+                    const r = { at: [yh.X, yh.Y], go: t.go, cover: Math.round(o / (c.width * c.height) * 100) / 100, apart: Math.round(Math.abs((f[0] + f[2]) / 2 - (c.left + c.right) / 2)), open: Boolean(document.querySelector('.nade-card')) };
+                    await T3.until(() => document.querySelector('.nade-card'), 3000); r.opened = Boolean(document.querySelector('.nade-card')); NADE.close('route'); return JSON.stringify(r); })()""" % (place, cid, cid))]
+    out = [json.loads(x) for x in b.run(steps, timeout=60)[2::2]]
+    for (place, _), x in zip(town, out):
+        assert x['at'] == x['go'] and not x['open'] and x['opened'], (place, x)   # there before its close-up opens, then it opens
+        assert x['cover'] <= 0.1 and x['apart'] <= 90, (place, x)   # beside it, not on it
+
+def test_each_cat_has_its_own_look_in_the_scene(b):
+    # spec §3.1, §3.2 (嚕貓 v2's table): drawn in the scene and seen at 390 × 844 (each at least 3 px across both ways) — だいきち's hook tail
+    # hung off the crates (nj-hook) and the さくら耳 cut in its own right ear (nj-notch: the left as we see it), ミケ's pom-pom bobtail
+    # (nj-bob), ぎん's cut in its own left ear (the right as we see it); しお's blue-and-white sailor neckerchief, ゆず asleep on a folded towel
+    # on the bench (lying on it), ちゃちゃ white with ginger patches (茶白: not ゆず's ginger), its red collar and gold bell, the lost-cat
+    # poster's face the same; なつ's obi bow. And the sides as we see them, which its close-up keeps (C8): ミケ's black ear over its black
+    # patch on the right, あずき's on the left, おもち's blue eye on the left, ぶち's grey patch on the left, しお's grey ear on the right
+    r = json.loads(ev(b, "(async () => { " + FRESH + T3 + SIDE + """ const R = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.width * 10) / 10, Math.round(q.height * 10) / 10]; };
+      const fill = (root, c) => [...root.querySelectorAll('*')].filter((e) => (e.getAttribute('style') || '').includes('--c:' + c) || e.getAttribute('fill') === c);
+      const out = {}; await T3.go('nekojima', 12); const p = (id) => T3.part(id);
+      out.hook = R(p('tora').querySelector('.nj-hook')); out.notchTora = p('tora').querySelectorAll('.nj-notch').length; out.bob = R(p('mike').querySelector('.nj-bob')); out.notchHai = p('hai').querySelectorAll('.nj-notch').length;
+      out.notchToraR = R(p('tora').querySelector('.nj-notch')); out.notchHaiR = R(p('hai').querySelector('.nj-notch'));
+      out.sides = { toraNotch: rel('tora', '.nj-notch'), haiNotch: rel('hai', '.nj-notch'), mike: side('mike', '#3a3230'), shiro: side('shiro', '#5aa0d8'), ko2: side('ko2', '#3a3230'), ko3: side('ko3', '#9aa0aa') };
+      await T3.go('harbor', 12); const hc = T3.y().querySelector('[data-fx="hcat"]'), hd = hc.querySelector('.hchead').getBoundingClientRect();
+      out.scarf = R(hc.querySelector('.hcscarf')); out.sides.shio = (() => { const es = fill(hc.querySelector('.hchead'), '#a0a6b0'); const xs = es.map((e) => { const q = e.getBoundingClientRect(); return (q.left + q.right) / 2; }); return xs.length ? xs.reduce((a, v) => a + v, 0) / xs.length - (hd.left + hd.right) / 2 : null; })();
+      await T3.go('sento', 12); const sc = T3.y().querySelector('[data-fx="scat"]'), tw = sc.querySelector('.stowel'), body = sc.querySelector('.fx-breathe path');
+      out.towel = R(tw); out.onTowel = tw && body ? Math.round(body.getBoundingClientRect().bottom - tw.getBoundingClientRect().top) : null;
+      await T3.go('kominkan', 12); const kc = T3.y().querySelector('[data-fx="kcat"]'), board = T3.y().querySelector('[data-fx="keiji"]');
+      out.chashiro = { white: fill(kc, '#fbf8f2').length, ginger: fill(kc, '#e6a65a').length, collar: R(kc.querySelector('.kccollar')), bell: R(kc.querySelector('.kcbell')) };
+      const poster = [...board.querySelectorAll('text')].find((t) => t.textContent === 'さがしています').parentNode; out.poster = { white: fill(poster, '#fbf8f2').length, ginger: fill(poster, '#e6a65a').length, bell: fill(poster, '#f0c43c').length };
+      await T3.go('yudori', 12); out.bow = R(T3.y().querySelector('[data-fx="neko"] .yd-bow'));
+      return JSON.stringify(out); })()""", pre=[("metrics", (390, 844, True))]))
+    seen = lambda wh: wh is not None and wh[0] >= 3 and wh[1] >= 3   # a shape (its box: what is filled, a line's stroke not counted)
+    line = lambda wh: wh is not None and max(wh) >= 8   # a line drawn (the collar's band): long enough to see
+    for k in ('hook', 'bob', 'scarf', 'towel', 'bow', 'notchToraR', 'notchHaiR'):
+        assert seen(r[k]), (k, r[k], r)   # there, and seen on a phone
+    assert r['notchTora'] == 1 and r['notchHai'] == 1, r
+    assert r['onTowel'] is not None and abs(r['onTowel']) <= 1.5, r   # lying on it, not in front of it
+    k = r['chashiro']
+    assert k['white'] >= 2 and k['ginger'] >= 2 and line(k['collar']) and seen(k['bell']), k   # 茶白, its collar and bell
+    assert r['poster']['white'] >= 1 and r['poster']['ginger'] >= 1 and r['poster']['bell'] >= 1, r['poster']
+    s = r['sides']
+    assert s['toraNotch'] is not None and s['toraNotch'] < -1 and s['haiNotch'] is not None and s['haiNotch'] > 1, s   # the cut in だいきち's own right ear (our left), in ぎん's own left (our right)
+    assert all(s[k] is not None for k in ('mike', 'ko2', 'shiro', 'ko3', 'shio')), s
+    assert s['mike'] > 1 and s['ko2'] < -1 and s['shiro'] < -1 and s['ko3'] < -1 and s['shio'] > 1, s
+
+def test_the_town_sleepers_never_meow(b):
+    # ruling 2 (B1): ゆず on 月の湯's bench and なつ on ゆかた屋's step sleep in their scenes — tapped (and as they answer a close-up's
+    # goodbye: NADE plays their PLACE_USE's sound) a purr at most, never a meow, and the word over them no meow either
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ const out = {};
+      for (const [place, id] of [['sento', 'cat'], ['yudori', 'neko']]) { const t = PLACE_USE[place].find((q) => q.id === id); out[place] = { snd: useSound(place, t), say: t.say }; }
+      return JSON.stringify(out); })()"""))
+    for place, x in r.items():
+        assert x['snd'] == ['purr'] and not any(k in x['say'] for k in ('ニャ', 'ミャ', 'ミィ')), (place, x)
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 

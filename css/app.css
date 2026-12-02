@@ -3468,9 +3468,10 @@ body { --dn-out: var(--day); }
    pads stirring — and each one's own doing when tapped (its [data-fx] given the class for ms): the tabby on the crates purring (nj-purr:
    its tail quick, a "z" up), the calico on the wall meowing (nj-meow: head round, mouth open), the black one stretching on into a yawn
    (nj-yawn), the white one stopping its wash for a slow blink (nj-blink), the ginger rolling about on its back (nj-roll), the grey one by
-   the stone cat walking off and back (nj-away), the tuxedo on the roof waking (nj-wake), the kittens batting the float (nj-bat),
-   pouncing (nj-pounce) and tumbling over (nj-tumble); the shrine's bell rope swung (nj-ring) */
-.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-ear), .sky .land :is(.nj-cat, .nj-rope, .nj-pine) { transform-box: fill-box; }
+   the stone cat turning its head away (nj-snub), the tuxedo on the roof waking (nj-wake), the kittens batting the float (nj-bat),
+   pouncing (nj-pounce) and tumbling over (nj-tumble); the shrine's bell rope swung (nj-ring). 2026-12-02 (B1): each of those in its own
+   pose (nj-home) only — away from it, what a doing does goes by the pose (nj-sit, nj-curl: below) */
+.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-ear), .sky .land :is(.nj-cat, .nj-rope, .nj-pine, .nj-float) { transform-box: fill-box; }
 .sky .land .nj-cat .nj-tail { animation: njTail 3.4s ease-in-out infinite alternate; } @keyframes njTail { from { rotate: -6deg; } to { rotate: 7deg; } }
 .sky .land :is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]) .nj-tail { animation-duration: 1.3s; }
 .sky .land :is([data-fx="njTora"], [data-fx="njHachi"]) .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; } @keyframes njBreathe { 50% { scale: 1.02 1.07; } }
@@ -3481,40 +3482,55 @@ body { --dn-out: var(--day); }
 .sky .land [data-fx="njTora"].nj-purr .nj-zz { animation: njZz 1.3s ease-out 2; } @keyframes njZz { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -3px -9px; } }
 .sky .land .nj-head { transform-origin: 50% 90%; }
 .sky .land [data-fx="njMike"].nj-meow .nj-head { animation: njMeowHead 1.6s ease-in-out; } @keyframes njMeowHead { 20%, 70% { rotate: -11deg; } }
-.sky .land :is([data-fx="njMike"].nj-meow, [data-fx="njKuro"].nj-yawn, [data-fx="njKo2"].nj-pounce) .nj-mo { animation: njMouth 1.5s ease-in-out; } @keyframes njMouth { 20%, 65% { opacity: 1; } 0%, 90%, 100% { opacity: 0; } }
-.sky .land :is([data-fx="njMike"].nj-meow, [data-fx="njKuro"].nj-yawn, [data-fx="njKo2"].nj-pounce) .nj-mw { animation: njMouthW 1.5s ease-in-out; } @keyframes njMouthW { 20%, 65% { opacity: 0; } }
+.sky .land :is([data-fx="njMike"].nj-meow, [data-fx="njKuro"].nj-yawn, [data-fx="njKo2"].nj-pounce) .nj-home .nj-mo { animation: njMouth 1.5s ease-in-out; } @keyframes njMouth { 20%, 65% { opacity: 1; } 0%, 90%, 100% { opacity: 0; } }
+.sky .land :is([data-fx="njMike"].nj-meow, [data-fx="njKuro"].nj-yawn, [data-fx="njKo2"].nj-pounce) .nj-home .nj-mw { animation: njMouthW 1.5s ease-in-out; } @keyframes njMouthW { 20%, 65% { opacity: 0; } }
 .sky .land [data-fx="njMike"].nj-meow .nj-tail { animation: njFlick .25s ease-in-out 4 alternate; } @keyframes njFlick { from { rotate: -14deg; } to { rotate: 16deg; } }
-.sky .land [data-fx="njKuro"] .nj-body { transform-origin: 100% 100%; } .sky .land [data-fx="njKuro"].nj-yawn .nj-body { animation: njStretch 2s ease-in-out; } @keyframes njStretch { 25%, 70% { scale: 1.1 .94; } }
-.sky .land [data-fx="njKuro"].nj-yawn .nj-head { animation: njYawnHead 2s ease-in-out; } @keyframes njYawnHead { 25%, 70% { rotate: -16deg; translate: 2px 1px; } }
-.sky .land [data-fx="njShiro"] .nj-paw { transform-origin: 50% 100%; animation: njLick 1.1s ease-in-out infinite alternate; } @keyframes njLick { to { rotate: -8deg; translate: 0 1px; } }
-.sky .land [data-fx="njShiro"] .nj-head { animation: njGroomHead 1.1s ease-in-out infinite alternate; } @keyframes njGroomHead { from { rotate: 6deg; } to { rotate: 10deg; } }
-.sky .land [data-fx="njShiro"].nj-blink :is(.nj-paw, .nj-lick) { animation: njPawDown 2.4s ease-in-out; } @keyframes njPawDown { 15%, 85% { opacity: 0; translate: 0 7px; } }
-.sky .land [data-fx="njShiro"].nj-blink .nj-head { animation: none; }
-.sky .land [data-fx="njShiro"].nj-blink .nj-eo { animation: njSlow 2.4s ease-in-out; } @keyframes njSlow { 0%, 10% { opacity: 0; } 20%, 45% { opacity: 1; } 55%, 70% { opacity: 0; } 80%, 92% { opacity: 1; } 100% { opacity: 0; } }
-.sky .land [data-fx="njShiro"].nj-blink .nj-ec { animation: njSlowShut 2.4s ease-in-out; } @keyframes njSlowShut { 0%, 10% { opacity: 1; } 20%, 45% { opacity: 0; } 55%, 70% { opacity: 1; } 80%, 92% { opacity: 0; } 100% { opacity: 1; } }
-.sky .land [data-fx="njChatora"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njChatora"].nj-roll .nj-cat { animation: njRoll .5s ease-in-out 4 alternate; } @keyframes njRoll { from { rotate: -13deg; } to { rotate: 13deg; } }
-.sky .land [data-fx="njChatora"] .nj-paw { transform-origin: 50% 100%; } .sky .land [data-fx="njChatora"].nj-roll .nj-paw { animation: njPaddle .25s ease-in-out 8 alternate; } @keyframes njPaddle { to { scale: 1 .8; } }
-.sky .land [data-fx="njHai"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njHai"].nj-away .nj-cat { animation: njAway 4s ease-in-out; }
-@keyframes njAway { 0% { translate: 0 0; opacity: 1; } 12% { translate: 0 0; scale: -1 1; } 40% { translate: -34px -4px; scale: -1 1; opacity: 0; } 70% { translate: 30px 0; scale: 1 1; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
-/* 2026-12-02 (嚕貓): the grey one's greeting — its head turned away, an ear flicked (nj-snub, 1.2 s); it walks off (nj-away) only once it
-   has left its close-up */
+.sky .land [data-fx="njKuro"] .nj-home .nj-body { transform-origin: 100% 100%; } .sky .land [data-fx="njKuro"].nj-yawn .nj-home .nj-body { animation: njStretch 2s ease-in-out; } @keyframes njStretch { 25%, 70% { scale: 1.1 .94; } }
+.sky .land [data-fx="njKuro"].nj-yawn .nj-home .nj-head { animation: njYawnHead 2s ease-in-out; } @keyframes njYawnHead { 25%, 70% { rotate: -16deg; translate: 2px 1px; } }
+.sky .land [data-fx="njShiro"] .nj-home .nj-paw { transform-origin: 50% 100%; animation: njLick 1.1s ease-in-out infinite alternate; } @keyframes njLick { to { rotate: -8deg; translate: 0 1px; } }
+.sky .land [data-fx="njShiro"] .nj-home .nj-head { animation: njGroomHead 1.1s ease-in-out infinite alternate; } @keyframes njGroomHead { from { rotate: 6deg; } to { rotate: 10deg; } }
+.sky .land [data-fx="njShiro"].nj-blink .nj-home :is(.nj-paw, .nj-lick) { animation: njPawDown 2.4s ease-in-out; } @keyframes njPawDown { 15%, 85% { opacity: 0; translate: 0 7px; } }
+.sky .land [data-fx="njShiro"].nj-blink .nj-home .nj-head { animation: none; }
+.sky .land [data-fx="njShiro"].nj-blink .nj-home .nj-eo { animation: njSlow 2.4s ease-in-out; } @keyframes njSlow { 0%, 10% { opacity: 0; } 20%, 45% { opacity: 1; } 55%, 70% { opacity: 0; } 80%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.sky .land [data-fx="njShiro"].nj-blink .nj-home .nj-ec { animation: njSlowShut 2.4s ease-in-out; } @keyframes njSlowShut { 0%, 10% { opacity: 1; } 20%, 45% { opacity: 0; } 55%, 70% { opacity: 1; } 80%, 92% { opacity: 0; } 100% { opacity: 1; } }
+.sky .land [data-fx="njChatora"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njChatora"].nj-roll .nj-cat.nj-home { animation: njRoll .5s ease-in-out 4 alternate; } @keyframes njRoll { from { rotate: -13deg; } to { rotate: 13deg; } }
+.sky .land [data-fx="njChatora"] .nj-paw { transform-origin: 50% 100%; } .sky .land [data-fx="njChatora"].nj-roll .nj-home .nj-paw { animation: njPaddle .25s ease-in-out 8 alternate; } @keyframes njPaddle { to { scale: 1 .8; } }
+/* 2026-12-02 (嚕貓): the grey one's greeting — its head turned away, an ear flicked (nj-snub, 1.2 s); it walks off (nj-off, NEKO) only
+   once it has left its close-up */
 .sky .land [data-fx="njHai"].nj-snub .nj-head { animation: njSnub 1.2s ease-in-out; } @keyframes njSnub { 18%, 78% { rotate: -15deg; translate: -1px -.4px; scale: .9 1; } }
 .sky .land [data-fx="njHai"] .nj-ear { transform-origin: 30% 100%; } .sky .land [data-fx="njHai"].nj-snub .nj-ear { animation: njEarFlick .14s ease-in-out .4s 4 alternate; } @keyframes njEarFlick { to { rotate: 22deg; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-head { animation: njWake 2.2s ease-in-out; } @keyframes njWake { 20%, 70% { translate: -1px -5px; rotate: -14deg; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-ec { animation: njWakeShut 2.2s ease-in-out; } @keyframes njWakeShut { 25%, 65% { opacity: 0; } }
 .sky .land [data-fx="njHachi"].nj-wake .nj-eo { animation: njWakeOpen 2.2s ease-in-out; } @keyframes njWakeOpen { 25%, 65% { opacity: 1; } }
-.sky .land [data-fx="njKo1"] .nj-paw { transform-origin: 0% 100%; } .sky .land [data-fx="njKo1"].nj-bat .nj-paw { animation: njBat .18s ease-in-out 8 alternate; } @keyframes njBat { to { rotate: -24deg; } }
-.sky .land [data-fx="njKo1"] .nj-float { transform-origin: 50% 0%; } .sky .land [data-fx="njKo1"].nj-bat .nj-float { animation: njFloat 1.7s ease-out; } @keyframes njFloat { 15% { rotate: 28deg; } 40% { rotate: -20deg; } 65% { rotate: 11deg; } 85% { rotate: -4deg; } }
-.sky .land [data-fx="njKo2"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njKo2"].nj-pounce .nj-cat { animation: njPounce 1.3s ease-in-out; } @keyframes njPounce { 10%, 30% { translate: -1px 0; scale: 1 .9; } 55% { translate: 12px -9px; scale: 1 1; } 75% { translate: 16px 0; } 100% { translate: 0 0; } }
-.sky .land [data-fx="njKo3"] .nj-cat { transform-origin: 50% 70%; } .sky .land [data-fx="njKo3"].nj-tumble .nj-cat { animation: njTumble 1.4s ease-in-out; } @keyframes njTumble { 60% { rotate: -360deg; translate: -10px 0; } 100% { rotate: -360deg; translate: 0 0; } }
+.sky .land [data-fx="njKo1"] .nj-paw { transform-origin: 0% 100%; } .sky .land [data-fx="njKo1"].nj-bat .nj-home .nj-paw { animation: njBat .18s ease-in-out 8 alternate; } @keyframes njBat { to { rotate: -24deg; } }
+.sky .land .nj-float { transform-origin: 50% 0%; } .sky .land .nj-float.nj-swing { animation: njFloat 1.7s ease-out; } @keyframes njFloat { 15% { rotate: 28deg; } 40% { rotate: -20deg; } 65% { rotate: 11deg; } 85% { rotate: -4deg; } }   /* the island's float, swung as the kitten bats it (B13: NEKO) */
+.sky .land [data-fx="njKo2"] .nj-cat { transform-origin: 50% 100%; } .sky .land [data-fx="njKo2"].nj-pounce .nj-cat.nj-home { animation: njPounce 1.3s ease-in-out; } @keyframes njPounce { 10%, 30% { translate: -1px 0; scale: 1 .9; } 55% { translate: 12px -9px; scale: 1 1; } 75% { translate: 16px 0; } 100% { translate: 0 0; } }
+.sky .land [data-fx="njKo3"] .nj-cat { transform-origin: 50% 70%; } .sky .land [data-fx="njKo3"].nj-tumble .nj-cat.nj-home { animation: njTumble 1.4s ease-in-out; } @keyframes njTumble { 60% { rotate: -360deg; translate: -10px 0; } 100% { rotate: -360deg; translate: 0 0; } }
 .sky .land .nj-rope { transform-origin: 50% 0%; } .sky .land [data-fx="njJinja"].nj-ring .nj-rope { animation: njRope 1.9s ease-out; } @keyframes njRope { 10% { rotate: 16deg; } 30% { rotate: -12deg; } 50% { rotate: 8deg; } 70% { rotate: -4deg; } }
+/* the grey one off its close-up (B12: NEKO's stray): up and off to the right in its walking drawing, faded on the hillside (nj-off), out of
+   sight 30–60 s (nj-gone), back from the right facing the way it sits (nj-on); motion reduced, gone and back at once */
+.sky .land .nj-cat.nj-off { opacity: 0; animation: njOff 2.2s ease-in both; } @keyframes njOff { 0%, 25% { translate: 0 0; opacity: 1; } 100% { translate: 44px -3px; opacity: 0; } }
+.sky .land .nj-cat.nj-gone { display: none; }
+.sky .land .nj-cat.nj-on { animation: njOn 2.2s ease-out both; } @keyframes njOn { 0% { translate: -44px -3px; opacity: 0; } 45% { opacity: 1; } 100% { translate: 0 0; opacity: 1; } }
 /* 2026-12-02 (猫島's cats about): one on its way to another spot (nj-walk) — its legs stepping in diagonal pairs (nj-leg, nj-leg2); one away
    from home sat (nj-sit) or curled up asleep there, breathing as the tabby on the crates does (nj-curl); the white one washing at home
-   only; the kitten that bats the float, away from it, turning its head round instead */
+   only */
 .sky .land .nj-walk .nj-leg { transform-box: fill-box; transform-origin: 50% 0%; animation: njStep .32s ease-in-out infinite alternate; } .sky .land .nj-walk .nj-leg2 { animation-delay: -.32s; } @keyframes njStep { from { rotate: 22deg; } to { rotate: -22deg; } }
 .sky .land .nj-curl .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; }
-.sky .land [data-fx="njShiro"] :is(.nj-sit, .nj-curl, .nj-walk) .nj-head { animation: none; }
-.sky .land [data-fx="njKo1"].nj-bat :is(.nj-sit, .nj-curl) .nj-head { animation: njMeowHead 1.6s ease-in-out; }
+/* away from home, its doing by its pose (B1: asleep, the kittens tumbled, pounced and meowed): sat (nj-sit), a kitten's meow — head round,
+   mouth open — the black one's yawn, the white one's slow blink, the ginger's tail swished (nj-swish); curled up asleep (nj-curl), an ear
+   flicked (nj-flick), its tail's tip twitched (nj-twitch) or a resettle (nj-settle). A home doing's name it is given there (a close-up's
+   goodbye, NADE: its own fxc) does the same as the pose's: never a pounce, a tumble, a roll nor a stretch out of its own pose */
+.sky .land :is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble) .nj-sit .nj-head { animation: njMeowHead 1.6s ease-in-out; }
+.sky .land :is(:is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble), [data-fx="njKuro"].nj-yawn) .nj-sit .nj-mo { animation: njMouth 1.5s ease-in-out; }
+.sky .land :is(:is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]):is(.nj-meow, .nj-bat, .nj-pounce, .nj-tumble), [data-fx="njKuro"].nj-yawn) .nj-sit .nj-mw { animation: njMouthW 1.5s ease-in-out; }
+.sky .land [data-fx="njKuro"].nj-yawn .nj-sit .nj-head { animation: njYawnHead 2s ease-in-out; }
+.sky .land [data-fx="njShiro"].nj-blink .nj-sit .nj-eo { animation: njBlinkSat 2.4s ease-in-out; } @keyframes njBlinkSat { 25%, 60% { opacity: 0; } }
+.sky .land [data-fx="njShiro"].nj-blink .nj-sit .nj-ec { animation: njBlinkSatShut 2.4s ease-in-out; } @keyframes njBlinkSatShut { 25%, 60% { opacity: 1; } }
+.sky .land [data-fx="njChatora"]:is(.nj-swish, .nj-roll) .nj-sit .nj-tail { animation: njSwish .4s ease-in-out 4 alternate; } @keyframes njSwish { from { rotate: -12deg; } to { rotate: 14deg; } }
+.sky .land .nj-curl .nj-ear { transform-origin: 30% 100%; } .sky .land :is(.nj-flick, .nj-meow, .nj-yawn, .nj-blink, .nj-roll, .nj-swish, .nj-bat, .nj-pounce, .nj-tumble) .nj-curl .nj-ear { animation: njEarFlick .14s ease-in-out .2s 4 alternate; }
+.sky .land .nj-twitch .nj-curl .nj-tail { animation: njTwitch .2s ease-in-out .1s 6 alternate; } @keyframes njTwitch { from { rotate: 0deg; } to { rotate: 11deg; } }
+.sky .land .nj-settle .nj-cat.nj-curl { transform-origin: 50% 100%; animation: njSettle 1.5s ease-in-out; } @keyframes njSettle { 30% { scale: 1.05 .94; translate: 0 -.6px; } 60% { scale: .98 1.03; translate: .8px 0; } }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine, .nj-leg) { animation: none !important; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when

@@ -212,32 +212,42 @@ const NEKO = (() => {
   // ---- the cats (grown from 湯けむり通り's on ゆかた屋's step): a coat — { c: its colour, m: its stripes (a tabby's), w: its muzzle,
   // chest and paws, p: its patches (a calico's), tux: a tuxedo's white, ear, eye (two: odd eyes) } — and a pose, drawn about the spot
   // under it (y up negative) facing right; the parts that move their own classes (nj-tail, nj-head, nj-eo / nj-ec: eyes open / shut,
-  // nj-mo: its mouth open, nj-paw, nj-body), each cat's own [data-fx] round it (fx) ----
+  // nj-mo: its mouth open, nj-paw, nj-body), each cat's own [data-fx] round it (fx). 2026-12-02 (嚕貓 v2: each its own look, small but
+  // seen on a phone): pSide, the side (as seen) of a patched coat's coloured ear, over the patch of its colour (C8: the calico's black
+  // ear sat over its orange patch) — the kitten's on its left, the calico's where its small black patch is drawn, on its right; notch:
+  // the side of the ear with a さくら耳's V cut in it, the cat's own right on a tom (だいきち), its own left on a female (ぎん) (C17);
+  // hook: だいきち's tail bent at its tip (かぎしっぽ); bob: ミケ's pom-pom bobtail, low behind its haunch (C15)
   const COAT = {
-    tora: { c: '#a8865e', m: '#6a4e34', w: '#eee2cc', ear: '#e6a8a0', eye: '#c8a23a' },
-    mike: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#c8a23a' },
+    tora: { c: '#a8865e', m: '#6a4e34', w: '#eee2cc', ear: '#e6a8a0', eye: '#c8a23a', notch: -1, hook: 1 },
+    mike: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#c8a23a', bob: 1 },
     kuro: { c: '#36323c', w: '#36323c', ear: '#7a6068', eye: '#e8c23a', dark: 1 },
     shiro: { c: '#fbfaf6', w: '#fbfaf6', ear: '#f0b4ac', eye: ['#5aa0d8', '#e8c23a'] },
     chatora: { c: '#eaa452', m: '#c0702a', w: '#fbe8cc', ear: '#f0a8a0', eye: '#9ab83a' },
-    hai: { c: '#8e96a2', m: '#747b88', w: '#c4c8d0', ear: '#d0a0a6', eye: '#7ab86a' },
+    hai: { c: '#8e96a2', m: '#747b88', w: '#c4c8d0', ear: '#d0a0a6', eye: '#7ab86a', notch: 1 },
     hachi: { c: '#36323c', w: '#fbfaf6', tux: 1, ear: '#7a6068', eye: '#e8c23a', dark: 1 },
     ko1: { c: '#a89e8c', m: '#6e6454', w: '#efe8dc', ear: '#f0b4ac', eye: '#6a9ad0' },
-    ko2: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#6a9ad0' },
+    ko2: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#6a9ad0', pSide: -1 },
     ko3: { c: '#fbfaf6', w: '#fbfaf6', p: ['#9aa0aa'], ear: '#f0b4ac', eye: '#6a9ad0' }
   };
   const ink = (co) => (co.dark ? '#c8c0b4' : '#4a3a2c');   // a face's lines (light on a black cat)
   const OUT = 'stroke="#2b1c12" stroke-opacity=".22" stroke-width=".7"';
-  // a head seen from the front (its middle hx, hy; r round): ears pink inside, the face, its markings, eyes open and shut, nose, ω mouth
-  // and an open one, whiskers and a blush. o: shut (asleep: the shut eyes shown), squint
+  // a head seen from the front (its middle hx, hy; r round): ears pink inside (a coloured one, a notched one: the coat's pSide, notch),
+  // the face, its markings, eyes open and shut, nose, ω mouth and an open one, whiskers and a blush. Facing us, it is never mirrored with
+  // its body (C8): turned (co.face −1) round its own middle again in nj-hd, so its markings keep their side whichever way the cat goes
+  // (NEKO's put turns it as one turns on its way). o: shut (asleep: the shut eyes shown), squint
   function head(co, hx, hy, r, o = {}) {
     const e = Array.isArray(co.eye) ? co.eye : [co.eye, co.eye], k = r / 8.8;
-    const P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`;
-    const ears = `<path d="M${P(-8.8, -1)} L${P(-8.2, -10)} Q${P(-7.8, -11)} ${P(-7, -10.4)} L${P(-2.8, -6.6)} Z" ${K(co.p ? co.p[1] || co.p[0] : co.c)} ${OUT}/><path d="M${P(8.8, -1)} L${P(8.2, -10)} Q${P(7.8, -11)} ${P(7, -10.4)} L${P(2.8, -6.6)} Z" ${KX('nj-ear', co.c)} ${OUT}/>
-      <path d="M${P(-7.6, -3.6)} L${P(-7.4, -8.2)} L${P(-4.6, -6)} Z M${P(7.6, -3.6)} L${P(7.4, -8.2)} L${P(4.6, -6)} Z" ${K(co.ear)}/>`;
+    const P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`, X = (s, pts) => pts.map(([x, y]) => P(-s * x, y));   // a left ear's points on side s (−1 left, 1 right)
+    const pe = co.p && (co.p[1] || co.p[0]), ps = co.p ? (co.p[1] ? 1 : -1) : 0, side = co.pSide || ps;   // the coloured ear, over the patch of its colour (as drawn: a small dark one up on the right, a lone one on the left)
+    const ear = (s) => { const n = co.notch === s, c = side === s && pe ? pe : co.c, cls = [s > 0 && 'nj-ear', n && 'nj-notch'].filter(Boolean).join(' ');   // the right one flicks (nj-ear)
+      const d = X(s, n ? [[-8.8, -1], [-8.4, -9.2], [-7.1, -5.6], [-5.3, -8.8], [-2.8, -6.6]] : [[-8.8, -1], [-8.2, -10], [-7.8, -11], [-7, -10.4], [-2.8, -6.6]]);
+      return `<path d="M${d[0]} L${d[1]} ${n ? 'L' : 'Q'}${d[2]} ${n ? 'L' : ''}${d[3]} L${d[4]} Z" ${cls ? KX(cls, c) : K(c)} ${OUT}/>`
+        + `<path d="M${X(s, n ? [[-7.6, -3.6], [-7.8, -5.6], [-5.1, -4.7]] : [[-7.6, -3.6], [-7.4, -8.2], [-4.6, -6]]).join(' L')} Z" ${K(co.ear)}/>`; };
     const face = `<ellipse cx="${f(hx)}" cy="${f(hy)}" rx="${f(8.8 * k)}" ry="${f(7.6 * k)}" ${K(co.c)} ${OUT}/>`;
     let marks = '';
     if (co.m) marks += `<path d="M${P(0, -7.2)} v2.6 M${P(-2.6, -7)} l.7 2.2 M${P(2.6, -7)} l-.7 2.2 M${P(-8.4, -1)} h2.6 M${P(-8.6, 1.4)} h2.4 M${P(8.4, -1)} h-2.6 M${P(8.6, 1.4)} h-2.4" fill="none" ${KS(co.m)} stroke-width="${f(1.1 * k)}" stroke-linecap="round"/>`;
-    if (co.p) marks += `<path d="M${P(-8.6, -2)} Q${P(-8, -7.4)} ${P(-2.4, -7.4)} Q${P(-1.6, -3)} ${P(-4.6, -1.4)} Q${P(-7, 0)} ${P(-8.6, -2)} Z" ${K(co.p[0])}/>${co.p[1] ? `<path d="M${P(3.4, -7.2)} Q${P(8, -6.6)} ${P(8.6, -2)} Q${P(6, -3.4)} ${P(3.4, -7.2)} Z" ${K(co.p[1])}/>` : ''}`;
+    if (co.p) { const g = `<path d="M${P(-8.6, -2)} Q${P(-8, -7.4)} ${P(-2.4, -7.4)} Q${P(-1.6, -3)} ${P(-4.6, -1.4)} Q${P(-7, 0)} ${P(-8.6, -2)} Z" ${K(co.p[0])}/>${co.p[1] ? `<path d="M${P(1.6, -7.47)} A${f(8.8 * k)} ${f(7.6 * k)} 0 0 1 ${P(8.4, -2.27)} Q${P(6, -1.6)} ${P(4.6, -3.4)} Q${P(3, -4.8)} ${P(1.6, -7.47)} Z" ${K(co.p[1])}/>` : ''}`;
+      marks += side === ps ? g : `<g transform="matrix(-1 0 0 1 ${f(2 * hx)} 0)">${g}</g>`; }
     if (co.tux) marks += `<path d="M${P(-3.6, 7.4)} Q${P(-4.6, 0.6)} ${P(0, -3.6)} Q${P(4.6, 0.6)} ${P(3.6, 7.4)} Q${P(0, 8.4)} ${P(-3.6, 7.4)} Z" ${K(co.w)}/>`;
     if (co.w && co.w !== co.c && !co.tux) marks += `<ellipse cx="${f(hx)}" cy="${f(hy + 3.6 * k)}" rx="${f(4.2 * k)}" ry="${f(3 * k)}" ${K(co.w)}/>`;
     const eye = (s, c) => `<ellipse cx="${f(hx + s * 3.3 * k)}" cy="${f(hy - 0.4 * k)}" rx="${f(1.4 * k)}" ry="${f((o.squint ? 0.8 : 1.8) * k)}" ${K(co.stone ? c : '#2a2620')}/>${co.stone ? '' : `<ellipse cx="${f(hx + s * 3.3 * k)}" cy="${f(hy - 0.4 * k)}" rx="${f(0.7 * k)}" ry="${f(1.2 * k)}" ${K(c)} fill-opacity=".55"/><circle cx="${f(hx + s * 3.3 * k + 0.4 * k)}" cy="${f(hy - 1.1 * k)}" r="${f(0.5 * k)}" fill="#fff"/>`}`;
@@ -247,15 +257,18 @@ const NEKO = (() => {
       <path d="M${P(-1.6, 3.6)} Q${P(0, 7.4)} ${P(1.6, 3.6)} Z" ${KX('nj-mo', '#b84a4a', 'opacity:0')}/>`;
     const whisk = co.stone ? '' : `<path d="M${P(-6.4, 2)} l${f(-5 * k)} ${f(-1 * k)} M${P(-6.4, 3)} l${f(-5 * k)} ${f(0.8 * k)} M${P(6.4, 2)} l${f(5 * k)} ${f(-1 * k)} M${P(6.4, 3)} l${f(5 * k)} ${f(0.8 * k)}" ${KS(co.dark ? '#a8a098' : '#8a7a66')} stroke-width="${f(0.45 * k)}"/>`;
     const blush = co.stone || co.dark ? '' : `<ellipse cx="${f(hx - 5.6 * k)}" cy="${f(hy + 2.6 * k)}" rx="${f(1.7 * k)}" ry="${f(1 * k)}" fill="#f0a0a0" fill-opacity=".45"/><ellipse cx="${f(hx + 5.6 * k)}" cy="${f(hy + 2.6 * k)}" rx="${f(1.7 * k)}" ry="${f(1 * k)}" fill="#f0a0a0" fill-opacity=".45"/>`;
-    return `${ears}${face}${marks}${open}${shut}${mouth}${whisk}${blush}`;
+    return `<g class="nj-hd" data-hx="${f(hx)}"${co.face < 0 ? ` transform="${unturn(hx)}"` : ''}>${ear(-1)}${ear(1)}${face}${marks}${open}${shut}${mouth}${whisk}${blush}</g>`;
   }
+  const unturn = (hx) => `matrix(-1 0 0 1 ${f(2 * hx)} 0)`;   // a head turned back round its middle (on a body facing left)
   // stripes across a body (a tabby's), within it: arcs at those x, from its top down a little
   const stripes = (co, xs, y, h) => (co.m ? `<path d="${xs.map((x) => `M${f(x)} ${f(y)} q1.4 ${f(h / 2)} -.6 ${f(h)}`).join(' ')}" fill="none" ${KS(co.m)} stroke-width="1.6" stroke-linecap="round"/>` : '');
   const patches = (co, spots) => (co.p ? spots.map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${K(co.p[i % co.p.length])}/>`).join('') : '');
-  // sitting up, facing us (as the harbour's cat sits): its tail curled up at its side (nj-tail, swaying); o.groom: a paw up at its
-  // mouth (nj-paw), eyes shut, licking; o.bat: a paw raised to swipe; o.maneki: a little beckoning figure (the shrine's)
+  // sitting up, facing us (as the harbour's cat sits): its tail curled up at its side (nj-tail, swaying) — a bobtail's pom-pom low
+  // behind its haunch instead (co.bob); o.groom: a paw up at its mouth (nj-paw), eyes shut, licking; o.bat: a paw raised to swipe;
+  // o.maneki: a little beckoning figure (the shrine's)
   function catSit(co, o = {}) {
-    const tail = `<g class="nj-tail" style="transform-origin:0% 100%"><path d="M8 -2.4 C15.6 -2.4 18.6 -8.6 15.4 -15" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.6 -6 l2.4 .4 M16.6 -10 l2.4 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}${co.p ? `<path d="M17.4 -9.4 C17.8 -11.6 17 -13.6 15.4 -15" fill="none" ${KS(co.p[co.p.length - 1])} stroke-width="3.2" stroke-linecap="round"/>` : ''}</g>`;
+    const tail = co.bob ? `<g class="nj-tail nj-bob" style="transform-origin:0% 50%">${[[10.4, -3.4, 3.2], [12.6, -5.6, 2], [13.2, -2, 1.9], [9.6, -6.2, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${K(co.p ? co.p[0] : co.c)} ${OUT}/>`).join('')}<circle cx="10.4" cy="-3.4" r="2.6" ${K(co.p ? co.p[0] : co.c)}/><path d="M10.6 -5 q1.6 .6 1.8 2.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/></g>`
+      : `<g class="nj-tail" style="transform-origin:0% 100%"><path d="M8 -2.4 C15.6 -2.4 18.6 -8.6 15.4 -15" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.6 -6 l2.4 .4 M16.6 -10 l2.4 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}${co.p ? `<path d="M17.4 -9.4 C17.8 -11.6 17 -13.6 15.4 -15" fill="none" ${KS(co.p[co.p.length - 1])} stroke-width="3.2" stroke-linecap="round"/>` : ''}</g>`;
     const body = `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[5, -11, 3.6, 4.4], [-5.6, -6, 2.8, 3.4]])}${co.m ? `<path d="M-7.4 -9 q2 1 3 4 M7.4 -9 q-2 1 -3 4 M-8.4 -4 q2 .6 2.6 2.6 M8.4 -4 q-2 .6 -2.6 2.6" fill="none" ${KS(co.m)} stroke-width="1.2"/>` : ''}
       <path d="M-4.4 -15 Q0 -9.6 4.4 -15 Q3.4 -6 0 -4 Q-3.4 -6 -4.4 -15 Z" ${K(co.tux ? '#fbfaf6' : co.w)}/>`;
     const paws = `<ellipse cx="-3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>${o.groom || o.bat ? '' : `<ellipse cx="3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>`}`;
@@ -264,10 +277,13 @@ const NEKO = (() => {
     if (o.maneki) return `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${head(co, 0, -23, 8.8, { squint: 1 })}<path d="M6 -10 Q10 -16 8 -22" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/><circle cx="0" cy="-14" r="2" ${K('#e6c23a')}/>`;
     return `<ellipse cx="1" cy=".6" rx="13" ry="1.8" ${shade('.14')}/>${tail}<g class="nj-body">${body}${paws}</g><g class="nj-head">${head(co, 0, -23, 8.8, { shut: o.shut || o.groom })}${o.groom ? `<path d="M1 -19.4 q.8 1.6 1.8 0" ${KX('nj-lick', '#e87a8a')}/>` : ''}</g>${up}`;
   }
-  // curled up asleep (on the crates, on a roof): its body round, its head down on its paws at the front, the tail round its front
+  // curled up asleep (on the crates, on a roof): its body round, its head down on its paws at the front, the tail round its front — a
+  // hook tail (co.hook: だいきち up on the crates) hung over the edge instead, its tip bent
   function catCurl(co) {
+    const tail = co.hook ? `<g class="nj-tail" style="transform-origin:0% 0%"><path d="M11.4 -3.6 C16.4 -3.6 17.6 1 17 7.2 L13.6 10" fill="none" ${KSX('nj-hook', co.c)} stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${co.m ? `<path d="M15.4 -2.4 l1.2 2.2 M17.6 2.4 l-2.4 .6" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`
+      : `<g class="nj-tail" style="transform-origin:85% 0%"><path d="M13 -4 C17 1 6 2.6 -6 1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M10 1.4 l1 -2.4 M4 2 l.6 -2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`;
     return `<ellipse cx="0" cy=".4" rx="15" ry="2" ${shade('.14')}/><g class="nj-body"><ellipse cx="1" cy="-6.6" rx="13.4" ry="7" ${K(co.c)} ${OUT}/>${stripes(co, [-2, 3, 8], -13, 6)}${patches(co, [[4, -9, 4.6, 3], [-3, -5, 3, 2.4]])}${co.tux ? `<path d="M-8 -1 Q-4 -5 2 -1 Z" ${K('#fbfaf6')}/>` : ''}</g>
-      <g class="nj-tail" style="transform-origin:85% 0%"><path d="M13 -4 C17 1 6 2.6 -6 1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M10 1.4 l1 -2.4 M4 2 l.6 -2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>
+      ${tail}
       <g class="nj-head">${head(co, -9.4, -8.6, 6.2, { shut: 1 })}</g><ellipse cx="-11" cy="-1.6" rx="3" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/><path d="M-16 -20 h3 l-3 3.4 h3" fill="none" ${KSX('nj-zz', '#7a8aa8', 'opacity:0')} stroke-width=".9"/>`;
   }
   // stretching (伸び), side on: front legs out along the ground, chest down, rump and tail up; eyes screwed up
@@ -299,8 +315,11 @@ const NEKO = (() => {
       <g class="nj-paw"><path d="M3 -8 l2 -5 M6 -7 l4 -4" ${KS(co.c)} stroke-width="2.4" stroke-linecap="round"/><path d="M5 -13.6 Q12 -18 16 -12" fill="none" ${KS('#e6c23a')} stroke-width="1.4"/></g>
       <g class="nj-head">${head(co, 9.4, -6.6, 6, { squint: 1 })}</g>`;
   }
-  // a kitten sat up batting at a float hung off the net (nj-float swinging when it is hit)
-  const catBat = (co) => `<g class="nj-float"><path d="M14 -34 V-22" ${KS('#c9b48a')} stroke-width=".8"/><ellipse cx="14" cy="-19.6" rx="3.4" ry="2.6" ${K('#f08a3a')}/></g>${catSit(co, { bat: 1 })}`;
+  // a kitten sat up batting at a float hung off the net — the float the island's (FLOAT: there whether it is or not; 2026-12-02, B13:
+  // it went with the kitten as it walked off), swung as it is hit (NEKO: nj-swing as the kitten's nj-bat begins)
+  const catBat = (co) => catSit(co, { bat: 1 });
+  const FLOAT = (() => { const [x, y, k] = CAT_AT.ko1; return [x + 14 * k, y - 34 * k, k]; })();   // where its cord hangs from, how big
+  const float = () => { const [x, y, k] = FLOAT; return `<g class="nj-float"><path d="M${f(x)} ${f(y)} V${f(y + 12 * k)}" ${S('#c9b48a')} stroke-width="${f(0.8 * k)}"/><ellipse cx="${f(x)}" cy="${f(y + 14.4 * k)}" rx="${f(3.4 * k)}" ry="${f(2.6 * k)}" ${C('#f08a3a')}/></g>`; };
   // walking over to another spot (2026-12-02), side on: its body level, its head up at the front, its tail up behind; its legs stepping in
   // diagonal pairs (nj-leg, nj-leg2: css), the far two a shade darker, behind its body
   function catWalk(co) {
@@ -332,12 +351,12 @@ const NEKO = (() => {
   }
   const look = (id) => at[id] || { x: CAT_AT[id][0], y: CAT_AT[id][1], pose: 'home', face: CAT_AT[id][3] };
   const placed = (id, a) => `translate(${f(a.x)} ${f(a.y)}) scale(${f(CAT_AT[id][2] * a.face)} ${f(CAT_AT[id][2])})`;
-  const art = (id, pose) => (pose === 'home' ? POSE[id] : PLAIN[pose])(COAT[id]);
+  const art = (id, pose, face = CAT_AT[id][3]) => (pose === 'home' ? POSE[id] : PLAIN[pose])(Object.assign({ face }, COAT[id]));   // facing left: its head turned back (head)
   // a cat where it is: its [data-fx] (what a tap sets moving), inside it the cat placed (nj-cat: moved whole — rolled over, walked off;
-  // nj-sit, nj-curl, nj-walk with it away from its own pose)
+  // with its pose: nj-home in its own, nj-sit, nj-curl, nj-walk away from it — what its doings do goes by it, css)
   function cat(id) {
     const a = look(id);
-    return `<g data-fx="${FX(id)}"><g transform="${placed(id, a)}"><g class="nj-cat${a.pose === 'home' ? '' : ' nj-' + a.pose}">${art(id, a.pose)}</g></g></g>`;
+    return `<g data-fx="${FX(id)}"><g transform="${placed(id, a)}"><g class="nj-cat nj-${a.pose}">${art(id, a.pose, a.face)}</g></g></g>`;
   }
   const catBox = (id) => { const [x, y] = where(id), k = CAT_AT[id][2], w = 26 * k, h = 40 * k; return [x - w, y - h, x + w, y + 4]; };   // where it is now
 
@@ -359,7 +378,7 @@ const NEKO = (() => {
     const back = Object.keys(CAT_AT).filter((id) => !GROUND_CATS.includes(id)).map(cat).join('');
     return `<svg class="land tall nj-land" viewBox="0 -400 1200 770" preserveAspectRatio="xMidYMax slice">${GLOW_DEFS}
         ${sea()}${hill()}${pine()}${boat()}${seawall()}${stack()}${netHeap()}${village()}${pole()}${shrine()}${ground()}
-        ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${back}
+        ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${float()}${back}
         <g class="nj-gulls">${gull(120, -60, 0)}${gull(380, -120, 1)}${gull(860, -150, 2)}</g>
       </svg>
       ${benchProps(BENCH.x, BENCH.y, BENCH.foot)}
@@ -378,10 +397,14 @@ const NEKO = (() => {
   // tap lands on it and the hero's way over is worked out then (PLACE_USE); one tapped on its way stops where it is and sits. Every 12–20 s
   // a free cat does its own doing (its fxc) unasked: no words, its sound soft. Free: not tapped a moment ago nor being petted (NADE), not in
   // a doing, not walking, not the ginger one on her back in the sun. While any close-up is open neither a doing nor a stroll begins. Motion
-  // reduced or a tour there: nothing moves. Every timer and frame stops as the island leaves the page, and while the page is hidden
+  // reduced or a tour there: nothing moves. Every timer and frame stops as the island leaves the page, and while the page is hidden.
+  // 2026-12-02 (the review, B10–B13): each doing by its pose (PLACE_USE: a curled one never meows nor tumbles), there sat first and curled
+  // up later, home with its stretch or roll; their ways kept off the tops of the crates and the bench; the grey one off a while when it
+  // walks off its close-up; the kitten's float the island's
   const KITTENS = ['ko1', 'ko2', 'ko3'], SPEED = 40, HOLD = 6000;   // land px a second; how long a tap keeps one the hero's
   const NEAR = 70, GAP = 40, BESIDE = 30;   // a kitten following: by where its sibling set off; held behind it, along its way; settled short of it
   let M = null, pace = 1;   // the island on the page: { yard, el: each cat's parts, t: timers by name, raf, held: when each was tapped, played }
+  const offUntil = {};   // one walked off (the grey one off its close-up): when it is back (performance.now), kept across the island drawn anew
   const T = (ms) => ms * pace, rnd = (a, b) => a + Math.random() * (b - a);
   const alive = () => Boolean(M && M.yard.isConnected);
   const still = () => Boolean(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || CRUISE.bound('nekojima');
@@ -390,26 +413,32 @@ const NEKO = (() => {
     m.t.set(name, setTimeout(() => { m.t.delete(name); if (M !== m) return; if (!alive()) { halt(); return; } fn(); }, ms));
   }
   const drop = (name) => { clearTimeout(M.t.get(name)); M.t.delete(name); };
-  const free = (id) => { const e = M.el[id], a = at[id]; return Boolean(e) && !(a && a.walk) && performance.now() - (M.held[id] || -1e9) > HOLD && !e.fx.classList.length
+  const free = (id) => { const e = M.el[id], a = at[id]; return Boolean(e) && !offUntil[id] && !(a && a.walk) && performance.now() - (M.held[id] || -1e9) > HOLD && !e.fx.classList.length
     && ((typeof NADE === 'object' && NADE.now()) || {}).id !== id && !(id === 'chatora' && a.pose === 'home'); };
-  // on the island's open ground: where the hero may walk, not in (nor by: yRoute's margin round them) what stands there
-  const onGround = ([x, y]) => { const X = x - 600, Y = 370 - y; return Math.abs(X) <= ycam.YW / 2 - 20 && Y >= 12 && Y <= walkTop('nekojima', X) && !walkBlocks('nekojima').some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])); };
+  // the low crates' and the bench's tops seen from behind (B11: one passing just behind them walked along their tops, its paws hidden
+  // behind them): the ground behind each kept clear on the cats' ways up to a little past where its top is seen — [X0, X1, Y0, Y1] as
+  // WALK_BLOCK's, the cats' own (the hero, a head taller, is seen standing behind them)
+  const TOPS = [[HAKO[0][0] - 604, HAKO[1][0] + 44 - 600, 370 - HAKO_TOP - 22 - 4, 370 - HAKO_TOP + 8], [BENCH.x - 604, BENCH.x - 506, BENCH.foot - 6, 370 - (BENCH.y - 26) + 8]];
+  // on the island's open ground: where the hero may walk, not in (nor by: yRoute's margin round them) what stands there, off those tops
+  const onGround = ([x, y]) => { const X = x - 600, Y = 370 - y; return Math.abs(X) <= ycam.YW / 2 - 20 && Y >= 12 && Y <= walkTop('nekojima', X) && !walkBlocks('nekojima').concat(TOPS).some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])); };
   // 30 px and more from every other cat on the ground but those (where each is and where it is going)
   const clearOf = (q, skip) => GROUND_CATS.filter((o) => !skip.includes(o)).every((o) => [[at[o].x, at[o].y]].concat(at[o].walk ? [at[o].walk.end] : []).every(([x, y]) => Math.hypot(x - q[0], y - q[1]) >= 30));
   const spotsFor = (id) => SPOTS[id].filter((s) => Math.hypot(s[0] - at[id].x, s[1] - at[id].y) > 4 && clearOf(s, [id]));
-  // the hero's way from p to q round what stands there (yRoute), in the land's units; a way (its points) cut d px along it; how long one is
-  const route = (p, q) => yRoute('nekojima', [p[0] - 600, 370 - p[1]], [q[0] - 600, 370 - q[1]]).map(([X, Y]) => [X + 600, 370 - Y]);
+  // a cat's way from p to q round what stands there and off those tops (yRoute), in the land's units; a way (its points) cut d px along
+  // it; how long one is
+  const route = (p, q) => yRoute('nekojima', [p[0] - 600, 370 - p[1]], [q[0] - 600, 370 - q[1]], false, TOPS).map(([X, Y]) => [X + 600, 370 - Y]);
   const upTo = (pts, d) => { const out = [pts[0]]; for (let i = 1; i < pts.length && d > 0; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(1, d / l); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); d -= l; } return out; };
   const span = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-  // its layer where it is now (as landProp lays it: a box just its size, over whoever stands further back), its drawing turned its way,
-  // its button over it (as useBtnsHtml puts it)
+  // its layer where it is now (as landProp lays it: a box just its size, over whoever stands further back), its drawing turned its way
+  // (its head not: turned back, C8), its button over it (as useBtnsHtml puts it)
   function put(id) {
     const e = M.el[id], a = at[id], [x0, y0, x1, y1] = catBox(id).map(Math.round);
     e.g.setAttribute('transform', placed(id, a));
+    if (e.face !== a.face) { e.face = a.face; e.cat.querySelectorAll('.nj-hd').forEach((h) => (a.face < 0 ? h.setAttribute('transform', unturn(+h.dataset.hx)) : h.removeAttribute('transform'))); }
     e.svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`); e.svg.dataset.box = `${x0} ${370 - y1} ${x1 - x0} ${y1 - y0}`; e.svg.style.zIndex = String(300 - Math.round(370 - a.y)); yFitProp(e.svg);
     if (e.btn) { const p = useBtnAt('nekojima', e.t); Object.assign(e.btn.style, { marginLeft: `${p.left}px`, bottom: `${p.bottom}px`, width: `${p.width}px`, height: `${p.height}px`, zIndex: String(p.z) }); }
   }
-  const draw = (id) => { const e = M.el[id], a = at[id]; e.cat.setAttribute('class', 'nj-cat' + (a.pose === 'home' ? '' : ' nj-' + a.pose)); e.cat.innerHTML = art(id, a.pose); };
+  const draw = (id) => { const e = M.el[id], a = at[id]; e.cat.setAttribute('class', 'nj-cat nj-' + a.pose); e.cat.innerHTML = art(id, a.pose, a.face); e.face = a.face; };
   // one on the ground (id: that one; else any) that is free up and off to a free spot of its own, its kitten sibling after it — false if
   // none can go
   function strollNow(id) {
@@ -444,11 +473,16 @@ const NEKO = (() => {
     });
     if (M === m && GROUND_CATS.some((id) => at[id].walk)) m.raf = requestAnimationFrame(frame);
   }
-  // there: the spot's pose (home: its own, turned as it is drawn there); sat down, curled up asleep 6 s later once left be
+  // there (B10, B14: it curled up the moment it got to a spot to sleep in; at home it was stretched or on its back at once): at home its
+  // own pose, turned as it is drawn there — the black one's stretch and the ginger's roll played once as it settles into it (HOME_DO;
+  // not while a close-up is open: no doing begins under one); anywhere else sat down first, curled up asleep 6 s later once left be, a
+  // spot to sleep in or not
+  const HOME_DO = { kuro: ['nj-yawn', 2200], chatora: ['nj-roll', 2000] };
   function arrive(id, pose, face) {
-    const a = at[id]; a.pose = pose; if (pose === 'home') a.face = face;
+    const a = at[id], e = M.el[id], d = HOME_DO[id]; a.pose = pose === 'home' ? 'home' : 'sit'; if (pose === 'home') a.face = face;
     draw(id); put(id);
-    if (pose === 'sit') curlSoon(id);
+    if (pose !== 'home') curlSoon(id);
+    else if (d && !petting()) { yReplay(e.fx, d[0], d[1]); M.played.add(e.fx); }
   }
   function curlSoon(id) { later('curl ' + id, T(6000), () => { const a = at[id]; if (a.pose !== 'sit') return; if (!free(id)) { curlSoon(id); return; } a.pose = 'curl'; draw(id); }); }
   // a kitten after its sibling, half a second behind — one sitting by where that one set off (as they sit at home, or one beside another
@@ -467,6 +501,7 @@ const NEKO = (() => {
   // read (the yard's own listeners come before the page's); tapped, it is the hero's for a while
   function touched(e) {
     const b = e.target.closest && e.target.closest('.use-btn[data-use]'), id = b && b.dataset.use; if (!id || !M.el[id]) return;
+    if (offUntil[id]) { e.stopPropagation(); e.preventDefault(); return; }   // walked off: none there to tap (its button hidden; one clicked in code)
     if (e.type === 'click') M.held[id] = performance.now();
     stop(id);
   }
@@ -488,14 +523,32 @@ const NEKO = (() => {
   }
   const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still() && !petting()) strollNow(); strolls(); });
   const idles = () => later('idle', T(rnd(12000, 20000)), () => { if (!still()) idleNow(); idles(); });
+  // the grey one walked off its close-up (NADE's nj-away on its part; B12: it was back in 3 s, through the stone cat beside it): up and off
+  // to the right, away from the stone cat on its left, in its walking drawing, faded out on the hillside (nj-off) and gone (nj-gone) 30–60 s,
+  // its button hidden meanwhile; then back from the right in its walking drawing, facing the way it sits (nj-on), and sat where it was.
+  // Drawn anew while it is off: still gone, back on time; the page hidden or the island left meanwhile: back as the island is shown
+  const OUT_MS = 2200;   // its walk off or back in (css nj-off, nj-on)
+  function walkOff(id) {
+    if (!M.el[id] || offUntil[id]) return;
+    offUntil[id] = performance.now() + T(rnd(30000, 60000)); stray(id, 'off');
+    later('gone ' + id, OUT_MS, () => stray(id, 'gone')); awaitBack(id);
+  }
+  function awaitBack(id) { later('back ' + id, Math.max(0, offUntil[id] - performance.now()), () => { stray(id, 'on'); later('home ' + id, OUT_MS, () => { delete offUntil[id]; stray(id, 'home'); }); }); }
+  function stray(id, how) {
+    const e = M.el[id], home = how === 'home', face = how === 'off' || how === 'gone' ? 1 : CAT_AT[id][3], [x, y] = CAT_AT[id];
+    e.g.setAttribute('transform', placed(id, { x, y, face })); e.cat.setAttribute('class', `nj-cat nj-${home ? 'home' : `walk nj-${how}`}`); e.cat.innerHTML = art(id, home ? 'home' : 'walk', face);
+    if (e.btn) e.btn.hidden = !home;
+  }
+  // the kitten's float swung as it bats it at home (B13: the float the island's now, out of its drawing)
+  function swing() { const fl = M.yard.querySelector('.nj-land .nj-float'); if (fl) { yReplay(fl, 'nj-swing', 1700); M.played.add(fl); } }
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
   function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); m.raf = 0; GROUND_CATS.forEach((id) => stop(id)); }
-  function wake() { if (alive() && !document.hidden) { strolls(); idles(); } }
+  function wake() { if (alive() && !document.hidden) { strolls(); idles(); Object.keys(offUntil).forEach(awaitBack); } }
   // the island off the page: everything stopped, and the doings it played let be
   function halt() {
     const m = M; if (!m) return; M = null;
     m.t.forEach(clearTimeout); cancelAnimationFrame(m.raf); m.played.forEach((p) => clearTimeout(p._fxT));
-    m.gone.disconnect(); document.removeEventListener('visibilitychange', m.vis);
+    m.gone.disconnect(); m.fxs.disconnect(); document.removeEventListener('visibilitychange', m.vis);
     GROUND_CATS.forEach((id) => { if (at[id]) at[id].walk = null; });
   }
   // the island drawn (renderOutside, every place: any other stops the one before): its cats' parts, the taps on them, the page hidden or
@@ -506,11 +559,17 @@ const NEKO = (() => {
     landing = '';
     if (place !== 'nekojima') return;
     const m = M = { yard, el: {}, t: new Map(), raf: 0, held: {}, played: new Set() };
-    Object.keys(CAT_AT).forEach((id) => { const fx = yard.querySelector(`.land [data-fx="${FX(id)}"]`); if (fx) m.el[id] = { fx, g: fx.firstElementChild, cat: fx.querySelector('.nj-cat'), svg: fx.ownerSVGElement, btn: yard.querySelector(`.use-btn[data-use="${id}"]`), t: PLACE_USE.nekojima.find((q) => q.id === id && q.fxc) }; });
+    Object.keys(CAT_AT).forEach((id) => { const fx = yard.querySelector(`.land [data-fx="${FX(id)}"]`); if (fx) m.el[id] = { fx, g: fx.firstElementChild, cat: fx.querySelector('.nj-cat'), svg: fx.ownerSVGElement, btn: yard.querySelector(`.use-btn[data-use="${id}"]`), t: PLACE_USE.nekojima.find((q) => q.id === id && q.fxc), face: look(id).face }; });
     const touch = (e) => { if (M === m) touched(e); };
     yard.addEventListener('pointerdown', touch, true); yard.addEventListener('click', touch, true);
     m.vis = () => { if (M !== m) return; if (document.hidden) quiet(); else wake(); }; document.addEventListener('visibilitychange', m.vis);
     m.gone = new MutationObserver(() => { if (M === m && !yard.isConnected) halt(); }); m.gone.observe(yard.parentNode, { childList: true });
+    // a doing begun on a part (whoever set it going — a tap, its own, a close-up's goodbye): the grey one walking off, the kitten batting
+    m.fxs = new MutationObserver((rs) => rs.forEach((r) => { if (M !== m) return; const on = (c) => r.target.classList.contains(c) && !` ${r.oldValue || ''} `.includes(` ${c} `);
+      if (r.target === (m.el.hai || {}).fx && on('nj-away')) walkOff('hai');
+      if (r.target === (m.el.ko1 || {}).fx && on('nj-bat') && look('ko1').pose === 'home') swing(); }));
+    ['hai', 'ko1'].forEach((id) => { if (m.el[id]) m.fxs.observe(m.el[id].fx, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); });
+    Object.keys(offUntil).forEach((id) => { if (!m.el[id] || offUntil[id] <= performance.now()) delete offUntil[id]; else stray(id, 'gone'); });   // still off: drawn anew without it
     wake();
   }
 
@@ -558,6 +617,8 @@ const NEKO = (() => {
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, BELL, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
     COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
     SPOTS, where, mount, strollNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // the cats about (2026-12-02): strollNow and setPace for tests
+    poseOf: (id) => (CAT_AT[id] ? look(id).pose : null),   // an island cat's pose now (home, sit, curl, walk; NADE: a sleeper opens asleep), else null
+    route,   // a cat's way between two spots, round what stands there and off the crates' and the bench's tops (tests)
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
@@ -585,10 +646,23 @@ PLACE_USE.nekojima = (() => {
     const sides = [d, -d].map((dx) => x - 600 + dx).filter((X) => Math.abs(X) <= lim && !walkBlocks('nekojima').some((b) => yIn(b, [X, Y])));
     return [sides.find((X) => room(X) >= 40) ?? sides.sort((a, b) => room(b) - room(a))[0] ?? x - 600 + d, Y];
   };
-  // the six on the ground walk about (NEKO.mount): their box and the hero's way to them read at the tap, from where they are then
+  // away from home, each its doing by its pose there (2026-12-02, B1: asleep, the kittens tumbled, pounced and meowed, the black one
+  // yawned, the ginger rolled about): sat, its own — the black one's yawn, the white one's slow blink, the ginger's tail swished, a
+  // kitten's meow — purring but the kittens; curled up asleep, an ear flicked, its tail's tip twitched or a resettle, purring softly at
+  // most, never a meow. What a tap plays (yDo), what it does unasked (NEKO's idle) and its sound as it answers a close-up's goodbye (NADE):
+  // the home doings (the pounce, the tumble, the roll, the stretch) in its own pose only. [fxc, ms, say, sound]
+  const SAT = { kuro: ['nj-yawn', 2200, 'ふわぁ', 'purr'], shiro: ['nj-blink', 2600, '…', 'purr'], chatora: ['nj-swish', 1800, 'ゴロゴロ…', 'purr'],
+    ko1: ['nj-meow', 1800, 'ミャッ！', 'meow'], ko2: ['nj-meow', 1800, 'ミャー！', 'meow'], ko3: ['nj-meow', 1800, 'ミィ…', 'meow'] };
+  const CURLED = ['nj-flick', 'nj-twitch', 'nj-settle'];
+  const ASLEEP = { shiro: '白貓縮成一團睡得正香。牠的眼睛一藍一黃（オッドアイ），要等牠醒來才看得到。' };   // what is told of one curled up asleep (no slow blink then)
+  const byPose = (t, id) => { const own = { fxc: t.fxc, ms: t.ms, say: t.say, snd: undefined, toast: t.toast }, [fxc, ms, say, snd] = SAT[id];
+    const now = () => { const p = NEKO.poseOf(id); return p === 'home' ? own : p === 'curl' ? { fxc: CURLED[Math.floor(Math.random() * CURLED.length)], ms: 1600, say: 'すやすや…', snd: 'purr', toast: ASLEEP[id] } : { fxc, ms, say, snd, toast: own.toast }; };
+    ['fxc', 'ms', 'say', 'snd', 'toast'].forEach((k) => Object.defineProperty(t, k, { get: () => now()[k], enumerable: true })); };
+  // the six on the ground walk about (NEKO.mount): their box and the hero's way to them read at the tap, from where they are then; what
+  // they do by their pose then
   const cat = (id, name, more) => {
     const t = Object.assign({ id, name, box: box(id), kind: 'do', go: near(id), back: GROUND_CATS.includes(id) ? 0 : 1, pose: GROUND_CATS.includes(id) ? 'crouch' : 'look', fx: FX(id), over: 1 }, more);
-    if (GROUND_CATS.includes(id)) { const home = t.go; Object.defineProperties(t, { box: { get: () => box(id), enumerable: true }, go: { get: () => beside(id, home), enumerable: true } }); }
+    if (GROUND_CATS.includes(id)) { const home = t.go; Object.defineProperties(t, { box: { get: () => box(id), enumerable: true }, go: { get: () => beside(id, home), enumerable: true } }); byPose(t, id); }
     return t;
   };
   const nade = (id) => ({ open: (y) => NADE.open(y, id) });   // its close-up

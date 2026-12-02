@@ -337,13 +337,18 @@ const YUDORI = (() => {
     g += ONSEN.steam([400, 340, 280, 220, 170].map((p, i) => { const [x, y] = P(sd, p, (lo + hi) / 2, 0); return [x, y - 14 * p / K, 20 * p / K, i * 1.9]; }), 'yd-small');
     return `<g>${g}</g>`;
   }
-  // a cat asleep on the step of ゆかた屋, curled, its tail round it; tapped: its ear and tail stir
+  // a cat asleep on the step of ゆかた屋, curled, its tail round it; tapped: its ear and tail stir (2026-12-02: their colours were lost to a
+  // second class attribute — the ears drawn black, the tail not at all — darker orange as meant). なつ (2026-12-02, 嚕貓 v2, C23): an
+  // obi-style bow tied at the back of its neck, indigo with a pink knot as ゆかた屋's own (not a triangle scarf), its wings out past its head.
+  // (B4: 花月's way tag, up the street over the step, took every tap on the cat at every size: now down over 花月's own gate, html)
   function cat() {
-    const s = shop('yukataya'), p = pAt(s, 0.74), k = p / K, [x, y] = P(1, p, s.L - 10, 6);
+    const s = shop('yukataya'), p = pAt(s, 0.74), k = p / K, [x, y] = P(1, p, s.L - 10, 6), Q = (dx, dy) => `${f(x + dx * k)} ${f(y + dy * k)}`;
+    const bow = `<g class="yd-bow"><path d="M${Q(0, -10.6)} L${Q(-3.4, -14.8)} Q${Q(-4.6, -11.8)} ${Q(-3.4, -9.4)} Z M${Q(0, -10.6)} L${Q(4.2, -15)} Q${Q(5.6, -11.6)} ${Q(4, -9)} Z M${Q(0, -10.6)} L${Q(1, -5.8)} L${Q(2.8, -6.6)} Z" ${hc('#2e3f6e', '#1c2440')} stroke="#1e2a4e" stroke-width="${f(0.5 * k)}" stroke-linejoin="round"/>
+      <circle cx="${f(x)}" cy="${f(y - 10.6 * k)}" r="${f(1.6 * k)}" ${hc('#e0607a', '#6a2a3a')}/><path d="M${Q(-2.6, -12.8)} l${f(0.9 * k)} ${f(0.6 * k)} M${Q(3.2, -12.8)} l${f(-0.9 * k)} ${f(0.6 * k)}" stroke="#e8e4f4" stroke-opacity=".8" stroke-width="${f(0.6 * k)}" stroke-linecap="round"/></g>`;
     return `<g data-fx="neko"><rect x="${f(x - 20 * k)}" y="${f(y)}" width="${f(40 * k)}" height="${f(6 * k)}" ${hc('#a8a296', '#2c2c48')}/>${groundShade(x, y + 6 * k, 18 * k, 2 * k)}
-      <ellipse cx="${f(x)}" cy="${f(y - 5 * k)}" rx="${f(12 * k)}" ry="${f(6 * k)}" ${hc('#e8a050', '#4a3a3a')}/><path class="yd-tail" d="M${f(x + 10 * k)} ${f(y - 2 * k)} q${f(6 * k)} ${f(4 * k)} ${f(-4 * k)} ${f(5 * k)}" fill="none" ${hs('#c8803a', '#3a2a30')} stroke-width="${f(2.6 * k)}"/>
-      <circle cx="${f(x - 9 * k)}" cy="${f(y - 7 * k)}" r="${f(5 * k)}" ${hc('#e8a050', '#4a3a3a')}/><path class="yd-ear" d="M${f(x - 13 * k)} ${f(y - 10 * k)} l${f(1 * k)} ${f(-4.6 * k)} l${f(3 * k)} ${f(3.4 * k)} Z M${f(x - 7 * k)} ${f(y - 11 * k)} l${f(2 * k)} ${f(-4 * k)} l${f(2 * k)} ${f(4.4 * k)} Z" ${hc('#c8803a', '#3a2a30')}/>
-      <path d="M${f(x - 11.4 * k)} ${f(y - 7 * k)} q${f(1.2 * k)} ${f(0.8 * k)} ${f(2.4 * k)} 0 M${f(x - 7.6 * k)} ${f(y - 7 * k)} q${f(1.2 * k)} ${f(0.8 * k)} ${f(2.4 * k)} 0" fill="none" stroke="#2b1c12" stroke-width="${f(0.7 * k)}"/><path d="M${f(x - 4 * k)} ${f(y - 8 * k)} q${f(3 * k)} ${f(-3 * k)} ${f(8 * k)} ${f(-1 * k)}" fill="none" stroke="#c8803a" stroke-width="${f(1.2 * k)}"/></g>`;
+      <ellipse cx="${f(x)}" cy="${f(y - 5 * k)}" rx="${f(12 * k)}" ry="${f(6 * k)}" ${hc('#e8a050', '#4a3a3a')}/><path d="M${f(x + 10 * k)} ${f(y - 2 * k)} q${f(6 * k)} ${f(4 * k)} ${f(-4 * k)} ${f(5 * k)}" fill="none" ${hsx('yd-tail', '#c8803a', '#3a2a30')} stroke-width="${f(2.6 * k)}" stroke-linecap="round"/>
+      <circle cx="${f(x - 9 * k)}" cy="${f(y - 7 * k)}" r="${f(5 * k)}" ${hc('#e8a050', '#4a3a3a')}/><path d="M${f(x - 13 * k)} ${f(y - 10 * k)} l${f(1 * k)} ${f(-4.6 * k)} l${f(3 * k)} ${f(3.4 * k)} Z M${f(x - 7 * k)} ${f(y - 11 * k)} l${f(2 * k)} ${f(-4 * k)} l${f(2 * k)} ${f(4.4 * k)} Z" ${hcx('yd-ear', '#c8803a', '#3a2a30')}/>
+      <path d="M${f(x - 11.4 * k)} ${f(y - 7 * k)} q${f(1.2 * k)} ${f(0.8 * k)} ${f(2.4 * k)} 0 M${f(x - 7.6 * k)} ${f(y - 7 * k)} q${f(1.2 * k)} ${f(0.8 * k)} ${f(2.4 * k)} 0" fill="none" stroke="#2b1c12" stroke-width="${f(0.7 * k)}"/><path d="M${f(x - 4 * k)} ${f(y - 8 * k)} q${f(3 * k)} ${f(-3 * k)} ${f(8 * k)} ${f(-1 * k)}" fill="none" stroke="#c8803a" stroke-width="${f(1.2 * k)}"/>${bow}</g>`;
   }
   // the sign at the street's far end: 湯畑 and an arrow up, on a wooden post on the left
   function endSign() {
@@ -381,7 +386,7 @@ const YUDORI = (() => {
       ${TOWNEV.castHtml('yudori')}
       <button type="button" class="thing way-btn" data-act="go-place" data-to="onsen" aria-label="回湯の花駅前" style="margin-left:-32px;bottom:2px"><span class="tag">${ySign('back', '回駅前')}</span></button>
       <button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="yubatake" aria-label="往湯畑" style="margin-left:-32px;bottom:${FAR + 4}px"><span class="tag">${ySign('onsen', '湯畑')}</span></button>
-      ${(([x, y]) => `<button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="ryokan" aria-label="進旅館「花月」" style="margin-left:${Math.round(x) - 32}px;bottom:${Math.round(y) + 70}px"><span class="tag">${ySign('door', '花月')}</span></button>`)(door('kagetsu'))}
+      ${(([x, y]) => `<button type="button" class="thing way-btn way-edge" data-act="go-place" data-to="ryokan" aria-label="進旅館「花月」" style="margin-left:${Math.round(x) - 32}px;bottom:${Math.round(y) + 40}px"><span class="tag">${ySign('door', '花月')}</span></button>`)(door('kagetsu'))}
       <div class="ysel"></div>`;
   }
 
@@ -509,5 +514,5 @@ PLACE_USE.yudori = (() => {
     thing('yukataya', 'yukataya', { name: 'ゆかた屋', when: () => YUDORI.isOpen('yukataya'), say: 'きれい…！', open: (y) => YUDORI.yukataya(y) }),   // its hours (ruling 26); its card: a 浴衣 to buy (2026-11-25)
     thing('yukatayashut', 'yukataya', { name: 'ゆかた屋（準備中）', when: () => !YUDORI.isOpen('yukataya'), pick: () => ['しまってる…', YUDORI.shutSay('yukataya')] }),   // shut: when it opens, and a knock (fix round 2)
     thing('kanmi', 'kanmi', { name: '甘味処', say: 'あまい におい…', toast: '甘味処（日式甜點店）：紅色大傘下的長椅，坐著吃糰子、喝茶。' }),
-    { id: 'neko', name: '貓', box: [Math.round(cx - 30 * k), Math.round(cy - 22 * k), Math.round(cx + 30 * k), Math.round(cy + 10 * k)], over: 1, kind: 'do', go: [Math.round(YUDORI.half(YUDORI.H - p) - 14), Math.round(YUDORI.H - p)], back: 1, pose: 'crouch', say: 'ニャ…', fx: 'neko', fxc: 'stir', ms: 2200, open: (y) => NADE.open(y, 'yudori') }];   // its close-up (嚕貓, 2026-12-02)
+    { id: 'neko', name: '貓', box: [Math.round(cx - 30 * k), Math.round(cy - 22 * k), Math.round(cx + 30 * k), Math.round(cy + 10 * k)], over: 1, kind: 'do', go: [Math.round(YUDORI.half(YUDORI.H - p) - 24), Math.round(YUDORI.H - p)], back: 1, pose: 'crouch', say: 'すやすや…', snd: 'purr', fx: 'neko', fxc: 'stir', ms: 2200, open: (y) => NADE.open(y, 'yudori') }];   // its close-up (嚕貓, 2026-12-02); asleep: no meow, a purr (B1); he stands beside it, clear of it (B5)
 })();
