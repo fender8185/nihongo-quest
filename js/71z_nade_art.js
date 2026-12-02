@@ -74,9 +74,40 @@ const NADE_ART = (() => {
   };
   const TAIL_UP = 'M276 372 C330 350 340 290 314 260 C306 250 293 254 297 265', TAIL_THUMP = 'M286 400 C310 404 326 408 332 414';
   const BELLY_TAIL = { sway: 'M232 414 C270 420 316 416 338 398', up: 'M250 410 C292 396 316 366 312 334', thump: 'M236 412 C270 418 300 420 322 416' }, BELLY_STUB = 'M236 420 C256 424 270 420 276 412';
-  // where the paws are, as [x, y, turn]: on the ground (rest; a polite one's close together), kneading (one pressed down, the other up: CSS
-  // presses them in turn), one turned up showing its pads, a swat out at the finger, both clamped (grab) on what they hold
-  const GRAB = { loaf: [180, 350], belly: [180, 300] };
+  const GRAB = { loaf: [180, 350], belly: [180, 300] };   // where clamped paws hold what they grab
+  // ---- what the drawing and the zones both read (Task 4's review, R16: one place each, so where a finger finds a part never drifts from
+  // where it is drawn) ----
+  // an ear's turn [degrees about its foot, dx, dy] in the state's ears: the one flicked turned out, the other up
+  const earTurnOf = (ears, side) => EAR_TURN[ears === 'flick' + side ? 'flick' : ears.startsWith('flick') ? 'up' : ears] || EAR_TURN.up;
+  // the tail as it is held now: its type's path for what it does (on its back, out along the ground), its width, behind the body or round its
+  // front; a bobtail's pom-pom spot instead of a path
+  function tailOf(lk, st) {
+    const T = TAILS[lk.tail || 'wrap'], k = st.tail, belly = st.pose === 'belly';
+    if (lk.tail === 'bob') return { bob: belly ? [262, 412] : k === 'up' ? [300, 372] : [298, 398], back: !belly, w: T.w };
+    return { d: belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[k]) : T[k] || (k === 'up' ? TAIL_UP : k === 'thump' ? TAIL_THUMP : T.sway), w: T.w, back: !belly && (k === 'up' || (k === 'sway' && Boolean(T.back))) };
+  }
+  // the paws as drawn and touched: the front two — on the ground (rest; a polite one's close together), kneading (one pressed down, the other
+  // up: CSS presses them in turn), one turned up showing its pads, a swat out at the finger, both clamped (grab) on what they hold — each
+  // { leg: its path from the body, mitt: [x, y, turn, rx, ry] (its top) or pads: [x, y, turn, r] (turned up), stripes: a tabby's on that
+  // leg, hit: where a finger finds it, if not at its middle }; on its back its hind feet up too (pads, not touched); lw: the legs' width;
+  // paw / pad: the touched shapes' size; knead: the two marks by kneading paws
+  function pawsOf(lk, pose, paws) {
+    const [pa, pb] = lk.polite ? [158, 202] : [146, 214], rx = lk.polite ? 22 : 25;
+    if (pose !== 'belly') return { lw: 34, paw: [lk.polite ? 23 : 26, 17], pad: 27, knead: [pa - 32, 394, pb + 32, 386], hind: [], front: {
+      rest: [{ mitt: [pa, 418, 0, rx] }, { mitt: [pb, 418, 0, rx] }],
+      knead: [{ mitt: [pa, 422, 0, rx] }, { mitt: [pb, 410, 0, rx] }],
+      up: [{ leg: 'M144 370 L102 340', stripes: 'M114.6 359 L123.4 346.4 M128.6 368 L137.4 355.4', pads: [88, 330, 0, 27], hit: [88, 332] }, { mitt: [pb, 418, 0, rx] }],
+      swat: [{ mitt: [pa, 418, 0, rx] }, { leg: 'M206 396 L258 334', mitt: [266, 324, -40, 24, 16] }],
+      grab: [{ leg: `M${pa} 410 L164 356`, mitt: [162, 348, 34, 22, 15] }, { leg: `M${pb} 410 L196 356`, mitt: [198, 348, -34, 22, 15] }]
+    }[paws] };
+    return { lw: 30, paw: [22, 16], pad: 25, knead: [112, 296, 248, 308], hind: [{ leg: 'M110 414 L84 384', pads: [74, 372, -30, 22], sole: 1 }, { leg: 'M250 414 L276 384', pads: [286, 372, 30, 22], sole: 1 }], front: {
+      rest: [{ leg: 'M120 300 L136 318', mitt: [138, 322, 20, 21, 14] }, { leg: 'M240 300 L224 318', mitt: [222, 322, -20, 21, 14] }],
+      knead: [{ leg: 'M120 300 L134 312', mitt: [136, 314, 20, 21, 14] }, { leg: 'M240 300 L226 326', mitt: [224, 330, -20, 21, 14] }],
+      up: [{ leg: 'M120 300 L100 278', pads: [92, 268, -20, 24] }, { leg: 'M240 300 L224 318', mitt: [222, 322, -20, 21, 14] }],
+      swat: [{ leg: 'M120 300 L136 318', mitt: [138, 322, 20, 21, 14] }, { leg: 'M240 300 L282 280', mitt: [292, 276, -60, 21, 14] }],
+      grab: [{ leg: 'M122 300 L164 304', mitt: [166, 302, 50, 20, 14] }, { leg: 'M238 300 L196 304', mitt: [194, 302, -50, 20, 14] }]
+    }[paws] };
+  }
 
   // ======== what is drawn: a state ({ pose, eyes, mouth, ears, tail, paws, tilt, look, chin, press, blush }) with the look's own at rest
   // ('rest' or none: its own eyes, mouth and ears; tilt: toward the finger, ±8°, on its own; look: its pupils, ±5) ========
@@ -104,17 +135,16 @@ const NADE_ART = (() => {
     P.towel = lk.towel ? `<g class="nade-towel"><rect x="34" y="408" width="292" height="28" rx="10" fill="#f7f3ea" stroke="#b9ae9c" stroke-width="2"/>${S('M42 417 H318 M42 428 H318', '#ddd4c4', 1.6)}${S('M40 422.5 H320', '#7a9cc8', 3.6)}${S('M288 410 v24', '#ddd4c4', 2)}</g>` : '';
     // the tail: by its type and what it does; up behind the body, or round its front (the bobtail's pom-pom low behind its haunch: C15)
     const tailArt = () => {
-      const T = TAILS[lk.tail || 'wrap'], k = st.tail;
-      if (lk.tail === 'bob') { const c = co.p ? co.p[0] : tailC, [bx, by] = belly ? [262, 412] : k === 'up' ? [300, 372] : [298, 398], ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]];
-        return { back: !belly, root: [bx - 10, by], art: ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r + 2.2}" fill="${L}"/>`).join('') + ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r}" fill="${c}"/>`).join('') + thumpAt(k, bx + 18, by + 16) }; }
-      const d = belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[k]) : T[k] || (k === 'up' ? TAIL_UP : k === 'thump' ? TAIL_THUMP : T.sway), wd = T.w;
-      const back = !belly && (k === 'up' || (k === 'sway' && Boolean(T.back)));
+      const t = tailOf(lk, st), k = st.tail;
+      if (t.bob) { const c = co.p ? co.p[0] : tailC, [bx, by] = t.bob, ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]];
+        return { back: t.back, root: [bx - 10, by], art: ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r + 2.2}" fill="${L}"/>`).join('') + ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r}" fill="${c}"/>`).join('') + thumpAt(k, bx + 18, by + 16) }; }
+      const d = t.d, wd = t.w;
       let g = S(d, L, wd + 5) + S(d, tailC, wd);
       if (tm) g += `<path d="${d}" pathLength="100" fill="none" stroke="${tm}" stroke-width="${wd}" stroke-dasharray="6 9"/>`;
-      if (co.crown) g += `<path d="${d}" pathLength="100" fill="none" stroke="${co.p[0]}" stroke-width="${wd}" stroke-linecap="round" stroke-dasharray="0 80 20"/>`;
+      if (co.crown) g += `<path d="${d}" pathLength="100" fill="none" stroke="${co.p[0]}" stroke-width="${wd}" stroke-linecap="round" stroke-dasharray="20 80" stroke-dashoffset="20"/>`;   // its tip grey, nothing at its root
       if (lk.tail === 'plume' && k === 'sway' && !belly) g += S('M336 300 l9 -3 M337 318 l10 1 M330 338 l9 5 M322 262 l8 -6', L, 2.4);
       const xy = d.trim().split(/[\sA-Z]+/).filter(Boolean).map(Number);
-      return { back, art: g + thumpAt(k, xy[xy.length - 2], xy[xy.length - 1]), root: xy.slice(0, 2) };
+      return { back: t.back, art: g + thumpAt(k, xy[xy.length - 2], xy[xy.length - 1]), root: xy.slice(0, 2) };
     };
     const thumpAt = (k, x, y) => (k === 'thump' ? S(`M${f1(x - 16)} ${f1(y - 14)} l-9 -6 M${f1(x)} ${f1(y - 19)} v-10 M${f1(x + 16)} ${f1(y - 14)} l8 -6`, ink, 2.8, 'opacity=".5"') : '');
     const tl = tailArt();
@@ -145,7 +175,7 @@ const NADE_ART = (() => {
     // the head: its ears (one notched: さくら耳; one coloured over the patch of its colour), a longhair's ruff, its shape and markings
     const HD = HEADS[lk.head || 'round'];
     P.ears = ['L', 'R'].map((side) => {
-      const t = EAR_TURN[st.ears === 'flick' + side ? 'flick' : st.ears.startsWith('flick') ? 'up' : st.ears] || EAR_TURN.up, n = lk.notch === side, big = lk.bigEars ? 1.12 : 1, fill = (side === 'L' ? co.earL : co.earR) || fur;
+      const t = earTurnOf(st.ears, side), n = lk.notch === side, big = lk.bigEars ? 1.12 : 1, fill = (side === 'L' ? co.earL : co.earR) || fur;
       const g = `<g transform="translate(${t[1]} ${t[2]}) rotate(${t[0]} 122 168) translate(122 168) scale(${big}) translate(-122 -168)"><path${n ? ' class="nade-notch"' : ''} d="${n ? EARL_N : EARL}" fill="${fill}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/><path d="${n ? EARLi_N : EARLi}" fill="${co.ear}"/>${lk.earTuft ? S('M114 152 l7 -16 M122 158 l9 -14', '#fff', 2.4) : ''}</g>`;
       return `<g class="nade-ear nade-ear-${side.toLowerCase()}" style="transform-origin:${side === 'L' ? 122 : 238}px 168px">${side === 'L' ? g : mirror(g)}</g>`;
     }).join('');
@@ -203,23 +233,10 @@ const NADE_ART = (() => {
       ${[[-17, -11], [-6.6, -20], [6.6, -20], [17, -11]].map(([dx, dy]) => `<ellipse cx="${dx}" cy="${dy}" rx="5.4" ry="6.4" fill="${pad}" stroke="${pl}" stroke-width="1.2"/>`).join('')}</g>`;
     const leg = (d, wd = 34) => S(d, L, wd) + S(d, fur, wd - 4.8);
     const paw = (inner, cls = '') => `<g class="nade-paw${cls}">${inner}</g>`;
-    const [pa, pb] = lk.polite ? [158, 202] : [146, 214], rx = lk.polite ? 22 : 25;
-    if (!belly) P.paws = {
-      rest: paw(mitt(pa, 418, 0, rx)) + paw(mitt(pb, 418, 0, rx)),
-      knead: paw(mitt(pa, 422, 0, rx)) + paw(mitt(pb, 410, 0, rx)),
-      up: paw(leg('M144 370 L102 340') + (co.m ? S('M114.6 359 L123.4 346.4 M128.6 368 L137.4 355.4', co.m, 4.6) : '') + pads(88, 330, 0, 27, st.press ? 0.86 : 1)) + paw(mitt(pb, 418, 0, rx)),
-      swat: paw(mitt(pa, 418, 0, rx)) + paw(leg('M206 396 L258 334') + mitt(266, 324, -40, 24, 16)),
-      grab: paw(leg(`M${pa} 410 L164 356`) + mitt(162, 348, 34, 22, 15)) + paw(leg(`M${pb} 410 L196 356`) + mitt(198, 348, -34, 22, 15))
-    }[st.paws];
-    else { const hind = paw(leg('M110 414 L84 384', 30) + pads(74, 372, -30, 22, 1, 'nade-sole'), ' nade-hind') + paw(leg('M250 414 L276 384', 30) + pads(286, 372, 30, 22, 1, 'nade-sole'), ' nade-hind');
-      P.paws = {
-        rest: paw(leg('M120 300 L136 318', 30) + mitt(138, 322, 20, 21, 14)) + paw(leg('M240 300 L224 318', 30) + mitt(222, 322, -20, 21, 14)),
-        knead: paw(leg('M120 300 L134 312', 30) + mitt(136, 314, 20, 21, 14)) + paw(leg('M240 300 L226 326', 30) + mitt(224, 330, -20, 21, 14)),
-        up: paw(leg('M120 300 L100 278', 30) + pads(92, 268, -20, 24, st.press ? 0.86 : 1)) + paw(leg('M240 300 L224 318', 30) + mitt(222, 322, -20, 21, 14)),
-        swat: paw(leg('M120 300 L136 318', 30) + mitt(138, 322, 20, 21, 14)) + paw(leg('M240 300 L282 280', 30) + mitt(292, 276, -60, 21, 14)),
-        grab: paw(leg('M122 300 L164 304', 30) + mitt(166, 302, 50, 20, 14)) + paw(leg('M238 300 L196 304', 30) + mitt(194, 302, -50, 20, 14))
-      }[st.paws] + hind; }
-    if (st.paws === 'knead') P.paws += S(`M${belly ? 112 : pa - 32} ${belly ? 296 : 394} q-6 -6 -3 -14 M${belly ? 248 : pb + 32} ${belly ? 308 : 386} q6 -6 3 -14`, ink, 2.4, 'opacity=".35"');
+    const PW = pawsOf(lk, st.pose, st.paws), sq = st.press ? 0.86 : 1;
+    const one = (e, cls) => paw((e.leg ? leg(e.leg, PW.lw) : '') + (e.stripes && co.m ? S(e.stripes, co.m, 4.6) : '') + (e.pads ? pads(...e.pads, e.sole ? 1 : sq, e.sole ? 'nade-sole' : undefined) : mitt(...e.mitt)), cls);
+    P.paws = PW.front.map((e) => one(e)).join('') + PW.hind.map((e) => one(e, ' nade-hind')).join('');
+    if (st.paws === 'knead') { const [x1, y1, x2, y2] = PW.knead; P.paws += S(`M${x1} ${y1} q-6 -6 -3 -14 M${x2} ${y2} q6 -6 3 -14`, ink, 2.4, 'opacity=".35"'); }
     P.purr = S('M50 352 q-7 12 0 24 M40 346 q-10 18 0 36 M310 352 q7 12 0 24 M320 346 q10 18 0 36', '#fff', 3.4);
     return { P, st, lk, co };
   }
@@ -277,37 +294,54 @@ const NADE_ART = (() => {
     const H = (z) => { const q = turn(z, turnOf(lk, st) / 2); return r1(kit ? small(q, 0.86, [180, 352], [180, 308]) : q); };
     const B = (z) => r1(kit ? small(z, 0.7, [180, 428]) : z);
     const sx = (x) => 180 + (x - 180) * wk;
-    const ear = (side) => { const t = EAR_TURN[st.ears === 'flick' + side ? 'flick' : st.ears.startsWith('flick') ? 'up' : st.ears] || EAR_TURN.up, z = turn([112, 140, 22, 36, -16], t[0], [122, 168]);
+    const ear = (side) => { const t = earTurnOf(st.ears, side), z = turn([112, 140, 22, 36, -16], t[0], [122, 168]);
       const q = [z[0] + t[1], z[1] + t[2], z[2] * (lk.bigEars ? 1.12 : 1), z[3] * (lk.bigEars ? 1.12 : 1), z[4]]; return side === 'L' ? [...q, 'L'] : [360 - q[0], q[1], q[2], q[3], -q[4], 'R']; };
     const up = st.chin ? -12 : 0, Z = {
       head: [H([180, 158, 64, 30, 0])], ear: [H(ear('L')), H(ear('R'))],
       cheek: [H([96, 250 + up, 30, 28, 0, 'L']), H([264, 250 + up, 30, 28, 0, 'R'])], chin: [H([180, 292 + up, 30, 15, 0])], nose: [H([180, 249 + up, 15, 11, 0])]
     };
-    const [pa, pb] = lk.polite ? [158, 202] : [146, 214], prx = lk.polite ? 23 : 26;
     if (!belly) {
       Z.chest = [B([180, 358, 34, 42, 0])];
       Z.back = [B([sx(100), 350, 46 * wk, 58, 0, 'L']), B([sx(260), 350, 46 * wk, 58, 0, 'R'])];
-      Z.paw = { rest: [[pa, 418], [pb, 418]], knead: [[pa, 422], [pb, 410]], up: [[pb, 418]], swat: [[pa, 418], [266, 324]], grab: [[162, 348], [198, 348]] }[st.paws].map(([x, y]) => B([x, y, prx, 17, 0, x < 180 ? 'L' : 'R']));
-      Z.pads = st.paws === 'up' ? [B([88, 332, 27, 27, 0, 'L'])] : [];
     } else {
       Z.belly = [B([180, 362, 62, 54, 0])];
       Z.back = [B([96, 360, 26, 52, 0, 'L']), B([264, 360, 26, 52, 0, 'R'])];
-      Z.paw = { rest: [[138, 322], [222, 322]], knead: [[136, 314], [224, 330]], up: [[222, 322]], swat: [[138, 322], [292, 276]], grab: [[166, 302], [194, 302]] }[st.paws].map(([x, y]) => B([x, y, 22, 16, 0, x < 180 ? 'L' : 'R']));
-      Z.pads = st.paws === 'up' ? [B([92, 268, 25, 25, 0, 'L'])] : [];
     }
-    const T = TAILS[lk.tail || 'wrap'];
-    if (lk.tail === 'bob') { const [bx, by] = belly ? [262, 412] : st.tail === 'up' ? [300, 372] : [298, 398]; Z.tail = [B([bx + 4, by, 22, 22, 0])]; }
-    else Z.tail = along(belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[st.tail]) : T[st.tail] || (st.tail === 'up' ? TAIL_UP : st.tail === 'thump' ? TAIL_THUMP : T.sway), T.w).map(B);
+    const PW = pawsOf(lk, st.pose, st.paws), at = (e, xy) => { const [x, y] = e.hit || xy; return [x, y, x < 180 ? 'L' : 'R']; };
+    Z.paw = PW.front.filter((e) => e.mitt).map((e) => { const [x, y, s] = at(e, e.mitt); return B([x, y, PW.paw[0], PW.paw[1], 0, s]); });
+    Z.pads = PW.front.filter((e) => e.pads).map((e) => { const [x, y, s] = at(e, e.pads); return B([x, y, PW.pad, PW.pad, 0, s]); });
+    const tl = tailOf(lk, st);
+    Z.tail = tl.bob ? [B([tl.bob[0] + 4, tl.bob[1], 22, 22, 0])] : along(tl.d, tl.w).map(B);
     return Z;
   }
   const ORDER = ['pads', 'nose', 'ear', 'chin', 'cheek', 'head', 'paw', 'tail', 'chest', 'belly', 'back'];   // the first whose shape holds a point: the small ones first
-  // the face's box, as drawn (its whole turn, a kitten's head): [x0, y0, x1, y1]; the head's middle and its size [x, y, r]; where clamped
-  // paws hold what they grab [x, y]
+  // a box as drawn on the head (its whole turn, a kitten's head): [x0, y0, x1, y1] — the face's (face), the head's middle and its size
+  // [x, y, r] (head); where clamped paws hold what they grab [x, y] (grab)
   function corners(id, state, box) {
     const { lk } = LOOKS[id], st = resolve(id, state), [x0, y0, x1, y1] = box, pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const q = turn([x, y, 0, 0, 0], turnOf(lk, st)); return lk.kitten ? small(q, 0.86, [180, 352], [180, 308]) : q; });
     return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))].map((v) => Math.round(v * 10) / 10);
   }
-  const face = (id, state = {}) => (LOOKS[id] ? corners(id, state, FACE[LOOKS[id].lk.head || 'round']) : null);
+  function face(id, state = {}) {   // chin up: its face drawn 12 higher, and so its box
+    if (!LOOKS[id]) return null; const [x0, y0, x1, y1] = FACE[LOOKS[id].lk.head || 'round'];
+    return corners(id, state, [x0, resolve(id, state).chin ? y0 - 12 : y0, x1, y1]);
+  }
+  // the head as drawn, all of it (Task 4's review, R14: pops keep off it), in boxes [x0, y0, x1, y1] after the head's whole turn (a kitten's
+  // smaller about its feet): its outline's dome over the face (as wide as it is at the face's top), the rest of it cheek to cheek (jaw), its
+  // face's, each ear's in its state (its outline's points and handles: the curve inside them), a longhair's ruff, an アホ毛
+  const DOME = { round: [81, 128, 279, 180], jowl: [82, 132, 278, 180], slim: [89, 130, 271, 180] }, JAW = { round: [63, 180, 297, 308], jowl: [57, 180, 303, 314], slim: [72, 180, 288, 308] };
+  DOME.fluffy = DOME.round; JAW.fluffy = JAW.round;
+  const EAR_PTS = [[86, 190], [80, 152], [86, 116], [102, 98], [116, 102], [144, 122], [156, 142]], RUFF_BOX = [52, 158, 308, 342], AHOGE = [166, 94, 208, 138];
+  function headBoxes(id, state = {}) {
+    if (!LOOKS[id]) return [];
+    const { lk } = LOOKS[id], st = resolve(id, state), T = turnOf(lk, st);
+    const place = (pts) => { const q = pts.map(([x, y]) => { const r = turn([x, y, 0, 0, 0], T); return lk.kitten ? small(r, 0.86, [180, 352], [180, 308]) : r; });
+      return [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))].map((v) => Math.round(v * 10) / 10); };
+    const box = ([x0, y0, x1, y1]) => place([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+    const ear = (side) => { const [a, dx, dy] = earTurnOf(st.ears, side), big = lk.bigEars ? 1.12 : 1, r = a * Math.PI / 180;
+      return place(EAR_PTS.map(([x, y]) => { const u = (x - 122) * big, v = (y - 168) * big, ex = 122 + u * Math.cos(r) - v * Math.sin(r) + dx, ey = 168 + u * Math.sin(r) + v * Math.cos(r) + dy; return side === 'L' ? [ex, ey] : [360 - ex, ey]; })); };
+    const hd = lk.head || 'round';
+    return [box(DOME[hd]), box(JAW[hd]), face(id, state), ear('L'), ear('R')].concat(hd === 'fluffy' ? [box(RUFF_BOX)] : [], lk.ahoge ? [box(AHOGE)] : []);
+  }
   function head(id, state = {}) { if (!LOOKS[id]) return null; const [x0, y0, x1, y1] = corners(id, state, [100, 136, 260, 296]); return [(x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2 * 1.4]; }
   function grab(id, state = {}) { if (!LOOKS[id]) return null; const st = resolve(id, state), [x, y] = GRAB[st.pose]; return LOOKS[id].lk.kitten ? [180 + 0.7 * (x - 180), 428 + 0.7 * (y - 428)] : [x, y]; }
   const tilt = (id, state = {}) => (LOOKS[id] ? headT(LOOKS[id].lk, resolve(id, state)) : '');
@@ -358,5 +392,5 @@ const NADE_ART = (() => {
     return `<g class="nade-bg"${night === undefined ? '' : ` style="--day:${night ? 0 : 1}"`}>${B.back()}${B.front}</g>`;
   }
 
-  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, face, head, grab, tilt, bg, PLACES: Object.keys(BG) };
+  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, face, headBoxes, head, grab, tilt, bg, PLACES: Object.keys(BG) };
 })();

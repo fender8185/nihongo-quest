@@ -593,7 +593,7 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 @keyframes nadeRise { from { opacity: 0; } 15%, 70% { opacity: 1; } to { opacity: 0; translate: 0 -26px; } }
 .nade-label { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 2px 10px 3px; border-radius: 12px; background: rgba(255, 250, 240, .94); box-shadow: 0 1px 4px rgba(60, 30, 10, .28); white-space: nowrap; animation: nadeLabel 1.6s ease-out forwards; }
 .nade-label b { font: 700 13px/1.5 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #5a3a24; } .nade-label rt { font-size: 8px; }
-.nade-label-zh { display: none; font: 700 11px/1.3 'Noto Sans TC', system-ui, sans-serif; color: #8a6a50; } .nade-zh-on .nade-label-zh { display: block; }
+.nade-label-zh { display: none; font: 700 11px/1.3 'Noto Sans TC', system-ui, sans-serif; color: #8a6a50; } .nade-zh-on .nade-label-zh, .nade-label-zh.nade-measure { display: block; }
 @keyframes nadeLabel { from { opacity: 0; } 12%, 70% { opacity: 1; } to { opacity: 0; } }
 .nade-heart { position: absolute; width: 26px; height: 22px; margin: -11px 0 0 -13px; filter: drop-shadow(0 1px 1px rgba(90, 30, 40, .3)); animation: nadeHeart 1.6s ease-out forwards; } .nade-heart svg { display: block; width: 100%; height: 100%; }
 @keyframes nadeHeart { from { opacity: 0; translate: 0 8px; scale: .7; } 15% { opacity: 1; } 60% { translate: 6px -32px; } to { opacity: 0; translate: -4px -62px; scale: 1.1; } }

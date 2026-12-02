@@ -93,13 +93,18 @@ const NADE = (() => {
   const since = (t) => performance.now() - t;   // against T(ms), paced as the timers
 
   // ======== the words over the stage (spec §1.2, §1.6), HTML at fixed sizes, never read out. pop(key, at): TOWN.NADE.pop[key] — its
-  // Japanese, its Chinese under it with 中文 on — set in clear space beside the head (at, stage units: which side, how high) and never over
-  // its face (C20; NADE_ART.face), over another pop for as long as both are up (D3: each keeps the room it rises through), nor over the hint
-  // while it shows; none if there is no such room; stay: up till taken off (a sleeper's すやすや). label(part, at): TOWN.NADE.part[part]
-  // where the finger is (just above it, in the stage), fading ========
+  // Japanese, its Chinese under it with 中文 on — in clear space off its head as drawn (Task 4's review, R14: its face, its ears as they are,
+  // an アホ毛; NADE_ART.headBoxes): the sky above it first, over the ear on the side of at (stage units: the cause's place), then beside the
+  // head on that side, then on the other; never over another pop for as long as both are up (D3: each keeps the room it rises through, its
+  // Chinese line in it), a part's name or the hint while it shows; none if there is no such room; stay: up till taken off (a sleeper's
+  // すやすや). label(part, at): TOWN.NADE.part[part] where the finger is — one at a time (R15: a new one takes the place of the one
+  // showing), just above the point, or just below it where above would cover a pop or leave the stage; fading ========
   const RISE = 26;   // px a pop rises (CSS nadeRise)
   const boxIn = (el, host) => { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]; };
   const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+  const rooms = (layer, sel) => [...layer.querySelectorAll(sel)].map((e) => [e.dataset.x0 - 1, e.dataset.y0 - 1, +e.dataset.x1 + 1, +e.dataset.y1 + 1]);   // what each word up takes (a pixel between words)
+  const keep = (el, r) => { [el.dataset.x0, el.dataset.y0, el.dataset.x1, el.dataset.y1] = [Math.floor(r[0]), Math.floor(r[1]), Math.ceil(r[2]), Math.ceil(r[3])]; };
+  const pc = (v, of) => `${(v / of * 100).toFixed(3)}%`;   // a place on the layer, as a share of it (it grows and shrinks with the card)
   function pop(key, at, o = {}) {
     const me = cur, box = me && me.el.querySelector('.nade-pops'), l = LN('pop')[key]; if (!box || !l || !at) return null;
     const el = document.createElement('span'); el.className = 'nade-pop nade-measure' + (o.stay ? ' nade-stay' : ''); el.dataset.pop = key;
@@ -107,31 +112,38 @@ const NADE = (() => {
     box.appendChild(el);
     const W = box.clientWidth, H = box.clientHeight, k = W / 360, w = el.offsetWidth, h = el.offsetHeight, up = me.still || o.stay ? 0 : RISE;   // its most: its Chinese shown
     el.classList.remove('nade-measure');
-    const [fx0, fy0, fx1, fy1] = NADE_ART.face(me.id, me.st).map((v) => v * k), [hx] = NADE_ART.head(me.id, me.st), hint = me.el.querySelector('.nade-hint:not([hidden])');
-    const taken = [...box.querySelectorAll('.nade-pop')].filter((e) => e !== el).map((e) => [+e.dataset.x0, +e.dataset.y0, +e.dataset.x1, +e.dataset.y1]);
-    if (hint) taken.push(boxIn(hint, box));
-    const face = [fx0 - 4, fy0 - 4, fx1 + 4, fy1 + 4], side = at[0] < hx ? -1 : 1, want = [(side < 0 ? fx0 + 14 * k : fx1 - 14 * k), fy0 - 34 * k];
+    const head = NADE_ART.headBoxes(me.id, me.st).map(([x0, y0, x1, y1]) => [x0 * k - 3, y0 * k - 3, x1 * k + 3, y1 * k + 3]), [, , , earL, earR] = head;
+    const top = Math.min(...head.map((q) => q[1])), foot = Math.max(...head.map((q) => q[3]));
+    const mid = NADE_ART.head(me.id, me.st)[0] * k, side = at[0] * k < mid ? -1 : 1, hint = me.el.querySelector('.nade-hint:not([hidden])');
+    const taken = rooms(box, '.nade-pop').concat(rooms(me.el.querySelector('.nade-labels'), '.nade-label'), hint ? [boxIn(hint, box)] : []);
+    const ear = side < 0 ? earL : earR, aims = [[(ear[0] + ear[2]) / 2, top - h / 2], [side < 0 ? ear[0] - w / 2 : ear[2] + w / 2, ear[3]], [side < 0 ? earR[2] + w / 2 : earL[0] - w / 2, ear[3]]];
     let best = null;
-    for (let y = 30; y <= 300; y += 18) for (let x = 40; x <= 320; x += 20) {
-      const cx = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, x * k)), cy = y * k, room = [cx - w / 2, cy - h / 2 - up, cx + w / 2, cy + h / 2];
-      if (room[1] < 1 || room[3] > H - 1 || meets(room, face) || taken.some((t) => meets(room, t))) continue;
-      const d = Math.hypot(cx - want[0], cy - want[1]) + (Math.sign(cx - hx * k) === side ? 0 : 60 * k);   // beside the head, its own side first
+    for (let cy = h / 2 + up + 1; cy <= H - h / 2 - 1; cy += 6) for (let cx = w / 2 + 2; cx <= W - w / 2 - 2; cx += 6) {
+      const room = [cx - w / 2, cy - h / 2 - up, cx + w / 2, cy + h / 2];
+      const tier = room[3] <= top ? 0 : cy <= foot ? ((cx < mid ? -1 : 1) === side ? 1 : 2) : -1;   // the sky over it; beside it on its side; on the other (never down by its paws)
+      if (tier < 0 || head.some((q) => meets(room, q)) || taken.some((q) => meets(room, q))) continue;
+      const d = tier * 1e5 + Math.hypot(cx - aims[tier][0], cy - aims[tier][1]);
       if (!best || d < best[0]) best = [d, cx, cy, room];
     }
     if (!best) { el.remove(); return null; }
     const [, cx, cy, room] = best;
-    el.style.left = `${f1((cx - w / 2) / W * 100)}%`; el.style.top = `${f1((cy - h / 2) / H * 100)}%`;
-    [el.dataset.x0, el.dataset.y0, el.dataset.x1, el.dataset.y1] = room.map((v) => Math.round(v));
+    el.style.left = pc(cx - w / 2, W); el.style.top = pc(cy - h / 2, H); keep(el, room);
     if (!o.stay) after(o.ms || 1400, () => el.remove());
     return el;
   }
   function label(part, at) {
     const me = cur, box = me && me.el.querySelector('.nade-labels'), l = LN('part')[part]; if (!box || !l || !at) return null;
+    box.querySelectorAll('.nade-label').forEach((e) => e.remove());   // one at a time
     const el = document.createElement('span'); el.className = 'nade-label'; el.dataset.part = part;
-    el.innerHTML = `<b lang="ja">${ruby(l[0])}</b><small class="nade-label-zh" lang="zh-Hant">${esc(l[1])}</small>`;
+    el.innerHTML = `<b lang="ja">${ruby(l[0])}</b><small class="nade-label-zh nade-measure" lang="zh-Hant">${esc(l[1])}</small>`;
     box.appendChild(el);
-    const W = box.clientWidth, H = box.clientHeight, k = W / 360, w = el.offsetWidth, h = el.offsetHeight;
-    el.style.left = `${f1(Math.max(2, Math.min(W - w - 2, at[0] * k - w / 2)) / W * 100)}%`; el.style.top = `${f1(Math.max(2, Math.min(H - h - 2, (at[1] - 40) * k - h / 2)) / H * 100)}%`;
+    const W = box.clientWidth, H = box.clientHeight, k = W / 360, w = el.offsetWidth, h = el.offsetHeight;   // its most: its Chinese shown
+    el.querySelector('.nade-measure').classList.remove('nade-measure');
+    const pops = rooms(me.el.querySelector('.nade-pops'), '.nade-pop'), x = Math.max(2, Math.min(W - w - 2, at[0] * k - w / 2));
+    const fits = (y) => y >= 2 && y + h <= H - 2 && !pops.some((q) => meets([x, y, x + w, y + h], q));
+    const y = [(at[1] - 40) * k - h / 2, (at[1] + 40) * k - h / 2].find(fits);   // just above the finger, else just below it
+    if (y === undefined) { el.remove(); return null; }
+    el.style.left = pc(x, W); el.style.top = pc(y, H); keep(el, [x, y, x + w, y + h]);
     after(1600, () => el.remove());
     return el;
   }
@@ -455,9 +467,11 @@ const NADE = (() => {
   function spot(zone) { if (!cur) return null; const z = (zones()[zone] || [])[0]; return z ? clientXY(z[0], z[1]) : null; }
   // its face's box on the screen now (tests: pops keep off it)
   function faceBox() { if (!cur) return null; const [x0, y0, x1, y1] = NADE_ART.face(cur.id, cur.st), a = clientXY(x0, y0), b = clientXY(x1, y1); return [a[0], a[1], b[0], b[1]]; }
+  // the head's boxes on the screen now (tests: pops keep off all of it)
+  const headBoxes = () => (cur ? NADE_ART.headBoxes(cur.id, cur.st).map(([x0, y0, x1, y1]) => { const a = clientXY(x0, y0), b = clientXY(x1, y1); return [a[0], a[1], b[0], b[1]]; }) : null);
   // the internal parts by name, for tests and the screenshots (a page script): the parts, a pop, a label, the mood set (as strokes would
   // take it there), a finger down or not, the timers still waiting
-  const RUN = { pose, eyes: eyes_, ears: ears_, mouth: mouth_, tail: tail_, paws: paws_, lean, pop, label, stageXY, zoneAt, faceBox,
+  const RUN = { pose, eyes: eyes_, ears: ears_, mouth: mouth_, tail: tail_, paws: paws_, lean, pop, label, stageXY, zoneAt, faceBox, headBoxes,
     mood: (v) => { if (cur) setMood(v); }, down: () => Boolean(cur && cur.ptr), timers: () => pending.size };
   return { open, close, now, CATS, spot, setPace: (k) => { pace = k > 0 ? k : 1; }, run: (n, ...a) => (RUN[n] ? RUN[n](...a) : undefined) };
 })();

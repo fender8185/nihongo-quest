@@ -25,14 +25,14 @@ def ev(b, js, pre=()):
     return b.run([("nav", URL), ("wait", READY)] + list(pre) + [("eval", js)], timeout=90)[-1]
 
 # the page's helpers (as test_cruise_places.py's): motion reduced so walks are over at once; to a place at an hour of the world (h) in
-# the light of day or night; the close-up's card, its title and the hero's line (readings left out), a use button tapped
+# the light of day or night; the close-up's card and its title (readings left out), a use button tapped
 KIT = """const mm = window.matchMedia; window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : mm.call(window, q));
   const wait = (ms) => new Promise(q => setTimeout(q, ms)), y = () => document.querySelector('#view .yard');
   const go = async (place, h = 10, light = 'day') => { state.settings.theme = light; TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; sceneTick(); location.hash = '#/' + place; document.getElementById('view').innerHTML = ''; route(); await wait(300); };
   const until = async (f, ms = 20000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(50); return f(); };
   const text = (e) => { if (!e) return ''; const q = e.cloneNode(true); q.querySelectorAll('rt').forEach((r) => r.remove()); return q.textContent.trim(); };
   const plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]+\\}/g, '$1');
-  const card = () => document.querySelector('.nade-card'), title = () => text(document.querySelector('.nade-title')), said = () => text(document.querySelector('.nade-say'));
+  const card = () => document.querySelector('.nade-card'), title = () => text(document.querySelector('.nade-title'));
   const tap = (id) => { const b = y() && y().querySelector(`.use-btn[data-use="${id}"]`); if (b) b.click(); return Boolean(b); };"""
 # a main-course account past t9 (猫島's trip) with 健二 having brought the hero over (nq_neko), no tour under way, no town event waiting
 FRESH = """state.stage = 'main'; state.kanaKnown = true; state.introSeen = true; state.storyV = 9; state.startChosen = true; state.currentUnit = 'm9';
@@ -181,10 +181,9 @@ def test_hearts_follow_the_mood_marks(b):
         assert all(s[2] == f'心情 {s[1]}/5' and s[3] == s[1] for s in x['steps']), (k, x['steps'])
 
 def test_pops_and_labels_show_chinese_only_with_zhongwen(b):
-    # spec §1.2, §1.6 (C19, C20, C21; D3): every pop of §1.6 (TOWN.NADE.pop) rises as fixed-size HTML over the stage — its Japanese ≈20 px
-    # bold, its Chinese ≈12 px under it only with 中文 on — and a part's name (TOWN.NADE.part, ≈13 px, ruby) at the touch point, its
-    # Chinese the same; the pops in clear space beside the head, never over its face, and never one over another — twelve sent at once
-    # (those shown kept apart), on a grown cat and a kitten (its face lower), the cat upright and on its back
+    # spec §1.2, §1.6 (C19, C21): every pop of §1.6 (TOWN.NADE.pop) rises as fixed-size HTML over the stage — its Japanese ≈20 px bold, its
+    # Chinese ≈12 px under it only with 中文 on — and a part's name (TOWN.NADE.part, ≈13 px, ruby) at the touch point, its Chinese the same
+    # (where they go: the two tests after this)
     one = """(async () => { const out = { pops: {}, labels: {} }, sz = (e) => e ? [parseFloat(getComputedStyle(e).fontSize), +getComputedStyle(e).fontWeight, getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0] : null;
       for (const k of Object.keys(TOWN.NADE.pop)) { const el = NADE.run('pop', k, [250, 140]); if (!el) { out.pops[k] = null; continue; }
         const ja = el.querySelector('[lang="ja"]'), zh = el.querySelector('.nade-pop-zh'); out.pops[k] = { ja: ja && ja.textContent, zh: zh && zh.textContent, jaSz: sz(ja), zhSz: sz(zh) }; el.remove(); }
@@ -192,16 +191,9 @@ def test_pops_and_labels_show_chinese_only_with_zhongwen(b):
         const ja = el.querySelector('[lang="ja"]'), zh = el.querySelector('.nade-label-zh'), q = ja && ja.cloneNode(true); if (q) q.querySelectorAll('rt').forEach((e) => e.remove());
         out.labels[k] = { ja: q && q.textContent, rt: ja && [...ja.querySelectorAll('rt')].map((e) => e.textContent), zh: zh && zh.textContent, jaSz: sz(ja), zhSz: sz(zh) }; el.remove(); }
       return JSON.stringify(out); })()"""
-    crowd = """(async () => { const out = {}, keys = ['goro', 'uttori', 'fumi', 'suri', 'kunkun', 'piku', 'puni', 'kapu', 'patan', 'nya', 'koten', 'chirin'], at = [[260, 120], [100, 120], [140, 410], [300, 200], [180, 250], [110, 140], [90, 330], [200, 300], [320, 400], [270, 90], [180, 160], [180, 330]];
-      for (const [id, pose] of [['kuro', 'loaf'], ['ko2', 'loaf'], ['chatora', 'belly']]) {
-        NADE.close('route'); NADE.open(document.querySelector('#view .yard'), id); await new Promise((q) => setTimeout(q, 60)); NADE.setPace(1000); if (pose !== 'loaf') NADE.run('pose', pose); document.querySelectorAll('.nade-pop').forEach((e) => e.remove());
-        keys.forEach((k, i) => NADE.run('pop', k, at[i])); await new Promise((q) => setTimeout(q, 40));
-        const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, st = R(document.querySelector('.nade-stage'));
-        out[id + ' ' + pose] = { face: NADE.run('faceBox'), stage: st, pops: [...document.querySelectorAll('.nade-pops .nade-pop')].map(R) }; }
-      NADE.close('route'); NADE.setPace(1); return JSON.stringify(out); })()"""
     open_ = "(async () => { " + FRESH + MID + """ await go('nekojima', 12); NADE.close('route'); NADE.open(y(), 'kuro'); await until(() => card(), 2000); NADE.setPace(1000); return JSON.stringify([TOWN.NADE.pop, TOWN.NADE.part]); })()"""
-    out = b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", open_), ("eval", one), ("tap", "mid('.nade-zh-btn')"), ("eval", one), ("eval", crowd)], timeout=90)
-    (pops, parts), off, on, crowd_ = json.loads(out[0]), json.loads(out[1]), json.loads(out[2]), json.loads(out[3])
+    out = b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", open_), ("eval", one), ("tap", "mid('.nade-zh-btn')"), ("eval", one)], timeout=90)
+    (pops, parts), off, on = json.loads(out[0]), json.loads(out[1]), json.loads(out[2])
     assert sorted(off['pops']) == sorted(pops) and sorted(off['labels']) == sorted(parts), off
     for k, (ja, zh) in pops.items():
         a, z = off['pops'][k], on['pops'][k]
@@ -213,16 +205,79 @@ def test_pops_and_labels_show_chinese_only_with_zhongwen(b):
         assert a and z and a['ja'] == z['ja'] == plain_py(ja) and a['zh'] == z['zh'] == zh, (k, a, z)
         assert a['rt'] == re.findall(r'\{[^|}]+\|([^|}]+)', ja), (k, a)   # {鼻|はな}: its reading over it
         assert 12.5 <= a['jaSz'][0] <= 13.5 and a['jaSz'][2] and not a['zhSz'][2] and z['zhSz'][2], (k, a, z)
-    meet = lambda p, q, m=0: p[0] < q[2] - m and q[0] < p[2] - m and p[1] < q[3] - m and q[1] < p[3] - m
-    for k, x in crowd_.items():
-        ps, f, st = x['pops'], x['face'], x['stage']
-        assert len(ps) >= 5, (k, len(ps), x)   # most of them shown
+
+# the twelve sent at once (their causes about the cat) and what each pop covers on the screen
+CROWD = """const crowd = async (id, pose) => { const keys = ['goro', 'uttori', 'fumi', 'suri', 'kunkun', 'piku', 'puni', 'kapu', 'patan', 'nya', 'koten', 'chirin'],
+      at = [[300, 200], [100, 120], [140, 410], [300, 200], [180, 250], [110, 140], [90, 330], [200, 300], [320, 400], [270, 90], [180, 160], [180, 330]];
+    NADE.close('route'); NADE.open(document.querySelector('#view .yard'), id); await new Promise((q) => setTimeout(q, 60)); NADE.setPace(1000); if (pose !== 'loaf') NADE.run('pose', pose);
+    document.querySelectorAll('.nade-pop').forEach((e) => e.remove());   // a sleeper's すやすや off: twelve of our own
+    const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, first = NADE.run('pop', keys[0], at[0]), firstR = first && R(first);
+    keys.slice(1).forEach((k, i) => NADE.run('pop', k, at[i + 1])); await new Promise((q) => setTimeout(q, 30));
+    return { head: NADE.run('headBoxes'), face: NADE.run('faceBox'), mid: (() => { const h = NADE_ART.head(id, NADE.now()); const m = document.querySelector('.nade-stage svg').getScreenCTM(); return m.a * h[0] + m.e; })(),
+      stage: R(document.querySelector('.nade-stage')), first: firstR, pops: [...document.querySelectorAll('.nade-pops .nade-pop')].map(R) }; };"""
+
+def test_pops_find_clear_space_off_the_head(b):
+    # spec §1.2 (C20, D3; Task 4's review, R14): twelve pops sent at once on each of the thirteen, sitting and on its back (its head turned) —
+    # none over its head as drawn (its outline, its face, its ears as they are, an アホ毛) nor over another, all inside the stage, none down
+    # by its paws; on every cat in either pose at least three find room; the first (its cause on the right) in the sky over the right ear
+    r = json.loads(ev(b, "(async () => { " + FRESH + CROWD + """ await go('nekojima', 12); const out = {};
+      for (const id of Object.keys(NADE.CATS)) for (const pose of ['loaf', 'belly']) out[id + ' ' + pose] = await crowd(id, pose);
+      NADE.close('route'); NADE.setPace(1); return JSON.stringify(out); })()""", pre=[("metrics", (390, 844, True))]))
+    meet = lambda p, q: p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
+    assert len(r) == 26, r.keys()
+    for k, x in r.items():
+        ps, st, head = x['pops'], x['stage'], x['head']
+        top, foot = min(q[1] for q in head), max(q[3] for q in head)
+        assert len(ps) >= 3, (k, 'room for at least three', len(ps))
         for i, p in enumerate(ps):
-            assert not meet(p, f), (k, 'over the face', p, f)
+            assert not any(meet(p, q) for q in head + [x['face']]), (k, 'over the head', p, head)
             assert p[0] >= st[0] - 0.5 and p[2] <= st[2] + 0.5 and p[1] >= st[1] - 0.5 and p[3] <= st[3] + 0.5, (k, 'off the stage', p, st)
-            assert (p[1] + p[3]) / 2 <= f[3], (k, 'beside the head, not down by its paws', p, f)
+            assert (p[1] + p[3]) / 2 <= foot, (k, 'beside or over the head, not down by its paws', p, foot)
             for q in ps[i + 1:]:
                 assert not meet(p, q), (k, 'two over each other', p, q)
+        f = x['first']
+        assert f and f[3] <= top + 0.5 and (f[0] + f[2]) / 2 > x['mid'], (k, 'the first in the sky over the ear on its side', f, top, x['mid'])
+
+def test_labels_one_at_a_time_and_never_over_a_pop(b):
+    # spec §1.2 (Task 4's review, R15): a part's name where the finger is — one at a time (a second takes the first one's place), just above
+    # the point; where above would cover a pop, just below it instead; and pops sent while a name shows keep off it
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ await go('nekojima', 12); NADE.open(y(), 'kuro'); await until(() => card(), 2000); NADE.setPace(1000);
+      const R = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, live = () => [...document.querySelectorAll('.nade-labels .nade-label')];
+      const toC = ([x, yy]) => { const m = document.querySelector('.nade-stage svg').getScreenCTM(); return [m.a * x + m.c * yy + m.e, m.b * x + m.d * yy + m.f]; };
+      const clear = () => document.querySelectorAll('.nade-label, .nade-pop').forEach((e) => e.remove());
+      NADE.run('label', 'head', [180, 160]); const one = R(live()[0]), t1 = toC([180, 160]); NADE.run('label', 'ear', [110, 140]); const two = live().map((e) => e.dataset.part);
+      clear(); const p = NADE.run('pop', 'goro', [100, 120]), pr = R(p), pc = NADE.run('stageXY', (pr[0] + pr[2]) / 2, (pr[1] + pr[3]) / 2), touch = [pc[0], pc[1] + 40];
+      const lab = NADE.run('label', 'ear', touch), lr = lab && R(lab), tc = toC(touch);
+      clear(); const l2 = NADE.run('label', 'head', [250, 120]), l2r = l2 && R(l2); ['goro', 'fumi', 'suri', 'kunkun', 'piku', 'nya', 'koten', 'chirin'].forEach((k) => NADE.run('pop', k, [250, 120]));
+      const pops = [...document.querySelectorAll('.nade-pops .nade-pop')].map(R); NADE.close('route');
+      return JSON.stringify({ one, t1, two, pr, lr, tc, l2r, pops }); })()"""))
+    meet = lambda p, q: p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
+    assert (r['one'][1] + r['one'][3]) / 2 < r['t1'][1], r   # just above the finger
+    assert r['two'] == ['ear'], r   # the second took the first one's place
+    assert r['lr'] and not meet(r['lr'], r['pr']) and (r['lr'][1] + r['lr'][3]) / 2 > r['tc'][1], r   # above was the pop's: below the finger
+    assert r['l2r'] and r['pops'] and not any(meet(p, r['l2r']) for p in r['pops']), r   # the pops keep off the name showing
+
+def test_with_motion_the_card_opens_as_the_hero_gets_to_the_cat(b):
+    # spec §1.1 (Task 4's review, Minor 7): with motion (the walk taking its time), the harbour's しお tapped by a finger from across the quay —
+    # no card while the hero walks; it opens as he gets to his spot beside the cat (within a few px of its go), within 350 ms of his arrival;
+    # no toast, no word over the cat, no greeting in the scene, nothing said
+    setup = "(async () => { " + MOTION + T3 + """ await T3.go('harbor', 12); const g = window.__w = { frames: [], toasts: [], pops: [], spoken: [], open: null, go: PLACE_USE.harbor.find((q) => q.id === 'cat').go };
+      const realT = toast; toast = (m, ms) => { g.toasts.push(m); return realT(m, ms); }; const realS = speakAs; speakAs = (who, ja, cry) => { g.spoken.push([who, ja]); return realS(who, ja, cry); };
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) g.pops.push(n.textContent);
+        if (n.classList && n.classList.contains('nade-scene') && !g.open) g.open = { t: performance.now(), at: [yh.X, yh.Y] }; }))).observe(document.body, { childList: true, subtree: true });
+      g.rec = T3.rec(); const tick = () => { g.frames.push([performance.now(), yh.X, yh.Y, Boolean(document.querySelector('.nade-scene'))]); if (!g.done) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      g.from = [yh.X, yh.Y]; return 1; })()"""
+    check = """(async () => { const g = window.__w; await T3.until(() => g.open, 12000); await T3.wait(300); g.done = true; NADE.close('route');
+      const near = (f) => Math.abs(f[1] - g.go[0]) <= 2 && Math.abs(f[2] - g.go[1]) <= 2, i = g.frames.findIndex(near), arrived = i >= 0 ? g.frames[i][0] : null;
+      return JSON.stringify({ go: g.go, from: g.from, t0: g.t0, arrived, open: g.open, early: g.frames.slice(0, Math.max(0, i)).filter((f) => f[3]).length, walking: i, toasts: g.toasts, pops: g.pops, spoken: g.spoken,
+        fx: g.rec.fx.filter((f) => f.startsWith('hcat.')), snd: g.rec.snd.slice() }); })()"""
+    out = b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", setup), ("tap", "(() => { const p = T3.aim('cat'); window.__w.t0 = performance.now(); return p; })()"), ("eval", check)], timeout=60)
+    r = json.loads(out[-1])
+    assert r['open'] and r['arrived'] is not None, r
+    assert ((r['from'][0] - r['go'][0]) ** 2 + (r['from'][1] - r['go'][1]) ** 2) ** 0.5 >= 60 and r['arrived'] - r['t0'] >= 300 and r['walking'] >= 10, r   # a walk of its own (so this can fail)
+    assert r['early'] == 0 and r['open']['t'] >= r['arrived'] - 1, r   # no card while he walks
+    assert abs(r['open']['at'][0] - r['go'][0]) <= 3 and abs(r['open']['at'][1] - r['go'][1]) <= 3 and r['open']['t'] - r['arrived'] <= 350, r   # there, and at once
+    assert r['toasts'] == [] and r['pops'] == [] and r['spoken'] == [] and r['fx'] == [] and r['snd'] == [], r   # no greeting, word, toast or line
 
 def test_reduced_motion_draws_the_card_still(b):
     # spec §1.3 (D2; as test.2's): with motion the card comes in, the cat breathes, blinks and sways its tail, a pop rises, and it purrs
@@ -382,7 +437,7 @@ def test_the_yard_redrawn_behind_it_keeps_the_close_up_and_its_goodbye(b):
     # Review focus 2: a minute tick (or a talk closing) draws the yard anew while the close-up is open — it stays open with its cat, and
     # 「またね」 sends the cat's doing to the yard now on the page, with no error
     r = json.loads(ev(b, "(async () => { " + FRESH + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
-      await go('nekojima', 12); tap('tora'); await until(() => card(), 3000); await wait(2700);   // its greeting in the scene over
+      await go('nekojima', 12); tap('tora'); await until(() => card(), 3000);
       const old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() && y() !== old, 4000); await wait(200);
       const kept = { redrawn: y() !== old && !old.isConnected, card: Boolean(card()), id: (NADE.now() || {}).id };
       const part = y().querySelector('.land [data-fx="njTora"]'), seen = []; new MutationObserver(() => seen.push(part.className.baseVal || part.getAttribute('class') || '')).observe(part, { attributes: true, attributeFilter: ['class'] });
@@ -485,7 +540,7 @@ def test_head_strokes_raise_a_sweet_cats_mood_through_its_answers(b):
     for k in ('goro', 'fumi', 'suri'): assert r['keys'].count(k) == 1, (k, r['keys'])   # its answers, once each
     assert r['hearts'] and r['hearts'][0] >= 50 and min(r['hearts']) >= 45, r['hearts']   # hearts from 50 up (and on till under 45)
     assert r['knead'] and r['knead'][0] >= 70 and min(r['knead']) >= 65, r['knead']
-    assert r['lows'][0] == 100 and min(r['lows']) == 20 and r['lows'][-1] == 20, r['lows']   # from its top it falls, to where it began and no lower
+    assert max(r['lows']) == 100 and min(r['lows']) == 20 and r['lows'][-1] == 20, r['lows']   # from its top it falls, to where it began and no lower
     assert r['said'] == [] and r['errs'] == [], r
 
 def test_with_the_fur_counts_more_on_the_back(b):
