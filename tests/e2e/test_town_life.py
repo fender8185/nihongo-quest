@@ -77,7 +77,9 @@ def test_people_stand_still_in_headless_chrome(b):
     assert r is True, r
 
 def test_people_stroll_about_their_spot(b):
-    r = json.loads(ev(b, "(async () => { " + FRESH + """ await go('town', 10);
+    # no chatter in its 14 s (gap, as the pairing tests below do): a pair's walk over to talk (小春 to 林 at 10:00, about one try in
+    # three) leaves their spot by design, and failed this test now and then since the pairs came (test.2 and test.3 alike)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ TOWNLIFE.gap = [99999, 99999]; await go('town', 10);
       const start = people().map(pos), out = [], blocks = walkBlocks('town');
       for (let i = 0; i < 45; i++) { await wait(300); people().forEach((el) => { const [X, Y] = pos(el), r = el.dataset.roam.split(',').map(Number);
         if (r.length === 2 && (Math.abs(X - +el.dataset.x) > r[0] + 2 || Math.abs(Y - +el.dataset.y) > r[1] + 2)) out.push([el.dataset.npc, X, Y]);
