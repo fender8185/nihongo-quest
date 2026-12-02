@@ -30,6 +30,11 @@ const SOBA = (() => {
   const genzoHere = (h = TOWNEV.now()) => (TOWNEV.whereIs('genzo', h, TOWNEV.today()) || {}).place === 'soba';
   const open = () => genzoHere();
   const serving = () => open() || CRUISE.opens('soba');
+  // come in by the door while 源三 is in by his hours (no tour's group on its way in with the hero): the camera on his counter from the
+  // first (LOOK: its middle, his menu over it, the hero's spot in sight on a phone's 390), and the hero walks in up to it (IN) — not left
+  // by the door with the shogi corner on the screen (2026-12-02, A6)
+  const welcome = () => genzoHere() && !CRUISE.bound('soba');
+  const LOOK = 60, IN = [8.2, 6.0];
   const sig = () => (serving() ? 's' : '');   // TOWNEV.sig of the castle and the shop: drawn anew as it opens or shuts
   // the hours it keeps, from 源三's there
   const shutSay = () => { const [a, b] = ((TOWN.CAST.genzo || {}).hours || []).find((x) => x[2] === 'soba') || [11, 14]; return `そば処しらさぎ ${a}:00〜${b}:00 營業。`; };
@@ -120,14 +125,14 @@ const SOBA = (() => {
       ${kitchen}${tags}${plaque}${clock}${windowArt()}${scroll}${door}${agari}${shoes}
       ${[7.0, 11.6, 16.2].map((u) => lamp(u, 3.4)).join('')}
     </svg>`;
-    // the kitchen's back counter: the stove and the noodles' pot steaming (sbnabe: boiling up when looked at), the bowls stacked, the
-    // つゆ's pot, the shichimi, the stacked せいろ at its end
+    // the kitchen's back counter: the stove and the noodles' pot steaming (sbnabe: boiling up when looked at) — its fire out and the pot cold
+    // while the shop is shut (2026-12-02, A8) — the bowls stacked, the つゆ's pot, the shichimi, the stacked せいろ at its end
     const [b0, b1, , bv1] = BACK, [pu, pv] = POT;
     const back = iBox('#6e4a30', b0, 0, 0, b1, bv1, 1.75, { top: '#a8825a', fv: '#5e3e24', fu: '#4e3220' })
       + iOnV(bv1, Array.from({ length: Math.floor((b1 - b0) / 1.6) }, (_, i) => `<rect x="${f(b0 + 0.2 + i * 1.6)}" y="-1.5" width="1.3" height=".55" fill="none" stroke="#3e2818" stroke-width=".04"/><rect x="${f(b0 + 0.75 + i * 1.6)}" y="-1.3" width=".2" height=".06" fill="#c9a06a"/>`).join(''))
-      + iBox('#2b2b33', pu - 0.6, 0.06, 1.75, pu + 0.6, 0.8, 1.98, { top: '#3a3a44' }) + (() => { const [x, y] = isoPt(pu, pv, 1.98); return `<ellipse cx="${r1(x)}" cy="${r1(y + 1)}" rx="15" ry="5" fill="#e8592e" opacity=".55"/>`; })()
+      + iBox('#2b2b33', pu - 0.6, 0.06, 1.75, pu + 0.6, 0.8, 1.98, { top: '#3a3a44' }) + (on ? (() => { const [x, y] = isoPt(pu, pv, 1.98); return `<ellipse cx="${r1(x)}" cy="${r1(y + 1)}" rx="15" ry="5" fill="#e8592e" opacity=".55"/>`; })() : '')
       + iCyl(pu, pv, 0.46, 1.98, 2.9, '#c9ccd2', '#e2e5ea') + iCylSh(pu, pv, 0.46, 1.98, 2.9, 0.16) + (() => { const [x, y] = isoPt(pu, pv, 2.9), rx = 0.46 * ISO.U * Math.SQRT2; return `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx * 0.86)}" ry="${r1(rx * 0.43)}" fill="#d8e6ea"/><ellipse cx="${r1(x)}" cy="${r1(y + 0.6)}" rx="${r1(rx * 0.62)}" ry="${r1(rx * 0.28)}" fill="#f4f8f8"/><path d="M${r1(x + rx * 0.4)} ${r1(y - 1)} l12 -16" stroke="#9aa0a8" stroke-width="1.6" stroke-linecap="round"/><rect x="${r1(x - rx - 3)}" y="${r1(y + 3)}" width="4" height="2.4" rx="1" fill="#9aa0a8"/><rect x="${r1(x + rx - 1)}" y="${r1(y + 3)}" width="4" height="2.4" rx="1" fill="#9aa0a8"/>`; })()
-      + `<g data-fx="sbnabe">${iSteam(pu, pv, 2.9, 0.4, 7)}${iSteam(pu - 0.2, pv, 2.95, 1.9, 6)}<g class="sb-boil">${[[-8, 0], [0, -4], [8, 1]].map(([dx, dy], i) => { const [x, y] = isoPt(pu, pv, 2.95); return `<ellipse class="sb-puff" cx="${r1(x + dx)}" cy="${r1(y - 10 + dy)}" rx="9" ry="6" fill="#fff" style="animation-delay:${(i * 0.18).toFixed(2)}s"/>`; }).join('')}</g></g>`
+      + `<g data-fx="sbnabe">${on ? iSteam(pu, pv, 2.9, 0.4, 7) + iSteam(pu - 0.2, pv, 2.95, 1.9, 6) : ''}<g class="sb-boil">${[[-8, 0], [0, -4], [8, 1]].map(([dx, dy], i) => { const [x, y] = isoPt(pu, pv, 2.95); return `<ellipse class="sb-puff" cx="${r1(x + dx)}" cy="${r1(y - 10 + dy)}" rx="9" ry="6" fill="#fff" style="animation-delay:${(i * 0.18).toFixed(2)}s"/>`; }).join('')}</g></g>`
       + [12.4, 13.2].map((u) => [0, 1, 2, 3].map((j) => iCyl(u, 0.45, 0.32, 1.75 + j * 0.16, 1.88 + j * 0.16, '#2f2a34', j === 3 ? '#c0442e' : '#3a3440')).join('')).join('')
       + iCyl(14.6, 0.45, 0.3, 1.75, 2.4, '#8a5a36', '#6a4428') + iCylSh(14.6, 0.45, 0.3, 1.75, 2.4, 0.14) + iCyl(14.6, 0.45, 0.12, 2.4, 2.5, '#6a4428', '#5a3a20')
       + iCyl(15.6, 0.42, 0.1, 1.75, 2.15, '#c8453a', '#a8302a') + iCyl(16.0, 0.42, 0.1, 1.75, 2.2, '#2f5a3a', '#3f6a48')
@@ -213,7 +218,7 @@ const SOBA = (() => {
   }
   const lines = (add) => add('genzo', SHOGI_SAY[0]);   // said aloud: the generator's (talkLines)
   return { BACK, COUNTER, TOP, STOOLS, AGARI, AG_H, TABLES, ZABUTON, SHOGI, KITCHEN, WIN, SCROLL, CLOCK, POT, TAGS, TAG_U, TAG_W, X0, X1, DOOR,
-    genzoHere, open, serving, sig, shutSay, spot, day, html: sobaHtml, front, sync, shogiTap, lines };
+    genzoHere, open, serving, welcome, LOOK, IN, sig, shutSay, spot, day, html: sobaHtml, front, sync, shogiTap, lines };
 })();
 
 // ---- what stands in the way: the kitchen and its counter, the stools before it, the shogi corner, the 小上がり ----
@@ -239,8 +244,11 @@ PLACE_USE.soba = (() => {
     { id: 'shogi', name: '將棋盤', box: isoBBox(SHOGI[0], SHOGI[1], SHOGI[2], SHOGI[3], 0, 1.0), kind: 'do', go: isoXY(2.4, 4.6), face: 'back turn', pose: 'look', open: (y) => SOBA.shogiTap(y) },
     { id: 'clock', name: '掛鐘', box: isoBBox(0, 0.1, CLOCK[0] - 0.6, CLOCK[0] + 0.6, CLOCK[1] - 1.2, CLOCK[1] + 0.6), kind: 'do', go: isoXY(0.9, 4.6), face: 'back turn flip', pose: 'look',
       pick: () => { const h = TOWNEV.now(); return ['いま なんじ…？', `掛鐘：${Math.floor(h)} 點 ${String(Math.floor((h % 1) * 60)).padStart(2, '0')} 分`]; } },
-    { id: 'nabe', name: '煮麵鍋', box: isoBBox(POT[0] - 0.7, POT[0] + 0.7, 0, 0.9, 1.75, 3.6), kind: 'do', go: isoXY(POT[0] + 1.2, 5.7), face: 'back turn', pose: 'look', say: 'ぐつぐつ…', fx: 'sbnabe', fxc: 'boil', ms: 2000,
-      toast: '煮麵的大鍋：滾水大火煮，蕎麥麵只煮一下下，撈起來就馬上沖冷水。' },
+    // the pot: boiling while the shop serves; shut, cold — nothing of boiling said, but when it opens, as its tags say (2026-12-02, A8: read
+    // as it is tapped, the room perhaps drawn while it was open: the hour's changes held while the hero sat)
+    { id: 'nabe', name: '煮麵鍋', box: isoBBox(POT[0] - 0.7, POT[0] + 0.7, 0, 0.9, 1.75, 3.6), kind: 'do', go: isoXY(POT[0] + 1.2, 5.7), face: 'back turn', pose: 'look', fxc: 'boil', ms: 2000,
+      get say() { return shut() ? 'じゅんびちゅう…' : 'ぐつぐつ…'; }, get fx() { return shut() ? '' : 'sbnabe'; }, get snd() { return shut() ? '' : undefined; },
+      toast: () => (shut() ? SOBA.shutSay() : '煮麵的大鍋：滾水大火煮，蕎麥麵只煮一下下，撈起來就馬上沖冷水。') },
     { id: 'mado', name: '窗戶', box: isoBBox(0, 0.1, WIN[0], WIN[1], WIN[2], WIN[3]), kind: 'do', go: isoXY(1.6, 6.0), face: 'back turn flip', pose: 'look', pick: () => (SOBA.day() ? ['おしろが みえる！', ''] : ['おしろが ひかってる…', '']) },
     { id: 'kakejiku', name: '掛軸', box: isoBBox(0, 0.1, SCROLL[0], SCROLL[1], SCROLL[2], SCROLL[3]), kind: 'do', go: isoXY(1.6, 9.8), face: 'back turn flip', pose: 'look',
       pick: () => ['いそがば まわれ…', '掛軸「急がば回れ」：源三最愛的諺語。越急的時候越要走穩當的路（欲速則不達）。'] }];

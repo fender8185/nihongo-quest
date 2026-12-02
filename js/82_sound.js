@@ -380,6 +380,7 @@ const USE_SND = {
   'izakaya.stool': 'cheers', 'izakaya.chabudai': 'cheers', 'izakaya.zabuton': 'cushion', 'izakaya.grill': 'sizzle', 'izakaya.taru': 'barrel'
 };
 function useSound(place, t) {
+  if (t.snd !== undefined) return [].concat(t.snd);   // a thing's own as it is now (そば処's pot: none while it is cold, 2026-12-02)
   const s = USE_SND[`${place}.${t.id.replace(/\d+$/, '')}`];
   if (s) return [].concat(s);
   if (t.kind === 'sit') return ['sit'];

@@ -150,6 +150,17 @@ test('a passenger may join on a trip still to be written (after the last, t and 
   assert.deepEqual(cr({ b: { from: 't1x', name: 'B' } }), ['cruise']);
   assert.deepEqual(cr({ b: { from: 't2', name: 'B' } }, [['b', 'はい。', '是。']]), ['cruise']);   // on t1 before joining
 });
+test('a cruise line (or a reply, as the hero says it) moves a passenger aboard or the hero to [X, Y], one or a list of them', () => {
+  const moved = (line) => kinds(check(town([ev()], { PLACES: ['town', 'beach', 'harbor'], CRUISE: { PEOPLE: { a: { from: 't1', name: 'A' } }, OFF: { a: [['m1', 'はい。', '是。']] }, SAY: {}, TRIPS: [{ id: 't1', u: 'm1', title: 't',
+    stops: [{ id: 's0', at: 'harbor', title: 't', hero: [0, 50], crowd: [40, 40], lines: [line], bye: true }] }] } }), DATA).filter((p) => !/reply choices/.test(p)));
+  const reply = (move) => ({ ask: '回答', opts: [['はい。', 1], ['いいえ。', 0, '不對']], pt: 'm1', move });
+  assert.deepEqual(moved(['a', 'はい。', '是。', { move: ['a', [10, 60]] }]), []);
+  assert.deepEqual(moved(['a', 'はい。', '是。', { move: [['hero', [10, 60]], ['a', [30, 60]]] }]), []);   // the two of them (t9's shrine steps)
+  assert.deepEqual(moved(reply([['hero', [10, 60]], ['a', [30, 60]]])), []);   // as the hero's reply is said
+  assert.deepEqual(moved(['a', 'はい。', '是。', { move: ['b', [10, 60]] }]), ['cruise']);   // no one aboard called b
+  assert.deepEqual(moved(['a', 'はい。', '是。', { move: [['hero', [10]]] }]), ['cruise']);   // not [X, Y]
+  assert.deepEqual(moved(reply(['zz', [10, 60]])), ['cruise']);
+});
 test('a cruise line sounds with a sound there is: a file, or one made in 82_sound.js — its name quoted when it has a dash', () => {
   const said = (snd) => kinds(check(town([ev()], { PLACES: ['town', 'beach', 'harbor'], CRUISE: { PEOPLE: {}, OFF: {}, SAY: {}, TRIPS: [{ id: 't1', u: 'm1', title: 't',
     stops: [{ id: 's0', at: 'harbor', title: 't', hero: [0, 50], crowd: [40, 40], lines: [['hero', 'はい。', '是。', { snd }]], bye: true }] }] } }), DATA).filter((p) => !/reply choices/.test(p)));

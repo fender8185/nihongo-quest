@@ -703,14 +703,15 @@ function renderOutside(view, place = 'yard') {
   const y = view.querySelector('.yard');
   y.dataset.house = state.house || ''; y.dataset.sig = TOWNEV.sig(place);
   ycam.x = yh.fromDoor ? 0 : yh.X; yardLayout(y);   // the camera on the hero (at the door, coming out)
-  if (PLACE_LOOK[place] !== undefined && !yh.fromDoor) { const m = Math.max(0, ycam.W / 2 - 70); yCamTo(y, Math.max(yh.X - m, Math.min(yh.X + m, PLACE_LOOK[place]))); }   // as near its sight as keeps him on the screen
+  const hold = Boolean(come && PLACE_HOLD[place] && PLACE_HOLD[place]());   // come in to a sight the camera keeps to as he walks in to it (そば処's counter, 源三 in)
+  if (PLACE_LOOK[place] !== undefined && !yh.fromDoor) { const m = Math.max(0, ycam.W / 2 - 70); yCamTo(y, hold ? PLACE_LOOK[place] : Math.max(yh.X - m, Math.min(yh.X + m, PLACE_LOOK[place]))); }   // as near its sight as keeps him on the screen
   const ro = new ResizeObserver(() => { if (!y.isConnected) { ro.disconnect(); return; } yardLayout(y); });
   ro.observe(y.querySelector('.sky'));
   if (yh.fromDoor && place === 'yard') { yh.fromDoor = false; yh.X = 0; yh.Y = 214; yh.back = false; yHeroPlace(y); setTimeout(() => yHeroWalk(y, [8, 150]), 260); }   // out of the door, onto the lawn (below the 進屋 tag)
   else if (come && place === 'yard' && a && YARD_FAR[a.from]) {   // home from the beach or the town: up the far path, then in over the lawn
     const h = y.querySelector('.yhero'); h.classList.add('out'); yHeroPlace(y);
     setTimeout(() => yFar(y, a.from, true, () => { [yh.X, yh.Y] = yToward(come[1], come[0], 110); yh.back = false; yHeroPlace(y); h.classList.remove('out'); yHeroWalk(y, come[1]); }), 120);   // in a few steps from where the far path left off
-  } else if (come) { yHeroPlace(y); setTimeout(() => yHeroWalk(y, come[1]), 200); if (PLACE_WIDE[place] && bus) yWide(y, PLACE_WIDE[place], 2400); }   // in along the path; off the bus at a sight too big for the screen: it whole first (not walking back down from 奥社)
+  } else if (come) { yHeroPlace(y); setTimeout(() => { yHeroWalk(y, come[1]); if (hold) YCAM.free = true; }, 200); if (PLACE_WIDE[place] && bus) yWide(y, PLACE_WIDE[place], 2400); }   // in along the path; off the bus at a sight too big for the screen: it whole first (not walking back down from 奥社)
   else yHeroPlace(y);
   if (place === 'yard') yWitch(y);
   ySnow(y, place);

@@ -724,10 +724,11 @@ def test_trip_eight_readies_the_festival_by_day_and_eats_at_the_stalls(b):
     assert r['res']['asks'] == r['asks'] and r['res']['first'] == r['asks'] and r['res']['grade'] == 5, r   # S
 
 # where each tourist stands that is no place to stand on 猫島 (during a talk): off its ground, in a thing, or on one of its cats on the
-# ground (NEKO.catBox: the cat's width, its ground line ± a little)
+# ground (NEKO.catBox: the cat's width, its ground line ± a little) — up the shrine's steps is a place to stand (FLIGHTS: ゆうた at its bell,
+# 2026-12-02, A5)
 NJ_BAD = """const njBad = () => { const cats = NEKO.GROUND_CATS.map((id) => { const [x0, , x1, y1] = NEKO.catBox(id); return [x0 - 600, x1 - 600, 370 - y1]; });
     return [...document.querySelectorAll('#view .tourist')].filter((e) => !e.matches('.bench, .kneel')).map((e) => [e.dataset.who, ...XY(e).map(Math.round)])
-      .filter(([, X, Y]) => Y < 14 || Y > walkTop('nekojima', X) || walkBlocks('nekojima').some((k) => yIn(k, [X, Y])) || cats.some(([a, c, g]) => X > a && X < c && Math.abs(Y - g) < 10)); };"""
+      .filter(([, X, Y]) => !yOnFlight('nekojima', [X, Y]) && (Y < 14 || Y > walkTop('nekojima', X) || walkBlocks('nekojima').some((k) => yIn(k, [X, Y])) || cats.some(([a, c, g]) => X > a && X < c && Math.abs(Y - g) < 10))); };"""
 
 def test_trip_nine_sails_to_the_cat_island_and_back(b):
     # spec §5, §2.3: t9「猫島」— 健・愛 lead (no one new); over in 健二's boat (⛵) to 猫島, he by his boat at every stop there; the
@@ -1305,6 +1306,160 @@ def test_a_reload_in_the_soba_shop_mid_trip_ten_takes_up_the_tour_with_genzo_at_
     assert r['withHim'] and r['gone'] and r['back'], r   # his hands at the noodles with him, and only with him
     assert r['after']['stop'] == 'tenshu' and r['place'] == 'castle' and r['errs'] == [], r   # out to the castle, 道山's map done: the keep next
     assert {k: r['after']['score'][k] for k in set_['score']} == set_['score'] and len(r['after']['score']) > len(set_['score']), r   # the replies before kept, the map's added
+
+# ---- who speaks, in sight (2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §4: A2–A5, A14) ----
+# t7–t10 played through at a phone's 390 × 844 — motion reduced, so everyone is at their spot at once, as the player sees them once they
+# have walked in; the tour's waits a twentieth — and every line looked at as it opens, the camera settled: whose it is (its 🔊's, else
+# its name), where they are drawn (their figure: the middle of their box, as a tap takes them; css .hero.npc::before) — for one a line
+# moves (move), where they stood as it opened (their transform before it, the observer's) — how much of it is on the screen, how much
+# of it is theirs and not someone's drawn over them (a 7 × 9 grid of points below the card: the first person under each), who carries
+# cr-speaking; at a reply to pick, who carries it; at t7's lunch the chef and his carving board; at t9's shrine ゆうた and the hero
+SPOKE = """const names = {}; [TOWN.CRUISE.PEOPLE, TOWN.CAST, TOWN.YATAI || {}].forEach((g) => Object.keys(g).forEach((k) => { names[g[k].name] = names[g[k].name] || k; }));
+  const said = (card) => { const j = card.querySelector('.talk-ja'); if (!j) return (card.querySelector('.talk-zh') || {}).textContent || ''; const q = j.cloneNode(true); q.querySelectorAll('rt, button').forEach((e) => e.remove()); return q.textContent.replace(/\\s+/g, ' ').trim(); };
+  const elOf = (id) => document.querySelector(`#view .tourist[data-who="${id}"]`) || document.querySelector(`#view .npc-${id}`) || document.querySelector(`#view [data-keeper="${id}"]`);
+  const fig = (e) => { const r = e.getBoundingClientRect(); return e.matches('[data-keeper]') ? [r.left, r.top, r.right, r.bottom] : [r.left + r.width * 0.27, r.top + r.height * 0.1, r.right - r.width * 0.23, r.bottom - r.height * 0.03]; };   // a stall's keeper: drawn into the land
+  const shown = (b) => { const w = Math.max(0, Math.min(b[2], innerWidth) - Math.max(b[0], 0)), h = Math.max(0, Math.min(b[3], innerHeight) - Math.max(b[1], 0)); return +((w * h) / ((b[2] - b[0]) * (b[3] - b[1]))).toFixed(2); };
+  const XYK = (t) => { const m = /translate\\(([-\\d.]+)px,\\s*([-\\d.]+)px\\)\\s*scale\\(([-\\d.]+)\\)/.exec(t || ''); return m ? [+m[1], -m[2], +m[3]] : null; };
+  const before = (e, was) => { const [X1, Y1, k1] = XYK(e.style.transform), [X0, Y0, k0] = XYK(was), r = e.getBoundingClientRect(), z = r.width / (120 * k1);   // their figure where their transform then had them
+    const fx = r.left + r.width / 2 + (X0 - X1) * z, fy = r.top + r.height * 200 / 210 - (Y0 - Y1) * z, w = 120 * k0 * z, h = 210 * k0 * z, L = fx - w / 2, T = fy - h * 200 / 210;
+    return [L + w * 0.27, T + h * 0.1, L + w * 0.77, T + h * 0.97]; };
+  const onTop = (e) => { const b = fig(e), c = document.querySelector('.talk-card'), cb = c ? c.getBoundingClientRect().bottom : 0; let self = 0, other = 0;
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 9; j++) { const x = b[0] + (b[2] - b[0]) * (i + 0.5) / 7, yy = b[1] + (b[3] - b[1]) * (j + 0.5) / 9;
+      if (x < 0 || x > innerWidth || yy < cb || yy > innerHeight) continue;
+      const who = document.elementsFromPoint(x, yy).map((h) => !h.closest('.talk') && h.closest('#view .tourist, #view .npc')).find(Boolean);
+      if (who === e) self++; else if (who) other++; }
+    return self + other ? +(self / (self + other)).toFixed(2) : null; };
+  const speaking = () => [...document.querySelectorAll('#view .cr-speaking')].map((e) => e.dataset.who || e.dataset.npc || e.dataset.keeper || (/npc-(\\w+)/.exec(e.getAttribute('class')) || [])[1] || e.getAttribute('class'));
+  const settle = async () => { const t0 = Date.now(); let last = null; while (Date.now() - t0 < 3000) { const x = Math.round(ycam.x * 10); if (!document.querySelector('#view .yworld.glide') && x === last) return; last = x; await wait(100); } };
+  const XY = (e) => e && XYK(e.style.transform).slice(0, 2).map(Math.round);
+  let moved = new Map();   // since the card now up was drawn: who moved, their transform before (motion reduced: a line's move there at once)
+  new MutationObserver((ms) => ms.forEach((m) => { if (m.type === 'childList') { if ([...m.addedNodes].some((n) => n.classList && n.classList.contains('talk-card'))) moved = new Map(); }
+    else if (m.target.matches('#view .tourist') && !moved.has(m.target)) moved.set(m.target, m.oldValue); })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'], attributeOldValue: true });
+  const looks = [], done = {}, left = {}, errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+  for (const [trip, h] of [['t7', 10], ['t8', 10], ['t9', 10], ['t10', 16]]) {
+    fast(); CRUISE.skipTo(trip); TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; location.hash = '#/harbor'; document.getElementById('view').innerHTML = ''; route(); await wait(300);
+    document.querySelector('.cruise-call').click(); await wait(100); document.querySelector('[data-act=cruise-start]').click();
+    let last = null; const t0 = Date.now();
+    while (!state.cruise.done[trip] && Date.now() - t0 < 120000) {
+      const card = document.querySelector('.talk-card');
+      if (card && card !== last) {
+        last = card; const on = state.cruise.on || {}, s = (CRUISE.current() || { stops: [] }).stops.find((x) => x.id === on.stop) || {}, o = { trip, stop: on.stop, place: y().dataset.place };
+        if (trip === 't9' && on.stop === 'jinja') Object.assign(o, { yuta: XY(elOf('yuta')), hero: [Math.round(yh.X), Math.round(yh.Y)] });
+        if (card.classList.contains('asking')) { o.ask = (card.querySelector('.talk-name span') || {}).textContent; o.speaking = speaking(); looks.push(o);
+          const k = right(card); if (!k) { looks.push({ stuck: o.ask }); break; } k.click(); await wait(15); continue; }
+        await settle(); if (document.querySelector('.talk-card') !== card) continue;
+        const nm = card.querySelector('.talk-name'), name = nm && nm.firstChild ? nm.firstChild.textContent : '', sb = card.querySelector('.talk-ja .talk-say');
+        const who = (sb && sb.dataset.who) || names[name] || (name === '我' ? 'hero' : name === 'みんな' ? 'all' : name), e = who !== 'hero' && who !== 'all' ? elOf(who) : null;
+        Object.assign(o, { who, said: said(card).slice(0, 24), speaking: speaking(), lost: Boolean(s.lost && s.lost[0] === who) });
+        if (e) { const was = moved.get(e), w = was && XYK(was), now = XYK(e.style.transform), moving = Boolean(w && now && Math.hypot(w[0] - now[0], w[1] - now[1]) > 1), b = moving ? before(e, was) : fig(e);
+          Object.assign(o, { box: b.map(Math.round), shown: shown(b), moved: moving, keeper: e.matches('[data-keeper]'), top: e.matches('[data-keeper]') ? null : onTop(e) }); }
+        else if (who !== 'hero' && who !== 'all') o.none = true;
+        if (trip === 't7' && on.stop === 'lunch') { const c = document.querySelector('#view .dn-chef'), hd = document.querySelector('#view .dn-hands'); o.chef = c ? shown(fig(c)) : null; o.board = hd ? shown((({ left, top, right, bottom }) => [left, top, right, bottom])(hd.getBoundingClientRect())) : null; }
+        looks.push(o); document.querySelector('.talk').click(); await wait(15); continue;
+      }
+      if (card) { await wait(20); continue; }
+      const m = document.querySelector('#view .cr-takahashi .ev-mark'); if (m) { m.closest('.tourist').click(); await wait(40); continue; }
+      await wait(50);
+    }
+    done[trip] = Boolean(state.cruise.done[trip]); await wait(200); left[trip] = speaking();   // the trip over: no one marked speaking
+    const box = document.querySelector('.cr-result'); if (box) box.querySelector('.crr-ok').click(); await wait(150);
+    while (document.querySelector('.talk-card')) { document.querySelector('.talk').click(); await wait(30); }   // 高橋's word with the pay
+  }
+  return JSON.stringify({ looks, done, left, errs });"""
+_SPOKE = {}
+
+def spoke(b):
+    # played once per run: the four trips take a minute or two (the tests below each read what they need of it)
+    if not _SPOKE:
+        out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + RIGHT + SPOKE + " })()")], timeout=600)
+        r = json.loads(out[-1])
+        assert r['errs'] == [] and all(r['done'].values()) and not any('stuck' in o for o in r['looks']), {k: r[k] for k in ('errs', 'done')}
+        _SPOKE.update(r)
+    return _SPOKE
+
+def test_the_speaker_comes_to_the_front_while_talking(b):
+    # A2, generic (every trip; looked at on t7–t10): a tour line's speaker — a passenger, 高橋, or someone of the town (健二, 源三, 千早, a
+    # stall's keeper) — carries cr-speaking (drawn over those about them, a ▼ over the head) while the line is up and not a moment after:
+    # no one at a reply to pick, nor when the hero or all of them speak, nor once the trip is over; and on top where they are drawn
+    r = spoke(b)
+    lines = [o for o in r['looks'] if 'who' in o]
+    assert len(lines) > 200 and not [o for o in lines if o.get('none')], [o for o in lines if o.get('none')][:5]   # every speaker drawn there
+    wrong = [o for o in lines if o['speaking'] != ([] if o['who'] in ('hero', 'all') else [o['who']])]
+    assert not wrong, (len(wrong), wrong[:6])   # the speaker only, the one before let go
+    asks = [o for o in r['looks'] if 'ask' in o]
+    assert asks and all(o['speaking'] == [] for o in asks), [o for o in asks if o['speaking']][:5]   # a reply to pick: no one
+    assert r['left'] == {'t7': [], 't8': [], 't9': [], 't10': []}, r['left']   # the trip over: no one
+    hidden = [o for o in lines if o.get('top') is not None and o['top'] < 0.7]
+    assert not hidden, (len(hidden), hidden[:6])   # on top of the clump: 70 % of their figure and more theirs
+
+def test_t7_to_t10_speakers_are_in_frame(b):
+    # A3: at 390 × 844 each line's speaker is on the screen as it opens — their figure 60 % in or more — but for one lost far off at the
+    # stop (t10's 道山 on the phone from the castle's maze)
+    r = spoke(b)
+    out = [o for o in r['looks'] if 'shown' in o and not o['lost'] and o['shown'] < 0.6]
+    assert not out, (len(out), out[:6])
+
+def test_the_t7_chef_is_in_view_at_lunch(b):
+    # A4: at t7's lunch in レストラン かもめ, the chef and his carving board in the 390 frame all the time they talk about him
+    r = spoke(b)
+    lunch = [o for o in r['looks'] if o['trip'] == 't7' and o['stop'] == 'lunch' and 'who' in o]
+    assert lunch and all(o['chef'] is not None and o['chef'] >= 0.95 and o['board'] is not None and o['board'] >= 0.95 for o in lunch), [(o['who'], o['chef'], o['board']) for o in lunch]
+
+# 猫島's shrine: its steps (NEKO.STEPS) — the top step's band, where one stands at the top: [X0, X1, Y0, Y1] in the hero's units
+STEPS_TOP = """const ST = NEKO.STEPS, F = NEKO.F, hs = (F - ST.top) / ST.n, TOP = [ST.x - 600 - ST.w1 / 2, ST.x - 600 + ST.w1 / 2, 370 - ST.top - hs, 370 - ST.top + 4];
+  const onTop = ([X, Y]) => X >= TOP[0] && X <= TOP[1] && Y >= TOP[2] && Y <= TOP[3];"""
+
+def test_the_neko_shrine_bell_is_rung_at_the_top(b):
+    # A5: t9's ねこの 神社 — ゆうた and the hero go up the stone steps to ring its bell (それっ！, its ask to put their hands together after) and
+    # come back down to the others; off a tour, 貓神社 tapped walks the hero up to the top as well — up its steps, not over the bank beside
+    # them (each point of his way above the quay's top within the steps), and down them again to go anywhere else
+    r = spoke(b)
+    top = json.loads(ev(b, "(async () => { " + STEPS_TOP + " return JSON.stringify(TOP); })()"))
+    j = [o for o in r['looks'] if o['trip'] == 't9' and o['stop'] == 'jinja']
+    on = lambda q: q and top[0] <= q[0] <= top[1] and top[2] <= q[1] <= top[3]
+    ring = next((k for k, o in enumerate(j) if o.get('who') == 'yuta' and 'それ' in o['said']), None)
+    assert ring is not None and j[ring + 1].get('ask'), [(o.get('who'), o.get('said'), o.get('ask')) for o in j]
+    for o in j[ring:ring + 2]:
+        assert on(o['yuta']) and on(o['hero']), (top, o)   # at the top for the bell and the hands put together
+    back = next((o for o in j[ring + 2:] if o.get('who') == 'ai'), None)
+    assert back and back['yuta'][1] <= 128 and back['hero'][1] <= 128, back   # down again with the others as 愛 says her wish
+    # off a tour (t9 done, brought by 健二): 貓神社 tapped by a finger at its middle
+    out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + STEPS_TOP + """ window.matchMedia = mm;   // real motion: the walk itself looked at
+        state.cruise.done = { t9: '2026-11-09' }; saveState(); localStorage.setItem('nq_neko', '1'); TOWNLIFE.still = true;
+        await go('nekojima'); yCamTo(y(), NEKO.STEPS.x - 600); await wait(200);
+        const btn = y().querySelector('.use-btn[data-use="jinja"]'), r = btn.getBoundingClientRect(), mid = [r.left + r.width / 2, r.top + r.height / 2];
+        window.__mid = mid; window.__way = []; const look = () => { window.__way.push([yh.X, yh.Y]); if (window.__way.length < 3000) requestAnimationFrame(look); }; requestAnimationFrame(look);
+        return JSON.stringify({ mid, hit: document.elementFromPoint(...mid) === btn }); })()"""),
+      ("tap", "window.__mid"),
+      ("eval", "(async () => { " + STEPS_TOP + """ const wait = (ms) => new Promise(q => setTimeout(q, ms)), y = () => document.querySelector('#view .yard');   // (motion as it is: real)
+        const until = async (f, ms = 20000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(50); return f(); };
+        await until(() => !document.querySelector('#view .yhero.walk, #view .yhero.run') && onTop([yh.X, yh.Y]), 6000); await wait(400);
+        const at = [Math.round(yh.X), Math.round(yh.Y)], up = window.__way.slice(); window.__way.length = 0;
+        yHeroWalk(y(), [-300, 60]); await until(() => !document.querySelector('#view .yhero.walk, #view .yhero.run'), 6000); await wait(200);
+        const half = (Y) => (ST.w0 + (ST.w1 - ST.w0) * Math.max(0, Math.min(1, (Y - (370 - F)) / (F - ST.top)))) / 2 + 2;   // the steps' half width that high up
+        const down = window.__way.slice(), off = (w) => w.filter(([X, Y]) => Y > walkTop('nekojima', X) + 2 && Math.abs(X - (ST.x - 600)) > half(Y));
+        return JSON.stringify({ at, onTop: onTop(at), upOff: off(up).length, downOff: off(down).length, end: [Math.round(yh.X), Math.round(yh.Y)] }); })()""")], timeout=120)
+    first, after = json.loads(out[0]), json.loads(out[-1])
+    assert first['hit'], first   # its middle takes a finger's tap
+    assert after['onTop'] and after['upOff'] == 0, after   # up at the top, by the steps
+    assert after['downOff'] == 0 and after['end'][1] <= 128, after   # down the steps again on the way elsewhere
+
+def test_ais_reply_waits_for_kens_bubble(b):
+    # A14: 健 and 愛 step off the gangway one after the other — his word to her and hers back (OFF, every unit) — and her bubble comes up
+    # only once his has gone, never both at once (each new one is raised over the one before it: the reply would read first). Their
+    # words stepping off by what they say (the chatter about them may give either a word of their own meanwhile)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ const seen = [], plain = (s) => s.replace(/\\{([^|}]+)\\|[^}]*\\}/g, '$1').replace(/\\s+/g, '');
+      const off = (id) => plain(TOWN.CRUISE.OFF[id].filter((l) => TOWNEV.unitIdx(l[0]) <= TOWNEV.unitIdx('m7')).pop()[1]), words = { 'cr-ken': off('ken'), 'cr-ai': off('ai') };
+      const said = (n) => { const q = n.cloneNode(true); q.querySelectorAll('rt').forEach((e) => e.remove()); return q.textContent.replace(/\\s+/g, ''); };
+      const our = (n) => n.classList && n.classList.contains('ysay') && words[n.dataset.who] !== undefined && said(n) === words[n.dataset.who];
+      new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => { if (our(n)) seen.push(['+', n.dataset.who, Date.now()]); }); m.removedNodes.forEach((n) => { if (our(n)) seen.push(['-', n.dataset.who, Date.now()]); }); }))
+        .observe(document.getElementById('view'), { childList: true, subtree: true });
+      CRUISE.skipTo('t7'); await go('harbor'); document.querySelector('.cruise-call').click(); await wait(100); document.querySelector('[data-act=cruise-start]').click();
+      await until(() => seen.filter((x) => x[0] === '-').length >= 2 || document.querySelector('.talk-card'), 25000);
+      return JSON.stringify(seen); })()"""))
+    ev_ = [(k, w) for k, w, _ in r]
+    assert ('+', 'cr-ken') in ev_ and ('+', 'cr-ai') in ev_, r   # each says their word stepping off
+    assert ev_.index(('+', 'cr-ai')) > ev_.index(('-', 'cr-ken')), r   # hers once his is gone
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 

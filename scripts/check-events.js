@@ -176,6 +176,8 @@ function check(T, D, opts = {}) {
       if (t.needs && !ids.has(t.needs)) bad('ref', where, `needs no event ${t.needs}`);
       if (t.join && (!people[t.join] || people[t.join].from !== t.id)) bad('cruise', where, `${t.join} does not join on it`);
       const aboard = (id) => Boolean(people[id]) && tIdx(people[id].from) >= 0 && tIdx(people[id].from) <= k;
+      // a line's move (as it is said; a reply's: as the hero says it): [who, [X, Y]] or a list of them — a passenger aboard, or the hero
+      const moveOk = (m) => Array.isArray(m) && (Array.isArray(m[0]) ? m : [m]).every((q) => Array.isArray(q) && (q[0] === 'hero' || aboard(q[0])) && Array.isArray(q[1]) && q[1].length === 2 && q[1].every(Number.isFinite));
       // who may speak at a stop: the hero, all of them, someone of the town (brought out: cast), a stall keeper at their stall — a stop
       // of the place it stands at (YATAI at), the 朝市's a stop it stands for (market) — a passenger already aboard
       const sayer = (s) => (id, at) => {
@@ -201,10 +203,11 @@ function check(T, D, opts = {}) {
         if (s.eat !== undefined && (s.eat !== true || s.room)) bad('cruise', sw, 'eat: true is a meal out of doors (in a room: seat)');
         talkLines(s.lines, u, sw, sayer(s));
         (s.lines || []).forEach((l, i) => {
+          if (!Array.isArray(l) && l.move !== undefined && !moveOk(l.move)) bad('cruise', `${sw}#${i}`, 'move is [a passenger aboard or the hero, [X, Y]], or a list of them');
           if (!Array.isArray(l) || l[3] === undefined) return;
           const o = l[3], at = `${sw}#${i}`;
           if (!o || typeof o !== 'object' || Object.keys(o).some((x) => !['snd', 'cry', 'move'].includes(x))) { bad('cruise', at, 'a line\'s fourth is { snd, cry, move }'); return; }
-          if (o.move !== undefined && (!Array.isArray(o.move) || !aboard(o.move[0]) || !Array.isArray(o.move[1]))) bad('cruise', at, 'move is [a passenger aboard, [X, Y]]');
+          if (o.move !== undefined && !moveOk(o.move)) bad('cruise', at, 'move is [a passenger aboard or the hero, [X, Y]], or a list of them');
           if (o.snd !== undefined && !SOUNDS.has(o.snd)) bad('ref', at, `no sound ${o.snd}`);
           if (o.cry !== undefined && !CRIES.has(o.cry)) bad('ref', at, `no cry ${o.cry}`);
         });

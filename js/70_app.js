@@ -213,7 +213,9 @@ function sceneTick() {
 // a minute on (or back in the app): the clock, and out and about the town as the hour has it — people gone home, shops shut (TOWNEV)
 // the scene kept as it is while a talk is open or a 外場 shift is going (2026-11-15, the final review: 20:00 drew らいらいけん anew
 // under a shift — 黄 gone, the customers with him — and it could not be finished; a shift begun before closing runs to its end)
-const sceneHeld = () => TALK.on() || (typeof HALL === 'object' && HALL.on());
+// — and while the hero sits (2026-12-02, A8: そば処 drawn anew at 14:00 under him stood him up, 源三 gone from his counter): till he gets up
+// and is where he goes (yStood)
+const sceneHeld = () => TALK.on() || (typeof HALL === 'object' && HALL.on()) || (typeof yh === 'object' && Boolean(yh.use));
 function sceneMinute() {
   sceneTick();
   const yd = document.querySelector('#view .yard');

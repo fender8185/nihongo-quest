@@ -40,6 +40,7 @@ const NEKO = (() => {
     { x: 908, w: 58, h: 62, roof: '#6a8a5a', wall: '#776652', shed: 1 }];
   const STONE = [672, 738, 26];   // the stone wall before the first house: from x, to x, how high
   const STEPS = { x: 1046, top: 166, n: 7, w0: 96, w1: 52 };   // the stone steps up to the shrine: their middle, the landing's edge
+  const BELL = [STEPS.x - 600, 370 - STEPS.top - (F - STEPS.top) / STEPS.n / 2];   // where one rings its bell: on the top step, in the hero's units
   const STATUES = [1000, 1092], LANTERN = 968;
   // the cats: [x, y (the ground or the thing under it), size, facing (1 right, -1 left)]
   const CAT_AT = { tora: [490, 170, 0.74, 1], mike: [704, 236 - STONE[2], 0.78, -1], kuro: [786, 330, 1.18, 1], shiro: [990, 266, 0.86, -1], chatora: [124, 306, 1.1, 1],
@@ -348,7 +349,8 @@ const NEKO = (() => {
       ${[[WALL.x0 + 6, F + 1], [STEPS.x - 70, F + 1], [STEPS.x + 64, F + 1], [HOUSES[0].x - 4, F + 1], [HOUSES[2].x + 60, F + 1]].map(([x, y]) => `<path d="M${x} ${y} q2 -9 4 -2 M${x + 4} ${y} q3 -7 5 0 M${x + 8} ${y} q1 -6 3 0" fill="none" ${S('#7f9d6c')} stroke-width="1.6"/>`).join('')}
       <rect x="-20" y="${F}" width="1240" height="134" fill="#fff" style="opacity:calc(.05 * var(--day))"/>`;
   }
-  // gulls over the sea (as the deck's: a beat of the wings, a long glide about)
+  // gulls over the sea (as the deck's: a beat of the wings, a long glide about) — by day only, as their cries (css nj-gulls: by the light;
+  // 2026-12-02, A11: they flew over the island at night)
   const gull = (x, y, k) => `<g transform="translate(${x} ${y})"><g class="fx-gull" style="animation-delay:-${k * 5.5}s;animation-duration:${16 + k * 3}s"><g class="fx-wing gullwing" style="animation-delay:-${k * 0.2}s"><path d="M-13 0 q6.5 -8 13 0 q6.5 -8 13 0" ${S('#f6f6f2')} stroke-width="2.8" fill="none"/></g></g></g>`;
 
   function html() {
@@ -358,7 +360,7 @@ const NEKO = (() => {
     return `<svg class="land tall nj-land" viewBox="0 -400 1200 770" preserveAspectRatio="xMidYMax slice">${GLOW_DEFS}
         ${sea()}${hill()}${pine()}${boat()}${seawall()}${stack()}${netHeap()}${village()}${pole()}${shrine()}${ground()}
         ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${back}
-        ${gull(120, -60, 0)}${gull(380, -120, 1)}${gull(860, -150, 2)}
+        <g class="nj-gulls">${gull(120, -60, 0)}${gull(380, -120, 1)}${gull(860, -150, 2)}</g>
       </svg>
       ${benchProps(BENCH.x, BENCH.y, BENCH.foot)}
       ${HAKO.map(([x, c]) => landProp(370 - HAKO_TOP - 22, `${groundShade(x + 20, HAKO_TOP + 23, 22, 2.4)}${crate(x, HAKO_TOP, c, 1)}`, null, [x - 2, HAKO_TOP - 2, x + 42, HAKO_TOP + 26])).join('')}
@@ -500,6 +502,8 @@ const NEKO = (() => {
   // the island gone, and the strolls and doings begun
   function mount(yard, place) {
     halt();
+    if (place === 'harbor' && landing === 'harbor') ashore();
+    landing = '';
     if (place !== 'nekojima') return;
     const m = M = { yard, el: {}, t: new Map(), raf: 0, held: {}, played: new Set() };
     Object.keys(CAT_AT).forEach((id) => { const fx = yard.querySelector(`.land [data-fx="${FX(id)}"]`); if (fx) m.el[id] = { fx, g: fx.firstElementChild, cat: fx.querySelector('.nj-cat'), svg: fx.ownerSVGElement, btn: yard.querySelector(`.use-btn[data-use="${id}"]`), t: PLACE_USE.nekojima.find((q) => q.id === id && q.fxc) }; });
@@ -524,9 +528,13 @@ const NEKO = (() => {
   const met = (id, place) => place === 'harbor' && sailed() && id === (TOWN.FERRY || {}).who;
   // (nq_neko changed as the screen has faded out, not before: a redraw of the island meanwhile — the talk closing draws the hour's changes —
   // would find it shut and land him on the harbour, his way off the boat lost)
+  let landing = '';   // where his boat has just brought the hero (ride → mount)
   function ride(to) {
-    CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; go(PLACE_ROUTE[to]); });
+    CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; landing = to; go(PLACE_ROUTE[to]); });
   }
+  // back at the harbour in his boat: 健二 comes off it with the hero, a step behind him by the boat, then over to his net in his hours there
+  // or off along the quay out of them (TOWNLIFE.land; 2026-12-02, A12: he stood at his net off the screen already, or was gone after 14:00)
+  function ashore() { const F2 = TOWN.FERRY, way = WAYS['boat>harbor']; if (!F2 || !way || touring()) return; const [X, Y] = way.in()[0]; TOWNLIFE.land(F2.who, [X - 30, Y - 6]); }
   // 健二's question, when he has one (TOWNEV.talk): at the harbour in his hours there (10–14 by CAST.kenji.hours, asked of now — not
   // merely that he is drawn there) once that trip is done, to sail over; on the island he brought the hero to, to sail back; none on a
   // tour — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
@@ -547,12 +555,14 @@ const NEKO = (() => {
   const shutSay = () => (sailed() ? '猫島只能坐健二的船去：10:00〜14:00 到漁港找他。' : '猫島只能坐船去。');
   // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
-  return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
+  return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, BELL, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
     COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
     SPOTS, where, mount, strollNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // the cats about (2026-12-02): strollNow and setPace for tests
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
+// ---- the stone steps up to the shrine: a way up off the quay (FLIGHTS, 2026-12-02, A5) — to its bell on the top step and down again ----
+FLIGHTS.nekojima = [{ x: NEKO.STEPS.x - 600, w0: NEKO.STEPS.w0, w1: NEKO.STEPS.w1, foot: 370 - NEKO.F, top: 370 - NEKO.STEPS.top }];
 // ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates ----
 WALK_BLOCK.nekojima = [[NEKO.BENCH.x - 604, NEKO.BENCH.x - 506, NEKO.BENCH.foot - 6, NEKO.BENCH.foot + 12],
   [NEKO.HAKO[0][0] - 604, NEKO.HAKO[1][0] + 44 - 600, 370 - NEKO.HAKO_TOP - 22 - 4, 370 - NEKO.HAKO_TOP - 22 + 16]];
@@ -596,7 +606,8 @@ PLACE_USE.nekojima = (() => {
     { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + 90, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
     { id: 'teibo', name: '堤防', box: [WALL.x0, WALL.top - 10, WALL.x1, F], kind: 'sit', seats: [20, 58, 96, 134].map((d) => WALL.x0 + d - 600), top: 370 - WALL.top, dep: 130, say: 'うみの かぜ…' },
     { id: 'hako', name: '魚箱', box: [HAKO[0][0], HAKO_TOP - 6, HAKO[1][0] + 40, HAKO_TOP + 24], kind: 'sit', seats: HAKO.map(([x]) => x + 20 - 600), top: 370 - HAKO_TOP, dep: 370 - HAKO_TOP - 22 },
-    { id: 'jinja', name: '貓神社', box: [STEPS.x - 64, STEPS.top - 60, STEPS.x + 64, F], kind: 'do', go: [STEPS.x - 600, 124], back: 1, pose: 'bow', say: 'カランカラン', then: 'パンパン 🙏', fx: 'njJinja', fxc: 'nj-ring', ms: 2000,
+    // up its steps to the top (FLIGHTS: by their foot), its bell rung there, not from below (2026-12-02, A5)
+    { id: 'jinja', name: '貓神社', box: [STEPS.x - 64, STEPS.top - 60, STEPS.x + 64, F], kind: 'do', go: NEKO.BELL.slice(), back: 1, pose: 'bow', say: 'カランカラン', then: 'パンパン 🙏', fx: 'njJinja', fxc: 'nj-ring', ms: 2000,
       toast: '貓神社：島上的漁夫把貓當成守護神，祈求大漁和出海平安。兩邊不是狛犬，是一對石頭刻的貓（狛猫）；祠前放著大家供奉的小招財貓。' },
     { id: 'fuda', name: '牌子', box: [SIGN[0] - 4, SIGN[1] - 4, SIGN[0] + SIGN[2] + 4, SIGN[1] + SIGN[3] + 4], kind: 'do', go: [SIGN[0] + SIGN[2] / 2 - 600, 124], back: 1, pose: 'look', say: 'えさは だめ…',
       toast: '手寫的牌子：「ねこに えさを あげないで ください」——請不要餵貓。' },

@@ -519,6 +519,93 @@ def test_the_shogi_board_has_genzos_word_only_when_he_is_in(b):
     assert r['out'] and r['out']['who'] == '' and r['out']['pops'] and r['out']['toasts'], r['out']   # away: the board only looked at
     assert r['errs'] == [], r
 
+# ---- the review round's fixes (2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §3.1, §4) ----
+# where someone is drawn (their figure: the middle of their box, as a tap takes them) and how much of it is on the screen; a button's
+# middle (window.__mid, for the trusted tap after) and whether a finger there would land on it
+SEEN = """const fig = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width * 0.27, r.top + r.height * 0.1, r.right - r.width * 0.23, r.bottom - r.height * 0.03]; };
+  const shown = (e) => { if (!e) return 0; const b = fig(e), w = Math.max(0, Math.min(b[2], innerWidth) - Math.max(b[0], 0)), h = Math.max(0, Math.min(b[3], innerHeight) - Math.max(b[1], 0)); return +((w * h) / ((b[2] - b[0]) * (b[3] - b[1]))).toFixed(2); };
+  const aim = (btn) => { const r = btn.getBoundingClientRect(); window.__mid = [r.left + r.width / 2, r.top + r.height / 2]; return document.elementFromPoint(...window.__mid) === btn; };"""
+
+def test_entering_soba_in_genzos_hours_shows_him(b):
+    # A6: at 12:00 (源三's hours there) the shop's door on 白鷺城's map tapped by a finger: on a phone's 390 × 844 the room opens on its
+    # counter — 源三 behind it on the screen from the moment the room is drawn — and the hero walks in to it, in sight there too
+    out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + SBKIT + SEEN + """ window.matchMedia = mm;   // real motion: the walk in
+        await go('castle', 12); const btn = y().querySelector('.use-btn[data-use="soba"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2); await wait(300);
+        return JSON.stringify({ hit: aim(btn) }); })()"""),
+      ("tap", "window.__mid"),
+      ("eval", "(async () => { " + SEEN + """ const wait = (ms) => new Promise(q => setTimeout(q, ms)), y = () => document.querySelector('#view .yard');
+        const until = async (f, ms = 20000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await wait(30); return f(); };
+        await until(() => y() && y().dataset.place === 'soba', 8000); await wait(60); const genzo = () => y().querySelector('.npc-genzo'), first = shown(genzo());
+        await until(() => !y().querySelector('.yhero.walk, .yhero.run'), 6000); await wait(1200);
+        return JSON.stringify({ place: y().dataset.place, h: TOWNEV.now(), first, genzo: shown(genzo()), hero: shown(y().querySelector('.yhero')) }); })()""")], timeout=120)
+    tap, r = json.loads(out[0]), json.loads(out[-1])
+    assert tap['hit'] and r['place'] == 'soba' and r['h'] == 12, (tap, r)
+    assert r['first'] >= 0.95 and r['genzo'] >= 0.95, r   # 源三 on the screen as the room opens, and still once the hero is in
+    assert r['hero'] >= 0.6, r   # the hero walked in to the counter, in sight
+
+def test_soba_is_not_redrawn_while_the_hero_sits_and_the_pot_is_cold_out_of_hours(b):
+    # A8: sat at the counter at 13:30, the clock past 14:00 (源三's hours over) does not draw the room anew under him — 源三 stays, he stays
+    # sat — till he gets up: then it is (源三 gone). Out of 源三's hours the pot does not steam, and tapped (a finger at its middle) it
+    # says nothing of boiling: no 「ぐつぐつ…」, no boil, its toast not about the boiling water
+    out = b.run([("metrics", (390, 844)), ("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + SBKIT + SEEN + """ await go('soba', 13.5);
+        const yard0 = y(), steam = () => y().querySelectorAll('[data-fx="sbnabe"] .fx-steam').length;
+        useThing(y(), PLACE_USE.soba.find((q) => q.id === 'stool0')); await wait(300); const sat = !!y().querySelector('.yhero.bench'), steamed = steam();
+        TOWNEV.clock = { h: 14.05, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(400);
+        const held = { same: y() === yard0, genzo: !!genzo(), sat: !!y().querySelector('.yhero.bench') };
+        yHeroWalk(y(), isoXY(9, 9.5)); await until(() => y() !== yard0, 4000); await wait(300);   // up and over the floor
+        const after = { redrawn: y() !== yard0, genzo: !!genzo(), steam: steam() };
+        const btn = y().querySelector('.use-btn[data-use="nabe"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2); await wait(200);
+        toasts.length = 0; pops.length = 0; window.__fx = []; new MutationObserver((ms) => ms.forEach((m) => { if (m.target.dataset && m.target.dataset.fx === 'sbnabe' && m.target.classList.length) window.__fx.push([...m.target.classList].join('.')); })).observe(y(), { attributes: true, attributeFilter: ['class'], subtree: true });
+        window.__spy = { toasts, pops };
+        return JSON.stringify({ sat, steamed, held, after, hit: aim(btn) }); })()"""),
+      ("tap", "window.__mid"),
+      ("eval", """(async () => { await new Promise((q) => setTimeout(q, 2200));
+        return JSON.stringify({ pops: window.__spy.pops.slice(), toasts: window.__spy.toasts.slice(), fx: window.__fx.slice(), steam: document.querySelectorAll('#view [data-fx="sbnabe"] .fx-steam').length }); })()""")], timeout=120)
+    r, tap = json.loads(out[0]), json.loads(out[-1])
+    assert r['sat'] and r['steamed'] > 0, r   # at 13:30: sat at the counter, the pot steaming
+    assert r['held'] == {'same': True, 'genzo': True, 'sat': True}, r['held']   # 14:00 while he sits: not drawn anew
+    assert r['after']['redrawn'] and not r['after']['genzo'] and r['after']['steam'] == 0, r['after']   # up: drawn anew, 源三 gone, the pot cold
+    assert r['hit'] and tap['steam'] == 0 and tap['fx'] == [], (r, tap)   # tapped: no steam, no boiling up
+    assert 'ぐつぐつ…' not in tap['pops'] and not any(w in t for t in tap['toasts'] for w in ('滾', '煮麵', 'ぐつぐつ')), tap   # nothing said of boiling
+
+def test_kenji_lands_with_you_back_from_the_island(b):
+    # A12: back from 猫島 in 健二's boat (the boat>harbor arrival), he comes off it with the hero — by the boat as the harbour is drawn — then
+    # walks over to his net in his hours there (12:00), or off along the quay out of them (16:00: gone a while later)
+    r = json.loads(ev(b, "(async () => { " + FRESH + NJKIT + """ window.matchMedia = mm; TOWNLIFE.still = false;   // real motion, the town's people about
+      state.town.seen = { kenji: 1 }; state.cruise.done.t9 = '2026-11-09'; saveState(); const net = TOWN.SPOTS.harbor.net, land = WAYS['boat>harbor'].in()[0], out = {};
+      for (const h of [12, 16]) {
+        localStorage.setItem('nq_neko', '1'); await go('nekojima', h); NEKO.ride('harbor');
+        await until(() => y() && y().dataset.place === 'harbor', 8000); await wait(80); const first = on();
+        await wait(5000); out[h] = { first, later: on(), hero: [Math.round(yh.X), Math.round(yh.Y)] };
+      }
+      return JSON.stringify({ out, net: [net.X, net.Y], land }); })()"""))
+    noon, late, net, land = r['out']['12'], r['out']['16'], r['net'], r['land']
+    for x in (noon, late):
+        assert x['first'] and abs(x['first'][0] - land[0]) < 70 and abs(x['first'][1] - land[1]) < 40, r   # off the boat with the hero
+    assert noon['later'] and abs(noon['later'][0] - net[0]) <= 20 and abs(noon['later'][1] - net[1]) <= 14, r   # then over to his net (12:00: his hours there)
+    assert late['later'] is None, r   # 16:00: off along the quay, gone
+
+def test_no_gulls_on_the_island_at_night(b):
+    # A11: 猫島's gulls fly over its sea by day only (as its gulls' cries do: SND's day layer) — by the light the island is drawn in
+    # (永晝 at noon, 永夜 at 20:00; 跟著時間 follows the phone's own clock, which a test cannot set)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ localStorage.setItem('nq_neko', '1'); state.cruise.done.t9 = '2026-11-09'; saveState();
+      const vis = (e) => { for (let q = e; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.02) return false; } return true; };
+      const gulls = () => [...y().querySelectorAll('.nj-land .fx-gull')].filter(vis).length;
+      await go('nekojima', 12, 'day'); const day = gulls(); await go('nekojima', 20, 'night'); const night = gulls();
+      return JSON.stringify({ day, night }); })()"""))
+    assert r['day'] >= 2 and r['night'] == 0, r
+
+def test_the_cruise_toast_is_not_shown_on_the_island(b):
+    # the ship far out off the harbour (t10's, waiting): its toast 「漁港外的海上，好像來了一艘好大的郵輪！」 never comes up on 猫島 (over the
+    # cats' strip), and is still told where the harbour's sea is in view — at the harbour itself after
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ const toasts = [], realT = toast; toast = (m, ms) => { toasts.push(m); return realT(m, ms); };
+      CRUISE.skipTo('t10'); localStorage.setItem('nq_neko', '1'); localStorage.removeItem('nq_cruise_told');
+      await go('nekojima', 12); await wait(300); const isle = toasts.slice(); await go('harbor', 12); await wait(300); const harbor = toasts.slice(isle.length);
+      toast = realT; return JSON.stringify({ waiting: (CRUISE.waiting() || {}).id, isle, harbor }); })()"""))
+    assert r['waiting'] == 't10', r
+    assert not any('郵輪' in t for t in r['isle']), r   # not on the island
+    assert r['harbor'] == ['海上有一艘好大的郵輪！點它看看。'], r   # told at the harbour
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":

@@ -192,6 +192,40 @@ const CRUISE = (() => {
     const [X, Y] = p.pos;
     p.el.style.transform = `translate(${X.toFixed(1)}px,${(-Y).toFixed(1)}px) scale(${((p.s || yScale(Y)) * p.k).toFixed(3)})`;   // s: on a seat out of doors, the size where it stands
     p.el.style.zIndex = String(p.z || (S.indoor ? isoZ(...isoUV(X, Y)) : 300 - Math.round(Y)));   // in a room: by where they stand on its floor
+    if (spk && spk.el === p.el && (!p.walk || performance.now() - spk.t > 150)) { spk.t = performance.now(); front(p.el); }   // the speaker on the move: over those about them where they are now (a few times a second)
+  }
+  // ---- who is speaking (2026-12-02, A2: the speaker often stood hidden in the clump, the player looking for who said it) ----
+  // While a tour line is up its speaker — a passenger, 高橋, someone of the town at the stop (健二, 源三, 千早), a stall's keeper — carries
+  // cr-speaking: drawn over everyone whose box overlaps theirs (--cr-z: a layer over the highest of them; css), a small ▼ over the head;
+  // both gone as the line closes (TALK's onShow: the next line, a reply to pick, the talk shut). Not the hero's, nor all of them at once.
+  // A keeper is drawn into the land behind the counter: the ▼ alone over them, in the world
+  let spk = null;   // { el, mark }
+  const MARK_SVG = '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M2.5 2.5 H17.5 L10 13.5 Z"/></svg>';
+  // the speaker's layer: over everyone whose box overlaps theirs, but under what stands before them and is drawn over them (a layer of the
+  // land's things: a counter they are behind, the table they sit at; 2026-12-02 — over it 源三 stood in front of his own counter): the
+  // front of the clump, not of the furniture
+  const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  function front(el) {
+    const r = el.getBoundingClientRect(), z = (e) => parseInt(e.style.zIndex, 10) || 0, own = z(el); let top = own, cap = Infinity;
+    const f = { left: r.left + r.width * 0.27, right: r.right - r.width * 0.23, top: r.top + r.height * 0.1, bottom: r.bottom - r.height * 0.03 };   // where they are drawn
+    S.yard.querySelectorAll('.yworld .npc, .yworld .yhero').forEach((o) => { if (o !== el && hits(o.getBoundingClientRect(), r)) top = Math.max(top, z(o) + 1); });
+    S.yard.querySelectorAll('.yworld svg.land.prop').forEach((q) => { const pz = z(q); if (pz > own && pz <= top && [...q.children].some((c) => c.getBoundingClientRect().width && hits(c.getBoundingClientRect(), f))) cap = Math.min(cap, pz - 1); });
+    el.style.setProperty('--cr-z', String(Math.max(own, Math.min(top, cap))));
+  }
+  function speaker(L) {
+    if (spk) { spk.el.classList.remove('cr-speaking'); if (!(spk.el instanceof SVGElement)) spk.el.style.removeProperty('--cr-z'); spk.mark.remove(); spk = null; }
+    if (!L || L.ask || L.id === 'hero' || L.id === 'all' || !alive()) return;
+    const p = S.ppl.get(L.id), el = p ? p.el : S.yard.querySelector(`.yworld .npc-${L.id}`) || S.yard.querySelector(`.yworld [data-keeper="${L.id}"]`); if (!el) return;
+    const m = document.createElement('i'); m.className = 'cr-mark'; m.setAttribute('aria-hidden', 'true'); m.innerHTML = MARK_SVG;
+    if (el instanceof SVGElement) {   // over a keeper's head: in the world's px (its layer over all), from where the land has them on the screen
+      const w = S.yard.querySelector('.yworld'), W = w.getBoundingClientRect(), r = el.getBoundingClientRect(), z = ycam.z || 1;
+      m.classList.add('cr-mark-at'); m.style.left = `${(((r.left + r.right) / 2 - W.left) / z).toFixed(1)}px`; m.style.bottom = `${((W.bottom - r.top) / z).toFixed(1)}px`; w.appendChild(m);
+    } else {   // just over the head as they are drawn now — sat down, kneeling, a hat on (the view shown's .head), in their box's px (210 high)
+      front(el); el.appendChild(m);
+      const r = el.getBoundingClientRect(), k = r.height / 210, h = [...el.querySelectorAll('.head')].map((q) => q.getBoundingClientRect()).find((q) => q.height > 0);
+      if (h && k > 0) m.style.top = `${((h.top - r.top) / k - 31).toFixed(1)}px`;   // (the ▼ 24 high, a gap under it it bobs into)
+    }
+    el.classList.add('cr-speaking'); spk = { el, mark: m, t: 0 };
   }
   const face = (p) => { p.el.classList.toggle('back', p.back); p.el.classList.toggle('turn', p.turn); p.el.classList.toggle('flip', p.flip); };
   const turnTo = (p, x) => { if (p.seat) return; const dx = x - p.pos[0]; p.back = false; p.turn = Math.abs(dx) > 16; if (p.turn) p.flip = dx < 0; face(p); };
@@ -214,7 +248,7 @@ const CRUISE = (() => {
     const go = () => {
       if (!alive()) return;
       stand(p);
-      const pts = o.path || yRoute(S.place, p.pos, goal, o.free), seg = []; let len = 0;
+      const pts = o.path || yFlightWay(S.place, p.pos, goal, o.free) || yRoute(S.place, p.pos, goal, o.free), seg = []; let len = 0;   // up or down a flight of steps by its foot
       for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d) { seg.push([pts[i - 1], pts[i], len, d]); len += d; } }
       if (len < 3 || calm()) { p.pos = pts[pts.length - 1].slice(); put(p); if (o.done) o.done(); return; }
       HERO.still(p.el);
@@ -236,6 +270,7 @@ const CRUISE = (() => {
       p.pos = [q[0][0] + (q[1][0] - q[0][0]) * t, q[0][1] + (q[1][1] - q[0][1]) * t]; put(p);
       if (d < m.len) return;
       p.walk = null; p.el.classList.remove('walk', 'run'); p.back = false; face(p);
+      if (spk && spk.el === p.el) front(p.el);   // the speaker there: over those about them there
       if (m.done) m.done();
     });
     if (S && !S.raf && [...S.ppl.values()].some((p) => p.walk)) S.raf = requestAnimationFrame(frame);
@@ -313,12 +348,24 @@ const CRUISE = (() => {
     for (let i = 0; i < n; i++) { const r = Math.floor(i / per), c = i % per, cnt = Math.min(per, n - r * per); out.push([(c - (cnt - 1) / 2) * 32 + (r % 2 ? 12 : 0), (rows - 1 - r) * dy - (rows - 1) * dy / 2]); }
     return out;
   }
+  // the camera's middle at a stop (frameAll): where the stop wants it (cam), else between the crowd's far side and 高橋
+  const frameX = (s) => { const [cx] = crowdAt(s), gx = guideAt(s)[0]; return s.cam !== undefined ? s.cam : (cx + Math.sign(cx - gx) * 50 + gx) / 2; };
+  const talkers = (s) => { const n = {}; s.lines.forEach((l) => { if (Array.isArray(l) && !(s.lost && s.lost[0] === l[0])) n[l[0]] = (n[l[0]] || 0) + 1; }); return n; };   // who speaks at a stop (not one lost far off): their lines there
+  // Those who speak at a stop stand where the camera looks (2026-12-02, A3: on a phone some 250 px of the land show, and the crowd's far
+  // side with its speakers was off the screen): the places nearest the frame's middle theirs, the most lines first; the rest in turn
+  // after them; the newly-weds side by side in a row
   function slots(s, i, ids) {
     const units = [];
     ids.forEach((id) => { if (id === 'ai' && ids.includes('ken')) return; units.push(id === 'ken' && ids.includes('ai') ? ['ken', 'ai'] : [id]); });
-    const r = units.length ? (i * 3) % units.length : 0, order = units.slice(r).concat(units.slice(0, r)).flat();
-    const [cx, cy] = crowdAt(s), f = S.indoor ? 1 : yScale(cy) / yScale(60), g = grid(order.length, s.rows === 3), out = {};
-    order.forEach((id, k) => { const q = [cx + g[k][0] * f + rnd(-4, 4), cy + g[k][1] * (S.indoor ? 0.8 : 1) + rnd(-2, 2)]; out[id] = S.indoor ? isoClamp(q, 1) : q; });
+    const r = units.length ? (i * 3) % units.length : 0, order = units.slice(r).concat(units.slice(0, r)), n = order.flat().length;
+    const [cx, cy] = crowdAt(s), f = S.indoor ? 1 : yScale(cy) / yScale(60), g = grid(n, s.rows === 3), out = {};
+    const said = talkers(s), w = (u) => u.reduce((a, id) => a + (said[id] || 0), 0), mid = frameX(s), dist = (k) => Math.abs(cx + g[k][0] * f - mid);
+    const free = g.map((_, k) => k), at = {}, take = (k) => free.splice(free.indexOf(k), 1)[0];
+    const two = (cand) => { for (const a of cand) { const b = free.filter((q) => q !== a && g[q][1] === g[a][1] && Math.abs(Math.abs(g[q][0] - g[a][0]) - 32) < 1).sort((p, q) => dist(p) - dist(q))[0]; if (b !== undefined) return [a, b]; } return cand.slice(0, 2); };
+    const place = (u, cand) => { (u.length === 1 ? [cand[0]] : two(cand)).forEach((k, j) => { at[u[j]] = take(k); }); };
+    order.filter((u) => w(u) > 0).sort((a, b) => w(b) - w(a)).forEach((u) => place(u, free.slice().sort((p, q) => dist(p) - dist(q))));
+    order.filter((u) => !(w(u) > 0)).forEach((u) => place(u, free.slice()));
+    Object.entries(at).forEach(([id, k]) => { const q = [cx + g[k][0] * f + rnd(-4, 4), cy + g[k][1] * (S.indoor ? 0.8 : 1) + rnd(-2, 2)]; out[id] = S.indoor ? isoClamp(q, 1) : q; });
     return out;
   }
   // a room's seats free of its own people and of the passengers already sat down: [u, v, h, how] (PLACE_USE: chairs, stools, cushions)
@@ -336,12 +383,15 @@ const CRUISE = (() => {
   // those with no seat at a meal out of doors stand round in a loose ring about the crowd's spot (2026-11-23, spec §1.2): an
   // ellipse as the ground is seen, wider the more they are (by its depth) but clear of the hero, on the ground; turned by the
   // stop's place in the trip, so the ring a place is drawn with is the one its stop then has them in (a step or two apart)
+  // Who speaks at the meal stands at the ring's front, on the camera's side (2026-12-02, A2: no one standing before them); the rest round it
   function ring(s, i, ids) {
     const [cx, cy] = crowdAt(s), n = ids.length, rx = Math.max(36, Math.min(n * 12 * yScale(cy) / yScale(60), Math.abs(cx - heroAt(s)[0]) - 36)), out = {};
-    ids.forEach((id, k) => {
+    const at = ids.map((_, k) => {
       const a = i * 1.9 + (k / n) * 2 * Math.PI + rnd(-0.15, 0.15), X = cx + Math.cos(a) * rx + rnd(-4, 4), Y = cy + Math.sin(a) * rx * 0.26 + rnd(-2, 2);
-      out[id] = yFree(S.place, [X, Math.max(14, Math.min(walkTop(S.place, X), Y))]);
+      return yFree(S.place, [X, Math.max(14, Math.min(walkTop(S.place, X), Y))]);
     });
+    const said = talkers(s), mid = frameX(s), wide = (k) => Number(Math.abs(at[k][0] - mid) > 100), best = at.map((_, k) => k).sort((a, b) => wide(a) - wide(b) || at[a][1] - at[b][1]);
+    ids.slice().sort((a, b) => (said[b] || 0) - (said[a] || 0)).forEach((id, j) => { out[id] = at[best[j]]; });
     return out;
   }
   const meal = (s) => (s.seat ? S.indoor : Boolean(s.eat) && !S.indoor);   // they sit down to eat: a room's seats, or out of doors (eat) the place's
@@ -350,12 +400,33 @@ const CRUISE = (() => {
   // newcomer sits first, on the seat nearest the crowd's spot (2026-11-23, the review: 水野 stood at his own lunch, the newest last of
   // all) — in the middle of the meal, where the camera looks
   const seatAt = (q) => (Array.isArray(q) ? isoXY(q[0], q[1]) : [q.X, q.t.dep]);
+  // one seat's sitter drawn over another's face: nearer us (deeper in a room, u + v; out of doors less dep), within 27 px across, their
+  // head over the other's middle (the dining room's tables: the two with their backs to us before the two facing us)
+  const sitter = (q) => { const r = Array.isArray(q), k = r ? ISO.k : yScale(q.t.dep), [X, Y] = r ? isoXY(q[0], q[1], q[2]) : [q.X, q.t.top - 40 * k]; return { X, Y, h: 180 * k, d: r ? q[0] + q[1] : -q.t.dep }; };
+  const covers = (a, b) => { const A = sitter(a), B = sitter(b); return A.d > B.d + 0.3 && Math.abs(A.X - B.X) < 27 && A.Y + A.h > B.Y + B.h / 2 && A.Y < B.Y + B.h; };
   function spots(s, i, ids) {
     const m = meal(s), free = !m ? [] : S.indoor ? seats() : benches(), seat = {}, at = slots(s, i, ids);
     const sat = (id) => Boolean((S.ppl.get(id) || {}).seat), lost = (id) => Boolean(s.lost) && s.lost[0] === id, out = m && !S.indoor;
     const j = (current() || {}).join, [cx, cy] = crowdAt(s), far = (q) => { const [X, Y] = seatAt(q); return Math.hypot(X - cx, Y - cy); };
     if (m && ids.includes(j) && !sat(j) && !lost(j) && free.length) seat[j] = free.splice(free.reduce((b, q, k) => (far(q) < far(free[b]) ? k : b), 0), 1)[0];
-    if (m) ids.forEach((id) => { if (!seat[id] && !sat(id) && !lost(id) && free.length) seat[id] = free.shift(); });
+    if (m) {   // the rest (2026-12-02, A2/A3: 愛 sat off a phone's screen at t7's lunch, others behind someone's back): the seats where the camera looks first
+      const mid = frameX(s), said = talkers(s), off = (q) => Math.abs(seatAt(q)[0] - mid); free.sort((a, b) => off(a) - off(b));
+      const who = ids.filter((id) => !seat[id] && !sat(id) && !lost(id)), talk = who.filter((id) => said[id]).sort((a, b) => said[b] - said[a]), rest = who.filter((id) => !said[id]);
+      const take = (id, q) => { seat[id] = q; free.splice(free.indexOf(q), 1); };
+      if (out) {   // out of doors who speaks sits on a seat before those standing round (in front of the ring's middle), else stands at the ring's front; the rest of the seats to the others
+        talk.forEach((id) => { const q = free.find((c) => c.t.dep < cy - 4); if (q) take(id, q); });
+        [...rest, ...talk.slice().reverse()].forEach((id) => { if (!seat[id] && free.length) take(id, free[0]); });
+      }
+      else {   // in a room who speaks sits where no one sits before them — the seat before kept free while there are seats to spare — the others after
+        const taken = [...S.ppl.values()].map((p) => p.seat).filter(Boolean).concat(Object.values(seat)); let spare = free.length - who.length;
+        talk.forEach((id) => {
+          if (!free.length) return;
+          const q = free.find((c) => !taken.some((o) => covers(o, c)) && free.filter((o) => covers(o, c)).length <= spare) || free[0];
+          take(id, q); taken.push(q); free.filter((o) => covers(o, q)).forEach((o) => { if (spare > 0) { free.splice(free.indexOf(o), 1); spare -= 1; } });
+        });
+        rest.forEach((id) => { if (free.length) take(id, free[0]); });
+      }
+    }
     if (out) Object.assign(at, ring(s, i, ids.filter((id) => !seat[id] && !sat(id) && !lost(id))));
     return { meal: m, seat, at, ring: out ? crowdAt(s) : null };
   }
@@ -365,7 +436,7 @@ const CRUISE = (() => {
   // 「！」 up or on its way (drawn anew where they wait), him well in sight all the same (seeGuide)
   function frameAll(s) {
     if (!alive() || !yCamMax()) return;
-    const [cx] = crowdAt(s), gx = guideAt(s)[0], w = S.yard.querySelector('.yworld'), x = s.cam !== undefined ? s.cam : (cx + Math.sign(cx - gx) * 50 + gx) / 2;   // cam: where a stop wants it
+    const w = S.yard.querySelector('.yworld'), x = frameX(s);   // cam: where a stop wants it
     const tk = S.ppl.get('takahashi'), up = !S.busy && Boolean(S.look || (tk && tk.el.classList.contains('ev-host')));
     cancelAnimationFrame(ycoast);   // a glide over to him under way (inSight) gives way
     YCAM.free = true; w.classList.add('glide'); yCamTo(S.yard, up ? seeGuide(x) : x); setTimeout(() => w.classList.remove('glide'), 400);
@@ -447,7 +518,7 @@ const CRUISE = (() => {
       yh.flip = crowdAt(s)[0] < yh.X; yh.turn = true; yh.back = false; yHeroPlace(S.yard); facing(s); frameAll(s);
       S.yard.querySelectorAll('.ysay.cr-say').forEach((b) => b.remove());   // the chatter stops for the talk
       if (s.need) TOWNLIFE.hold(s.need);   // ムギ stays put for his talk (let go as it closes)
-      TALK.open(S.yard, 'takahashi', s.lines, () => end(i), null, { ev: true, onLine, onAnswer: (li, misses) => tally(i, li, misses) });
+      TALK.open(S.yard, 'takahashi', s.lines, () => end(i), null, { ev: true, onLine, onShow: speaker, onAnswer: (li, misses) => tally(i, li, misses) });
     };
     left++; yHeroWalk(S.yard, heroAt(s), there);
     left++; walkTo(S.ppl.get('takahashi'), guideAt(s), { v: 120, done: there });
@@ -480,9 +551,20 @@ const CRUISE = (() => {
   function busOut() { const b = alive() && S.yard.querySelector('.cr-bus'); if (!b) return; b.classList.add('go'); SND.play('bus', { vol: 0.6 }); setTimeout(() => b.remove(), 900); }
   function onLine(L) {
     if (!alive() || !L) return;
-    if (L.move) { const p = S.ppl.get(L.move[0]); if (p) walkTo(p, L.move[1], { v: 90, done: () => turnTo(p, yh.X) }); }   // over somewhere as they say it (道山 onto the bus)
+    if (L.move) moves(L.move);   // over somewhere as they say it (道山 onto the bus; ゆうた and the hero up 猫島's shrine steps to its bell)
     if (L.id === 'all') [...S.ppl.keys()].filter((id) => id !== 'takahashi').forEach((id, k) => setTimeout(() => hop(id, 'cheer'), k * 60));
     else if (S.ppl.has(L.id)) hop(L.id);
+  }
+  // a line's move — [who, [X, Y]], or a list of them (2026-12-02, A5): a passenger or the hero walks there as it is said (a reply's: as the
+  // hero says it), up a flight of steps by its foot (yFlightWay); there, turned to the hero — or at a flight's top to what it leads up to,
+  // their back to us; the hero back down turned to the group again
+  function moves(m) {
+    const s = (current() || { stops: [] }).stops.find((x) => x.id === cs().on.stop);
+    (Array.isArray(m[0]) ? m : [m]).forEach(([id, to]) => {
+      const up = Boolean(yOnFlight(S.place, to));
+      if (id === 'hero') { yHeroWalk(S.yard, to, () => { yh.back = up; yh.turn = !up; if (!up && s) yh.flip = crowdAt(s)[0] < yh.X; yHeroPlace(S.yard); }); YCAM.free = true; return; }   // the camera kept on them all (frameAll's), not after him
+      const p = S.ppl.get(id); if (p) walkTo(p, to, { v: 90, done: () => { if (up) { p.back = true; p.turn = false; face(p); } else turnTo(p, yh.X); } });
+    });
   }
   function end(i) {
     if (!alive()) return;
@@ -582,6 +664,12 @@ const CRUISE = (() => {
   }
   // three steps on the gangway's boards, someone going down or up it
   const treads = () => [0, 1, 2].forEach((i) => setTimeout(() => SND.play('steps-wood', { vol: 0.6, rate: 0.95 + Math.random() * 0.1, slice: [((i + Math.floor(Math.random() * 4)) % 4) * 0.5, 0.45] }), i * 330));
+  // a word stepping off (OFF): 愛's answers 健's, a step behind him every unit (「手を どうぞ」—「ありがとう」), so hers waits till his has gone
+  // (2026-12-02, A14: each new bubble is raised over the one it covers, and her reply read first); none once the stop's talk is up
+  function offSay(id, ja) {
+    if (id === 'ai' && S.yard.querySelector('.ysay[data-who="cr-ken"]')) { S.t.push(setTimeout(() => { if (alive() && !TALK.on()) offSay(id, ja); }, 150)); return; }
+    say(id, ja, 2600);
+  }
   // 高橋 hurries in with his flag; they come down the gangway one at a time, saying who they are (the newest last), and crowd round
   function comeOff(t) {
     if (!alive()) return;
@@ -591,7 +679,7 @@ const CRUISE = (() => {
       if (!alive()) return;
       const p = el(id, DOOR_W.slice()); p.el.classList.add('cr-in'); treads();
       walkTo(p, FOOT_W, { path: [DOOR_W, FOOT_W], v: 70, done: () => {
-        const off = offLine(t, id); if (off) say(id, off[1], 2600);
+        const off = offLine(t, id); if (off) offSay(id, off[1]);
         const lost = s0.lost && s0.lost[0] === id; p.away = lost;
         walkTo(p, lost ? s0.lost[1] : at[id], { delay: paced(500), v: id === 'umeko' ? 160 : 100, done: () => turnTo(p, g.pos[0]) });
       } });
@@ -694,6 +782,7 @@ const CRUISE = (() => {
 
   // ---- a place drawn anew ----
   function stop() {
+    if (spk) { spk.mark.remove(); spk = null; }   // (its talk gone with the place)
     if (!S) return;
     cancelAnimationFrame(S.raf); clearTimeout(S.ct); clearTimeout(S.jt); S.t.forEach(clearTimeout);
     S.ppl.forEach((p) => clearTimeout(p.wt));
@@ -717,8 +806,8 @@ const CRUISE = (() => {
       const last = trips()[trips().length - 1];
       if (local(MORE) !== last.id && day() > cs().done[last.id]) { setLocal(MORE, last.id); toast('郵輪的下一趟行程還在準備中，敬請期待！', 3600); }
     }
-    if (waiting()) {   // far out at sea: said once a day out and about, seen from the harbour
-      if (local(TOLD) !== day()) { setLocal(TOLD, day()); toast(place === 'harbor' ? '海上有一艘好大的郵輪！點它看看。' : '漁港外的海上，好像來了一艘好大的郵輪！', 3600); }
+    if (waiting()) {   // far out at sea: said once a day out and about, seen from the harbour — never on 猫島 (2026-12-02: over its cats, and no harbour there)
+      if (local(TOLD) !== day() && place !== 'nekojima') { setLocal(TOLD, day()); toast(place === 'harbor' ? '海上有一艘好大的郵輪！點它看看。' : '漁港外的海上，好像來了一艘好大的郵輪！', 3600); }
       if (place === 'harbor') S = fresh(yard, place);
       return;
     }

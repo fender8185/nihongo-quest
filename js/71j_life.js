@@ -186,12 +186,28 @@ const TOWNLIFE = (() => {
     if (now) { w.pos = to.slice(); put(w); turnTo(w, yh.X); } else walk(w, to, () => turnTo(w, yh.X), { within: 1.6 });
     return true;
   };
-  api.release = () => { if (S) S.w.forEach((w) => { if (!w.pairing && !w.leaving) w.held = false; }); };
+  api.release = () => { if (S) S.w.forEach((w) => { if (!w.pairing && !w.leaving && !w.landing) w.held = false; }); };
+  // come off a boat with the hero (健二, back from 猫島 in his: NEKO; 2026-12-02, A12): by it as the place is drawn (from), then over to their
+  // spot in their hours here — or, not here by them, off along the quay the way they go next, and gone. Still or motion reduced: as drawn
+  api.land = (id, from) => {
+    if (!S || api.still || calm()) return;
+    const s = S, c = TOWN.CAST[id]; let w = s.w.get(id);
+    if (!w) {   // not here by the hour: drawn as castHtml would, not to be tapped (passer), for the way off
+      if (!c) return;
+      const el = document.createElement('div'); el.className = `hero npc npc-${id} passer`; el.dataset.npc = id; el.setAttribute('aria-hidden', 'true'); el.innerHTML = TOWNEV.art(id, s.place);
+      s.yard.querySelector('.yworld').appendChild(el);
+      w = { el, id, home: from.slice(), pos: from.slice(), k: c.size || 1, roam: null, run: false, back: false, turn: false, flip: false, held: true, near: false, waved: true, walk: null, leaving: true };
+      s.w.set(id, w);
+    }
+    w.landing = true; w.held = true; halt(w, false); clearTimeout(w.t); w.pos = from.slice(); put(w);
+    const off = w.leaving, there = () => { w.landing = false; if (off) { w.el.remove(); if (S === s) s.w.delete(id); return; } w.held = false; turnTo(w, yh.X); later(w, rnd(4000, 8000)); };
+    s.t.push(setTimeout(() => { if (S === s && alive()) walk(w, off ? wayOut(id, s.place, w.pos) : w.home, there, { free: off, within: 3.4 }); }, 600));   // a beat behind him
+  };
   // the hero has moved: those within 120 px stop and turn to him (a wave the first time this visit); the rest carry on
   api.near = (yard) => {
     if (!S || S.yard !== yard || S.indoor || api.still) return;
     S.w.forEach((w) => {
-      if (w.leaving || w.pairing) return;
+      if (w.leaving || w.pairing || w.landing) return;
       const dx = yh.X - w.pos[0], close = Math.hypot(dx, yh.Y - w.pos[1]) < 120;
       if (!close) { w.near = false; return; }
       if (w.el.matches('.bench, .kneel')) return;

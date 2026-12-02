@@ -528,12 +528,14 @@ const TALK = (() => {
   // same each time it is drawn again (a wrong one tried)
   const order = (L) => cur.order[cur.i] || (cur.order[cur.i] = L.opts.map((o, k) => [k, Math.random()]).sort((a, b) => a[1] - b[1]).map((x) => x[0]));
   function show() {
-    const L = cur.said || line(cur.lines[cur.i]);
+    const L = cur.said || line(cur.lines[cur.i]), at = (cur.said ? 's' : '') + cur.i, fresh = cur.shown !== at;   // fresh: a line (or a reply to pick) new on the screen, not drawn again (中文, a wrong pick)
+    cur.shown = at;
     if (L.ask) {
       cur.el.innerHTML = `<div class="talk-card asking"><div class="talk-face">${TOWNEV.face('hero')}</div><div class="talk-body">
         <div class="talk-name">我<span>${esc(L.ask)}</span></div>
         <div class="talk-opts">${order(L).map((k) => { const o = L.opts[k]; return `<div class="talk-opt${cur.wrong.includes(k) ? ' wrong' : ''}" data-pick="${k}"><button type="button" class="talk-pick" lang="ja">${ruby(o[0])}</button>${say(o[0], 'hero')}</div>`; }).join('')}</div>
         ${cur.why ? `<p class="talk-why">${esc(cur.why)}</p>` : ''}</div></div>`;
+      if (fresh && cur.onShow) cur.onShow(L);
       stopSilence(); return;   // the hero picks: nothing read meanwhile
     }
     const n = who(L.id), w = n.gift, gl = cur.ev ? glosses(L.ja) : [];
@@ -543,14 +545,15 @@ const TALK = (() => {
       <p class="talk-zh${cur.zh ? '' : ' hide'}">${esc(L.zh)}</p>${cur.zh ? '' : '<button type="button" class="zh-btn" data-talk="zh">中文</button>'}`}
       ${L.pick ? `<div class="talk-opts">${L.pick.map(([ja, zh, , go], k) => `<div class="talk-opt"><button type="button" class="talk-pick" data-choose="${k}" data-go="${esc(go || '')}" lang="ja">${ja.split(' ').map((w) => `<span class="talk-nw">${ruby(w)}</span>`).join(' ')}${cur.zh ? `<small>${esc(zh)}</small>` : ''}</button>${say(ja, 'hero')}</div>`).join('')}</div>` : L.kind === 'gift' ? `<div class="talk-gift">${DECOR.thumb(w)}<b>${esc(WARE.get(w).name)}</b><button type="button" class="btn btn-primary btn-sm" data-talk="take">收下</button></div>` : '<span class="talk-next" aria-hidden="true">▼</span>'}</div></div>`;
     if (L.kind === 'gift') fitThumbs(cur.el);
-    const at = (cur.said ? 's' : '') + cur.i;   // a line new on the screen is said at once, in its speaker's voice (2026-11-12, the user); drawn again (中文): not again
+    if (fresh && cur.onShow) cur.onShow(L);   // onShow: whose line is up now (CRUISE: the speaker drawn to the front, a ▼ over them; null as the talk closes)
+    // a line new on the screen is said at once, in its speaker's voice (2026-11-12, the user); drawn again (中文): not again
     if (L.ja && cur.spoke !== at) { cur.spoke = at; speakAs(L.id, L.ja, L.cry); if (L.snd) SND.play(L.snd); if (cur.onLine) cur.onLine(L); }   // onLine: whoever says it moves (CRUISE)
     if (!L.ja || !castSays(L.ja)) stopSilence();   // nothing to read here: the player kept awake for it rests
   }
   function pick(k) {
     const L = line(cur.lines[cur.i]), o = L.opts[k]; if (!o || cur.wrong.includes(k)) return;
     if (!o[1]) { cur.wrong.push(k); cur.why = o[2] || ''; show(); const el = cur.el.querySelector(`.talk-opt[data-pick="${k}"]`); if (el) el.classList.add('shake'); playSfx('bad'); return; }
-    playSfx('good'); if (cur.onAnswer) cur.onAnswer(cur.i, cur.wrong.length); cur.said = { id: 'hero', ja: o[0], zh: o[2] || '' }; show();   // onAnswer: right after so many wrong ones (CRUISE's pay)
+    playSfx('good'); if (cur.onAnswer) cur.onAnswer(cur.i, cur.wrong.length); cur.said = { id: 'hero', ja: o[0], zh: o[2] || '', move: L.move }; show();   // onAnswer: right after so many wrong ones (CRUISE's pay); a reply's move: as the hero says it (t9's shrine: up its steps)
   }
   function next() {
     if (!cur) return;
@@ -566,7 +569,7 @@ const TALK = (() => {
     close();
     const el = document.createElement('div'); el.className = 'talk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', who(id).name);
     // zh: the Chinese shown — from the start while in 入門 (2026-11-14, 新手第一週: the Chinese is a crutch for one who cannot read yet)
-    cur = { el, id, lines, done, take, i: 0, ev: Boolean(opt.ev), zh: inPreStage() && state.kanaKnown !== true, wrong: [], why: '', said: null, onLine: opt.onLine, onAnswer: opt.onAnswer, order: {} };
+    cur = { el, id, lines, done, take, i: 0, ev: Boolean(opt.ev), zh: inPreStage() && state.kanaKnown !== true, wrong: [], why: '', said: null, onLine: opt.onLine, onShow: opt.onShow, onAnswer: opt.onAnswer, order: {} };
     SND.duck(true);   // the music and the world's sounds down for the whole talk, not only while a line is read (2026-11-12, the user)
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     el.addEventListener('click', (e) => {
@@ -580,7 +583,7 @@ const TALK = (() => {
     });
     root.appendChild(el); show();
   }
-  function close() { const was = Boolean(cur); if (cur) { if (cur.spoke !== undefined) stopSpeaking(); stopSilence(); cur.el.remove(); cur = null; SND.duck(false); } TOWNLIFE.release(); if (was) setTimeout(() => { if (document.body.classList.contains('scene')) sceneMinute(); }, 0); }   // what was being said stops with it; whoever was held strolls on; the hour's changes kept back meanwhile, now
+  function close() { const was = Boolean(cur); if (cur) { if (cur.onShow) cur.onShow(null); if (cur.spoke !== undefined) stopSpeaking(); stopSilence(); cur.el.remove(); cur = null; SND.duck(false); } TOWNLIFE.release(); if (was) setTimeout(() => { if (document.body.classList.contains('scene')) sceneMinute(); }, 0); }   // what was being said stops with it; whoever was held strolls on; the hour's changes kept back meanwhile, now
   return { open, close, on: () => Boolean(cur && cur.el.isConnected) };
 })();
 // every line the talks can read aloud, and whose it is: the generator makes each a clip in its speaker's voice (CAST_VOICE)
@@ -1544,8 +1547,11 @@ function streetHtml() {
 // beach. The hero walks to the way out (out), fades, and the other place opens with him coming in (in: where he appears, where
 // he walks to; yh.arrive)
 const PLACE_ROUTE = { yard: '#/outside', street: '#/street', beach: '#/beach', town: '#/town', harbor: '#/harbor', park: '#/park', shokudo: '#/shokudo', izakaya: '#/izakaya', station: '#/station', sento: '#/sento', shrine: '#/shrine', castle: '#/castle', oku: '#/oku', kominkan: '#/kominkan', kyoshitsu: '#/kyoshitsu', chinatown: '#/chinatown', chinadori: '#/chinadori', rairai: '#/rairai', platform: '#/platform', sushi: '#/sushi', onsen: '#/onsen', yudori: '#/yudori', yubatake: '#/yubatake', ryokan: '#/ryokan', washitsu: '#/washitsu', deck: '#/deck', dining: '#/dining', nekojima: '#/nekojima', soba: '#/soba' };
-// where a place's sight stands, for the camera to look at on the way in (2026-11-10: 白鷺城 was off the screen of a phone)
-const PLACE_LOOK = { castle: 280, shokudo: 130 };
+// where a place's sight stands, for the camera to look at on the way in (2026-11-10: 白鷺城 was off the screen of a phone); そば処 while
+// 源三 is in: his counter (2026-12-02, A6: a phone opened on the shogi corner, 源三 and his menu off its right)
+const PLACE_LOOK = { castle: 280, shokudo: 130, get soba() { return SOBA.welcome() ? SOBA.LOOK : undefined; } };
+// come in by its door, the camera held on the place's sight from the first, not after the hero — he walks in to it (そば処, 源三 in)
+const PLACE_HOLD = { soba: () => SOBA.welcome() };
 // a sight too big for a phone's screen, seen whole (yWide): [x0, x1, top] in the land's units — 白鷺城's keeps, their walls to the
 // shachihoko; 稲荷神社's 拝殿, its roof's tips to its ridge (2026-11-14, the user liked it at the castle)
 const PLACE_WIDE = { castle: [470, 1180, -274], shrine: [676, 1144, 36] };
@@ -1595,7 +1601,7 @@ const WAYS = {
   // quay before it (the harbour's red boat, harborHtml's boat at x 470), clear of the fish box and the cat
   'boat>nekojima': { in: () => NEKO.ARRIVE.map((q) => q.slice()) }, 'boat>harbor': { in: () => [[-112, 122], [-88, 100]] },
   // そば処しらさぎ (2026-12-01): its door on 白鷺城's map, left of the gate, in by the room's door
-  'castle>soba': { out: () => [(SOBA.DOOR[0] + SOBA.DOOR[1]) / 2 - 600, 128], in: () => [isoXY(...ISO.door), isoXY(...ISO.in)] },
+  'castle>soba': { out: () => [(SOBA.DOOR[0] + SOBA.DOOR[1]) / 2 - 600, 128], in: () => [isoXY(...ISO.door), isoXY(...(SOBA.welcome() ? SOBA.IN : ISO.in))] },   // 源三 in: up to his counter
   'soba>castle': { out: () => isoXY(...ISO.door), in: () => { const x = (SOBA.DOOR[0] + SOBA.DOOR[1]) / 2 - 600; return [[x, 128], [x, 98]]; } },
   // 駅前's 改札 ↔ the platform (2026-11-20): through the gate and up; down the stairs at the platform's right end
   'station>platform': { out: () => [-20, 126], in: () => [[493, 120], [430, 96]] },
@@ -1970,7 +1976,7 @@ function okuHtml() {
     ${[790, 862].map((x, k) => `<g transform="translate(${x} ${F - 26}) scale(${k ? -0.42 : 0.42} .42)"><path d="M-6 9 C-12 4 -12 -8 -7 -14 L-4 -15 C-8 -8 -6 0 -2 4 Z M-8 10 C-10 -2 -7 -11 -2 -15 L4 -15 C7 -10 9 -2 9 10 Z M-3 -15 C-4 -21 -1 -25 2.5 -25.5 L4.6 -35 L7.6 -23.6 C9 -22 12 -21 14 -19 L7 -16 C5 -14 1 -13 -3 -15 Z" ${hc('#f6f1e6', '#8a8cae')}/><path d="M-4.6 -14.6 Q2 -10.6 8.6 -15 L6.6 -5 Q2 -2 -2.6 -5.6 Z" ${hc(...SHU)}/></g>`).join('')}`;
   // the tea house: its roof of tiles, the noren over the counter (shutters when shut), its keeper, the menu slips, a red lantern
   const keeper = () => { const v = (TOWN.YATAI || {}).chaya, z = 0.32, cx = 962, feet = F - 26; if (!v) return '';
-    return HERO.svg({ look: v.look, wear: TOWNEV.wearOf(v.wear), front: true, box: '-60 -205 120 180' }).replace('<svg ', `<svg x="${(cx - 60 * z).toFixed(1)}" y="${(feet - 205 * z).toFixed(1)}" width="${(120 * z).toFixed(1)}" height="${(180 * z).toFixed(1)}" `); };
+    return `<g data-keeper="chaya">${HERO.svg({ look: v.look, wear: TOWNEV.wearOf(v.wear), front: true, box: '-60 -205 120 180' }).replace('<svg ', `<svg x="${(cx - 60 * z).toFixed(1)}" y="${(feet - 205 * z).toFixed(1)}" width="${(120 * z).toFixed(1)}" height="${(180 * z).toFixed(1)}" `)}</g>`; };   // (data-keeper: hers, a tour's ▼ over her as she speaks)
   const chaya = `<rect x="900" y="152" width="140" height="84" ${hc('#c9a06a', '#3a2c40')}/><path d="M900 152 h140 v4 h-140 Z" fill="#2b1c12" fill-opacity=".16"/>
     <rect x="910" y="160" width="120" height="44" ${hc('#3a2418', '#2a1c30')}/>${open ? `${keeper()}${[[1004, 'いなり'], [1014, 'うどん'], [1024, 'あまざけ']].map(([x, w]) => `<rect x="${x - 4}" y="164" width="8" height="${w.length * 6 + 4}" ${hc('#fbf7ec', '#e8dcb4')}/>${vText(x, 165.6, w, 5.4, 'fill="#3b2a1c"')}`).join('')}` : `<path d="${Array.from({ length: 12 }, (_, k) => `M${912 + k * 10} 160 v44`).join(' ')}" ${hs('#8a5a36', '#2a2040')} stroke-width="9"/><path d="${Array.from({ length: 12 }, (_, k) => `M${916.6 + k * 10} 160 v44`).join(' ')}" stroke="#2b1c12" stroke-opacity=".25" stroke-width="1"/>`}
     <rect x="904" y="200" width="132" height="7" ${hc('#a8743f', '#2e2438')}/><rect x="908" y="207" width="124" height="29" ${hc('#b98a5a', '#2a2440')}/><path d="M908 220 h124" stroke="#2b1c12" stroke-opacity=".15"/>
