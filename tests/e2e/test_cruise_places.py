@@ -567,9 +567,11 @@ def test_soba_is_not_redrawn_while_the_hero_sits_and_the_pot_is_cold_out_of_hour
         const yard0 = y(), steam = () => y().querySelectorAll('[data-fx="sbnabe"] .fx-steam').length;
         useThing(y(), PLACE_USE.soba.find((q) => q.id === 'stool0')); await wait(300); const sat = !!y().querySelector('.yhero.bench'), steamed = steam();
         TOWNEV.clock = { h: 14.05, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(400);
+        window.__sm = sceneMinute; sceneMinute = () => {};   // the real 60 s tick (setInterval, any phase) must not redraw the room under this test: only its own calls (window.__sm) do
         const held = { same: y() === yard0, genzo: !!genzo(), sat: !!y().querySelector('.yhero.bench') };
         yHeroWalk(y(), isoXY(9, 9.5)); await wait(400); const up = { same: y() === yard0, sat: !!y().querySelector('.yhero.bench') };   // up and over the floor: not drawn anew at once
-        sceneMinute(); await until(() => y() !== yard0, 4000); await wait(300);   // the minute's tick: drawn anew now
+        window.__sm(); await until(() => y() !== yard0, 4000); await wait(300);   // the minute's tick: drawn anew now
+        sceneMinute = window.__sm;   // the real one back
         const after = { redrawn: y() !== yard0, genzo: !!genzo(), steam: steam() };
         const btn = y().querySelector('.use-btn[data-use="nabe"]'); yCamTo(y(), parseFloat(btn.style.marginLeft) + parseFloat(btn.style.width) / 2); await wait(200);
         toasts.length = 0; pops.length = 0; window.__fx = []; new MutationObserver((ms) => ms.forEach((m) => { if (m.target.dataset && m.target.dataset.fx === 'sbnabe' && m.target.classList.length) window.__fx.push([...m.target.classList].join('.')); })).observe(y(), { attributes: true, attributeFilter: ['class'], subtree: true });
@@ -592,6 +594,7 @@ def test_soba_is_not_redrawn_while_the_hero_sits_and_the_pot_is_cold_out_of_hour
 SATE = """ window.matchMedia = mm;   // real motion
   await go('soba', 13.5); window.__yard0 = y(); useThing(y(), PLACE_USE.soba.find((q) => q.id === 'stool0')); await until(() => y().querySelector('.yhero.bench'), 6000); await wait(300);
   TOWNEV.clock = { h: 14.05, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(300);
+  window.__sm = sceneMinute; sceneMinute = () => {};   // the real 60 s tick must not redraw the room in these tests (each test is a fresh page: nav)
   const sat = { sat: !!y().querySelector('.yhero.bench'), same: y() === window.__yard0 };"""
 
 def test_sat_through_the_hour_the_shogi_board_still_answers(b):

@@ -1309,7 +1309,7 @@ def test_nothing_runs_once_the_island_is_left(b):
         const old = y(), walking = GROUND.filter((id) => pose(id) === 'walk'), changes = [], mo = new MutationObserver((ms) => ms.forEach((m) => { if (m.attributeName !== 'class') changes.push(m.attributeName); }));
         GROUND.forEach((id) => mo.observe(layer(id), { attributes: true, subtree: true }));
         const before = { timers: timers.size, frames: frames.size };
-        left = true; location.hash = '#/harbor'; await wait(60); const pending = { timers: timers.size, frames: frames.size };
+        left = true; location.hash = '#/harbor'; await until(() => !old.isConnected, 3000); await wait(30); const pending = { timers: timers.size, frames: frames.size };
         await wait(2000); mo.disconnect();
         return { began, walking, before, pending, asked, gone: !old.isConnected, place: y() && y().dataset.place, changes }; };
       NEKO.setPace(0.05); const one = await leave(true); asked = 0; NEKO.setPace(1); const two = await leave(false);
