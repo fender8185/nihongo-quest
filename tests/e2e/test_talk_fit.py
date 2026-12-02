@@ -5,10 +5,10 @@ way out but a pick. Now the talk scrolls (overflow-y), and below 340 px the face
 width. Every reply choice there is — the cruise's trips (t1–t10) and the town's events — opened where it is played (its place's yard;
 one place after another, all its asks there), as TALK opens it: at 320×568 its first option shows from the start, every option can
 be scrolled to and tapped, and the same once a wrong pick has added why (.talk-why); an event's card again as 町の手帳 replays it (on
-the page, not in a yard: a card at the foot of the screen, which must scroll from its top); on a phone on its side (844×390) the
-same. At 360×640, 390×844 and 768×1024 every option shows at once, as before. A finger's drag scrolls a tall card, though the yard
-round it takes no touch gestures; a tap beside a card still goes on. Taps are a finger's: what elementFromPoint finds at the middle of
-the thing gets the click."""
+the page, not in a yard: a card at the foot of the screen, which must scroll from its top). At 360×640, 390×844 and 768×1024 every
+option shows at once, as before, and on a phone on its side (844×390) too (a yard's words from 12 px down on so short a screen, not
+72). A finger's drag scrolls a tall card, though the yard round it takes no touch gestures; a tap beside a card still goes on. Taps
+are a finger's: what elementFromPoint finds at the middle of the thing gets the click."""
 import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser
@@ -41,15 +41,14 @@ SETUP = """(() => {
     const h = document.elementFromPoint(x, yy); return h && (h === el || el.contains(h)) ? [h, x, yy] : null; };
   const tap = (el) => { const t = hits(el); if (!t) return false; t[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t[1], clientY: t[2] })); return true; };
   const whole = (el) => { const r = R(el); return r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && Boolean(hits(el)); };
-  // its words on the screen (the box inside its padding) and tappable: shown, though its bottom edge may be a little past the foot
-  const shown = (el) => { const r = R(el), c = getComputedStyle(el), t = r.top + parseFloat(c.paddingTop) + parseFloat(c.borderTopWidth), b = r.bottom - parseFloat(c.paddingBottom) - parseFloat(c.borderBottomWidth);
-    return t >= -0.5 && b <= innerHeight + 0.5 && Boolean(hits(el)); };
+  // shown as the card opens: whole on the screen, its bottom edge at most 3 px past the foot (360×640's m15-5, as before the fix), tappable
+  const shown = (el) => { const r = R(el); return r.top >= -0.5 && Math.round(r.bottom) <= innerHeight + 3 && Boolean(hits(el)); };
   // scrolled to as a finger would (the talk's own scroll): whole on the screen and tappable there
   const bring = (talk, el) => { let r = R(el); if (r.bottom > innerHeight) talk.scrollTop += r.bottom - innerHeight + 1; r = R(el); if (r.top < 0) talk.scrollTop += r.top - 1; return whole(el); };
   const sideways = (talk) => talk.scrollWidth > talk.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1;
   // one reply choice opened in root as TALK opens it: [the first option (top, bottom) shown as it opens; all at once; each scrolled to;
-  // after a finger's wrong pick (the wrong one scrolled to first): why shown, each option and why scrolled to]
-  function one(a, root, wrong) {
+  // after a finger's wrong pick (the wrong one scrolled to first): why shown, each option and why scrolled to, how far the talk scrolls]
+  function one(a, root) {
     TALK.open(root, a.who, [a.l], null, null, { ev: true });
     const talk = document.querySelector('.talk'), card = talk && talk.querySelector('.talk-card.asking'); if (!card) { TALK.close(); return { id: a.id, none: true }; }
     still(card); talk.scrollTop = 0;
@@ -57,20 +56,19 @@ SETUP = """(() => {
     const o = { id: a.id, trip: a.trip, at: a.at, first: [Math.round(f.top), Math.round(f.bottom)], low: Math.round(Math.max(...ps.map((p) => R(p).bottom))),
       firstOk: f.top <= innerHeight && whole(ps[0]), atOnce: ps.every(shown), side: sideways(talk) };
     o.reach = ps.every((p) => bring(talk, p));
-    if (wrong) {
-      talk.scrollTop = 0; const k = a.l.opts.findIndex((q) => !q[1]), btn = talk.querySelector(`.talk-opt[data-pick="${k}"] .talk-pick`);
-      o.tapped = Boolean(btn) && bring(talk, btn) && tap(btn);
-      const c2 = talk.querySelector('.talk-card'), why = talk.querySelector('.talk-why'); if (c2) still(c2);
-      o.why = Boolean(why) && Boolean(talk.querySelector(`.talk-opt.wrong[data-pick="${k}"]`));
-      o.reach2 = o.why && [...picks(), why].every((p) => bring(talk, p)); o.side2 = sideways(talk);
-    }
+    talk.scrollTop = 0; const k = a.l.opts.findIndex((q) => !q[1]), btn = talk.querySelector(`.talk-opt[data-pick="${k}"] .talk-pick`);
+    o.tapped = Boolean(btn) && bring(talk, btn) && tap(btn);
+    const c2 = talk.querySelector('.talk-card'), why = talk.querySelector('.talk-why'); if (c2) still(c2);
+    o.why = Boolean(why) && Boolean(talk.querySelector(`.talk-opt.wrong[data-pick="${k}"]`));
+    o.reach2 = o.why && [...picks(), why].every((p) => bring(talk, p)); o.side2 = sideways(talk); o.over2 = talk.scrollHeight - talk.clientHeight;
     TALK.close(); return o;
   }
-  // every place in turn, each of its asks opened in its yard (where: the place drawn); then, book: each town event's again on the page
-  async function sweep(wrong, book) {
+  // every place in turn, each of its asks opened in its yard (where: the place drawn); then each town event's again on the page, as the
+  // book replays it
+  async function sweep() {
     const rows = [], where = {};
-    for (const p of Object.keys(BY).sort()) { await go(p); where[p] = y() ? y().dataset.place : null; if (where[p] !== p) continue; BY[p].forEach((a) => rows.push(one(a, y(), wrong))); }
-    if (book) ASKS.filter((a) => a.ev).forEach((a) => rows.push(Object.assign(one(a, document.body, wrong), { id: 'book ' + a.id })));
+    for (const p of Object.keys(BY).sort()) { await go(p); where[p] = y() ? y().dataset.place : null; if (where[p] !== p) continue; BY[p].forEach((a) => rows.push(one(a, y()))); }
+    ASKS.filter((a) => a.ev).forEach((a) => rows.push(Object.assign(one(a, document.body), { id: 'book ' + a.id, ask: a.id })));
     return JSON.stringify({ w: innerWidth, h: innerHeight, n: ASKS.length, trips: [...new Set(ASKS.filter((a) => a.trip).map((a) => a.trip))], events: ASKS.filter((a) => a.ev).length, where, rows });
   }
   window.__T = { ASKS, BY, go, one, sweep, still, hits, tap, whole, shown, bring, y, R, wait };
@@ -79,8 +77,8 @@ SETUP = """(() => {
 def at(b, w, h, js):   # the page at w×h (a phone's, 2×) set up, then js; one run: the viewport set holds for that run's session only
     return json.loads(b.run([("metrics", (w, h)), ("nav", URL), ("wait", READY), ("eval", SETUP), ("eval", js)], timeout=90)[-1])
 
-def sweep(b, w, h, wrong, book=False):
-    r = at(b, w, h, f"__T.sweep({'true' if wrong else 'false'}, {'true' if book else 'false'})")
+def sweep(b, w, h):
+    r = at(b, w, h, "__T.sweep()")
     assert r['w'] == w and r['h'] == h, (r['w'], r['h'])
     assert [p for p, got in r['where'].items() if got != p] == [], r['where']   # every place drawn: its asks opened where they are played
     assert set(f't{k}' for k in range(1, 11)) <= set(r['trips']) and r['events'] >= 300, (r['trips'], r['events'])   # t1–t10 and the town's events, all of them
@@ -103,19 +101,16 @@ def fits_or_scrolls(r):
 def test_every_reply_card_fits_or_scrolls_on_an_se(b):
     # spec §4 A1: at 320×568 each card's first option shows from the start; every option can be scrolled to and tapped; the same after one
     # wrong pick has added why; no sideways scroll. In its place's yard (words up top) and as the book replays it (on the page, at the foot)
-    fits_or_scrolls(sweep(b, 320, 568, True, book=True))
-
-def test_on_a_phone_on_its_side_every_reply_card_fits_or_scrolls(b):
-    # the round's sizes (844×390, landscape): a screen as short as that — the same as on an SE
-    fits_or_scrolls(sweep(b, 844, 390, True, book=True))
+    fits_or_scrolls(sweep(b, 320, 568))
 
 def test_from_360_up_every_option_shows_at_once(b):
-    # spec §4 A1: at 360 wide and up nothing changes — every option shown as the card opens, without scrolling (its words on the screen
-    # and a tap at its middle landing on it: at 360×640 m15-5's last one has its bottom edge 3 px past the foot, as before the fix); after
-    # a wrong pick every option and why it was wrong scrolled to (the talk scrolls now)
-    for w, h in ((360, 640), (390, 844), (768, 1024)):
-        r = sweep(b, w, h, True, book=True)
-        bad = [(x['id'], x['first'], x['low']) for x in r['rows'] if not x['atOnce'] or x['side']]
+    # spec §4 A1: at 360 wide and up nothing changes — every option shown as the card opens, without scrolling: whole and tappable (at
+    # 360×640 m15-5's last one has its bottom edge 3 px past the foot, as before the fix: 3 px is let by, no more); on a phone on its side
+    # too (844×390, ruling R1: the yard's words up top from 12 px on so short a screen, not 72). After a wrong pick every option and why
+    # it was wrong scrolled to (the talk scrolls now); no sideways scroll, before or after
+    for w, h in ((360, 640), (390, 844), (768, 1024), (844, 390)):
+        r = sweep(b, w, h)
+        bad = [(x['id'], x['first'], x['low']) for x in r['rows'] if not x['atOnce'] or x['side'] or x['side2']]
         assert not bad, (w, h, bad[:12])
         for key in ('reach', 'tapped', 'why', 'reach2'):
             assert not [x['id'] for x in r['rows'] if not x[key]], (w, h, key, [x['id'] for x in r['rows'] if not x[key]][:12])
@@ -162,8 +157,9 @@ def test_a_tap_beside_the_card_still_goes_on(b):
 def test_a_finger_drag_scrolls_a_tall_card(b):
     # the yard takes no touch gestures of its own (.yard: touch-action none, for its camera); the talk in it scrolls under a finger all the
     # same (a scroll container lets panning through again): a finger dragged up a reply card taller than an SE's screen (a wrong pick's
-    # why under it) brings its last option and why onto the screen — in the yard, and on the page as the book replays one. Its own CDP
-    # session: a touch screen (Emulation.setTouchEmulationEnabled) and a drag (Input.synthesizeScrollGesture, touch)
+    # why under it) brings its last option and why onto the screen — in the yard, and on the page as the book replays one: the card of
+    # each with the most to scroll after a wrong pick (over2), found by a sweep. Its own CDP session: a touch screen
+    # (Emulation.setTouchEmulationEnabled) and a drag (Input.synthesizeScrollGesture, touch)
     ws = ws_connect(b.ws_url, max_size=None, open_timeout=30); n = [0]
     def call(m, p=None):
         n[0] += 1; ws.send(json.dumps({'id': n[0], 'method': m, 'params': p or {}}))
@@ -185,21 +181,23 @@ def test_a_finger_drag_scrolls_a_tall_card(b):
                 if ev(READY): break
             except AssertionError: pass
             time.sleep(0.2)
-        ev(SETUP); out = {}
-        for root, aid in (('yard', 't7/kanpan#10'), ('page', 'm15-5#3')):
+        ev(SETUP); rows = json.loads(ev("__T.sweep()"))['rows']; out = {}
+        for root in ('yard', 'page'):
+            tall = max((x for x in rows if x['id'].startswith('book ') == (root == 'page')), key=lambda x: x['over2']); aid = tall.get('ask', tall['id'])
             pt = json.loads(ev(f"""(async () => {{ const T = __T, a = T.ASKS.find((x) => x.id === {json.dumps(aid)}); await T.go(a.at);
               TALK.open({'T.y()' if root == 'yard' else 'document.body'}, a.who, [a.l], null, null, {{ ev: true }}); const talk = document.querySelector('.talk'); T.still(talk);
               const k = a.l.opts.findIndex((q) => !q[1]), btn = talk.querySelector(`.talk-opt[data-pick="${{k}}"] .talk-pick`), tapped = T.bring(talk, btn) && T.tap(btn); T.still(talk); talk.scrollTop = 0;
               const why = talk.querySelector('.talk-why');   // dragged from the middle of the screen: on the card
-              return JSON.stringify({{ x: innerWidth / 2, y: innerHeight / 2, tapped, over: talk.scrollHeight - talk.clientHeight, low: why ? T.R(why).bottom : null, w: innerWidth }}); }})()"""))
+              return JSON.stringify({{ x: innerWidth / 2, y: innerHeight / 2, tapped, over: talk.scrollHeight - talk.clientHeight, whyLow: why ? T.R(why).bottom : null, w: innerWidth }}); }})()"""))
             call('Input.synthesizeScrollGesture', {'x': pt['x'], 'y': pt['y'], 'yDistance': -300, 'gestureSourceType': 'touch', 'speed': 1200}); time.sleep(0.3)
             after = json.loads(ev("""(() => { const T = __T, talk = document.querySelector('.talk'), why = talk.querySelector('.talk-why'), last = [...talk.querySelectorAll('.talk-pick')].pop();
               const o = JSON.stringify({ top: talk.scrollTop, why: Boolean(why) && T.whole(why), last: T.whole(last) }); TALK.close(); return o; })()"""))
-            out[root] = dict(pt, **after)
+            out[root] = dict(pt, **after, id=tall['id'])
     finally:
         ws.close()
+    print('      dragged:', {root: (x['id'], x['over']) for root, x in out.items()})
     for root, x in out.items():
-        assert x['w'] == 320 and x['tapped'] and x['over'] > 20 and x['low'] > 568, (root, x)   # picked wrong; taller than the screen: why under its foot
+        assert x['w'] == 320 and x['tapped'] and x['over'] > 20 and x['whyLow'] > 568, (root, x)   # picked wrong; taller than the screen: why under its foot
         assert x['top'] >= x['over'] - 1 and x['why'] and x['last'], (root, x)   # dragged to its end: why and the last option on the screen
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
