@@ -1303,7 +1303,8 @@ body { --rk-out: var(--day); --rk-md: calc(var(--day) + (1 - var(--day)) * .2); 
 @keyframes knockPop { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: translateY(0) scale(1.08); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 .study .thing.knocking .tag { animation: doorShake .5s ease-in-out 3; }
 @keyframes doorShake { 25% { transform: translateX(-3px) rotate(-4deg); } 75% { transform: translateX(3px) rotate(4deg); } }
-.talk { position: fixed; z-index: 60; inset: 0; padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }   /* the whole screen: a tap anywhere goes on (the user: taps beside the card sent the hero off) */
+.talk { position: fixed; z-index: 60; inset: 0; max-height: 100vh; max-height: 100dvh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-start; justify-content: center; cursor: pointer; }   /* the whole screen: a tap anywhere goes on (the user: taps beside the card sent the hero off); a card taller than the screen scrolled (2026-12-02, A1: an SE's reply card ran off its foot, an option out of reach) */
+.talk > .talk-card { margin-top: auto; }   /* at the foot of the screen — and a card taller than it from its top (align-items: flex-end pushed its top above the screen, past scrolling to) */
 .story { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px)); background: #241f2e; color: #f4ecdc; cursor: pointer; animation: gotIn .5s ease-out; }
 .story.out { opacity: 0; transition: opacity .4s; }
 .story-skip { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; padding: 6px 12px; border: 1px solid rgba(244, 236, 220, .35); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
@@ -1384,7 +1385,7 @@ body { --rk-out: var(--day); --rk-md: calc(var(--day) + (1 - var(--day)) * .2); 
 @keyframes gotSpark { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1.1) rotate(90deg); opacity: 0; } }
 .got-text { align-self: end; margin-bottom: 18vh; display: grid; justify-items: center; gap: 4px; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, .4); animation: talkIn .4s ease-out .25s backwards; }
 .got-text span { font-size: 13px; letter-spacing: .3em; color: #ffe27a; } .got-text b { font-size: 24px; } .got-text small { font-size: 13px; opacity: .85; }
-.yard .talk { align-items: flex-start; padding-top: calc(72px + env(safe-area-inset-top, 0px)); }   /* out of doors the people stand low on the screen: the words go up top */
+.yard .talk { align-items: flex-start; padding-top: calc(72px + env(safe-area-inset-top, 0px)); } .yard .talk > .talk-card { margin-top: 0; }   /* out of doors the people stand low on the screen: the words go up top */
 .talk-card { position: relative; display: flex; gap: 12px; align-items: flex-start; width: min(560px, 100%); padding: 14px; border-radius: 16px; background: var(--bg-elev); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .22); animation: talkIn .25s ease-out; }
 @keyframes talkIn { from { transform: translateY(14px); opacity: 0; } }
 .talk-face { flex: none; width: 76px; height: 76px; border-radius: 14px; background: var(--bg-sunken); overflow: hidden; } .talk-face svg { width: 100%; height: 100%; }
@@ -1405,6 +1406,13 @@ body { --rk-out: var(--day); --rk-md: calc(var(--day) + (1 - var(--day)) * .2); 
 .talk-pick:hover { border-color: var(--accent); } .talk-opt.wrong .talk-pick { opacity: .45; border-style: dashed; cursor: default; } .talk-opt.shake { animation: talkShake .35s; }
 @keyframes talkShake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 .talk-why { margin: 8px 0 0; font-size: 13px; color: var(--bad, #c0503a); }
+/* an SE's 320 (2026-12-02, A1): beside the face a reply card's options had ~120 px and wrapped to three to five lines — below 340 the
+   face goes over them (beside 我 and what to say), the options and why one was wrong across the whole card */
+@media (max-width: 339.98px) {
+  .talk-card.asking { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  .talk-card.asking .talk-body { display: contents; }
+  .talk-card.asking :is(.talk-opts, .talk-why) { grid-column: 1 / -1; }
+}
 .talk-next { position: absolute; right: 14px; bottom: 8px; font-size: 11px; color: var(--fg-3); animation: talkNext 1s ease-in-out infinite alternate; } @keyframes talkNext { to { transform: translateY(3px); } }
 .sky :is(.way-btn, .eki-btn) { position: absolute; left: 50%; width: 64px; height: 44px; margin-left: -32px; pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; } .sky .way-btn .tag { top: -8px; }
 /* ways one might not find (yWayEdge, 2026-11-19): named always; one near a side slid in to stay whole */
