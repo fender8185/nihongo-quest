@@ -261,21 +261,26 @@ def test_labels_one_at_a_time_and_never_over_a_pop(b):
 def test_with_motion_the_card_opens_as_the_hero_gets_to_the_cat(b):
     # spec §1.1 (Task 4's review, Minor 7): with motion (the walk taking its time), the harbour's しお tapped by a finger from across the quay —
     # no card while the hero walks; it opens as he gets to his spot beside the cat (within a few px of its go), within 350 ms of his arrival;
-    # no toast, no word over the cat, no greeting in the scene, nothing said
-    setup = "(async () => { " + MOTION + T3 + """ await T3.go('harbor', 12); const g = window.__w = { frames: [], toasts: [], pops: [], spoken: [], open: null, go: PLACE_USE.harbor.find((q) => q.id === 'cat').go };
+    # no toast, no word over the cat, no greeting in the scene, nothing said. Timed in the page as it happens (Task 5's review, 13): each of
+    # his steps as the walk sets it (yh's X, then Y: caught by setters, with the time and whether the card is up), the card as it is put on
+    # the page — no frames sampled after the fact, no polling in the timing
+    setup = "(async () => { " + MOTION + T3 + """ await T3.go('harbor', 12); const g = window.__w = { steps: [], toasts: [], pops: [], spoken: [], open: null, go: PLACE_USE.harbor.find((q) => q.id === 'cat').go };
       const realT = toast; toast = (m, ms) => { g.toasts.push(m); return realT(m, ms); }; const realS = speakAs; speakAs = (who, ja, cry) => { g.spoken.push([who, ja]); return realS(who, ja, cry); };
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains('ypop')) g.pops.push(n.textContent);
         if (n.classList && n.classList.contains('nade-scene') && !g.open) g.open = { t: performance.now(), at: [yh.X, yh.Y] }; }))).observe(document.body, { childList: true, subtree: true });
-      g.rec = T3.rec(); const tick = () => { g.frames.push([performance.now(), yh.X, yh.Y, Boolean(document.querySelector('.nade-scene'))]); if (!g.done) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-      g.from = [yh.X, yh.Y]; return 1; })()"""
-    check = """(async () => { const g = window.__w; await T3.until(() => g.open, 12000); await T3.wait(300); g.done = true; NADE.close('route');
-      const near = (f) => Math.abs(f[1] - g.go[0]) <= 2 && Math.abs(f[2] - g.go[1]) <= 2, i = g.frames.findIndex(near), arrived = i >= 0 ? g.frames[i][0] : null;
-      return JSON.stringify({ go: g.go, from: g.from, t0: g.t0, arrived, open: g.open, early: g.frames.slice(0, Math.max(0, i)).filter((f) => f[3]).length, walking: i, toasts: g.toasts, pops: g.pops, spoken: g.spoken,
+      let X = yh.X, Y = yh.Y; g.from = [X, Y];
+      Object.defineProperty(yh, 'X', { configurable: true, enumerable: true, get: () => X, set: (v) => { X = v; } });
+      Object.defineProperty(yh, 'Y', { configurable: true, enumerable: true, get: () => Y, set: (v) => { Y = v; g.steps.push([performance.now(), X, Y, Boolean(document.querySelector('.nade-scene'))]); } });
+      g.rec = T3.rec(); return 1; })()"""
+    check = """(async () => { const g = window.__w; await T3.until(() => g.open, 12000); await T3.wait(300); NADE.close('route');
+      const X = yh.X, Y = yh.Y; delete yh.X; delete yh.Y; yh.X = X; yh.Y = Y;   // his own again
+      const near = (f) => Math.abs(f[1] - g.go[0]) <= 2 && Math.abs(f[2] - g.go[1]) <= 2, i = g.steps.findIndex(near), arrived = i >= 0 ? g.steps[i][0] : null;
+      return JSON.stringify({ go: g.go, from: g.from, t0: g.t0, arrived, open: g.open, early: g.steps.slice(0, Math.max(0, i)).filter((f) => f[3]).length, walking: i, toasts: g.toasts, pops: g.pops, spoken: g.spoken,
         fx: g.rec.fx.filter((f) => f.startsWith('hcat.')), snd: g.rec.snd.slice() }); })()"""
     out = b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", setup), ("tap", "(() => { const p = T3.aim('cat'); window.__w.t0 = performance.now(); return p; })()"), ("eval", check)], timeout=60)
     r = json.loads(out[-1])
     assert r['open'] and r['arrived'] is not None, r
-    assert ((r['from'][0] - r['go'][0]) ** 2 + (r['from'][1] - r['go'][1]) ** 2) ** 0.5 >= 60 and r['arrived'] - r['t0'] >= 300 and r['walking'] >= 10, r   # a walk of its own (so this can fail)
+    assert ((r['from'][0] - r['go'][0]) ** 2 + (r['from'][1] - r['go'][1]) ** 2) ** 0.5 >= 60 and r['arrived'] - r['t0'] >= 300 and r['walking'] >= 10, r   # a walk of its own, step by step (so this can fail)
     assert r['early'] == 0 and r['open']['t'] >= r['arrived'] - 1, r   # no card while he walks
     assert abs(r['open']['at'][0] - r['go'][0]) <= 3 and abs(r['open']['at'][1] - r['go'][1]) <= 3 and r['open']['t'] - r['arrived'] <= 350, r   # there, and at once
     assert r['toasts'] == [] and r['pops'] == [] and r['spoken'] == [] and r['fx'] == [] and r['snd'] == [], r   # no greeting, word, toast or line
@@ -493,7 +498,7 @@ def test_nothing_on_the_card_is_said_aloud_and_its_words_are_checked(b):
 # middle. rub(mid, span, pps, secs, each): a finger rubbing to and fro over span units sideways through mid, pps screen px a second (3 px a
 # step, each after its time) for secs of its motion (each(): after every step, false to stop), its travel in stage units. watch(): what
 # rises over the stage — pops (their key, text, the Chinese under them and whether it shows), the floating hearts, part names — with the
-# mood and NADE.now() then, and the cat's pose, paws and mouth as they change (with the mood then). spy(): anything said aloud (none should
+# mood and NADE.now() then, and the cat's pose, paws, mouth, eyes and ears as they change (with the mood then). spy(): anything said aloud (none should
 # be), and SND.play's sounds. window.PT: these, for a test run as several steps (a finger's tap between them)
 PET = """
   const toC = ([x, y]) => { const m = document.querySelector('.nade-stage svg').getScreenCTM(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; };
@@ -524,7 +529,7 @@ PET = """
     const seen = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType !== 1) return; const z = e.querySelector('.nade-pop-zh, .nade-label-zh');
       r.pops.push({ cls: String(e.className), key: e.dataset.pop || e.dataset.part || '', text: txt(e), zh: z ? z.textContent : '', zhShown: Boolean(z) && getComputedStyle(z).display !== 'none', mood: (NADE.now() || {}).mood, st: NADE.now() }); })));
     ['.nade-pops', '.nade-floats', '.nade-labels'].forEach((sel) => seen.observe(document.querySelector(sel), { childList: true }));
-    new MutationObserver(() => { const n = NADE.now(); if (n) r.cat.push({ pose: cat.dataset.pose, paws: cat.dataset.paws, mouth: cat.dataset.mouth, mood: n.mood }); }).observe(cat, { attributes: true });
+    new MutationObserver(() => { const n = NADE.now(); if (n) r.cat.push({ pose: cat.dataset.pose, paws: cat.dataset.paws, mouth: cat.dataset.mouth, eyes: cat.dataset.eyes, ears: cat.dataset.ears, mood: n.mood }); }).observe(cat, { attributes: true });
     return r; };
   const spy = () => { const r = { said: [], played: [] }, realS = speakAs, realP = SND.play;
     speakAs = (who, ja, cry) => { r.said.push([who, plain(ja)]); return realS(who, ja, cry); }; SND.play = (n, o) => { r.played.push([n, o || null]); return realP(n, o); }; return r; };
@@ -591,15 +596,17 @@ def test_chatora_loves_her_belly(b):
 
 def test_the_chatty_cat_swats_and_meows(b):
     # spec §1.5, §1.6: the calico (chatty) stroked on the chin meows at 50, 70 and 85 (SND's meow at its own pitch, 「ニャー」); on its back,
-    # its belly held: one swat (「ペシッ」), and back in the loaf with its mood at 40
+    # its belly held: one swat (「ペシッ」) — its ears flat, its eyes its own, not ^ ^ (B9) — and back in the loaf with its mood at 40
     r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 16); await fresh('mike'); const w = watch(), s = spy(), meows = [];
       for (let i = 0; i < 40 && NADE.now().hearts < 4; i++) { stroke('chin', 1); await wait(30); s.played.filter((p) => p[0] === 'meow').slice(meows.length).forEach((p) => meows.push([NADE.now().hearts, p[1]])); }
       await wait(60); s.played.filter((p) => p[0] === 'meow').slice(meows.length).forEach((p) => meows.push([NADE.now().hearts, p[1]])); NADE.run('mood', 96);
       const on = NADE.now().pose, c = NADE.spot('belly'); P('pointerdown', ...c); await wait(220); P('pointerup', ...c); await until(() => NADE.now().pose === 'loaf', 2000);
-      return JSON.stringify({ meows, on, back: w.cat.slice(Math.max(0, w.cat.findIndex((x) => x.pose === 'belly'))).find((x) => x.pose === 'loaf'), paws: w.cat.map((x) => x.paws), keys: w.pops.map((p) => p.key), more: s.played.filter((p) => p[0] === 'meow').length }); })()"""))
+      return JSON.stringify({ meows, on, back: w.cat.slice(Math.max(0, w.cat.findIndex((x) => x.pose === 'belly'))).find((x) => x.pose === 'loaf'), paws: w.cat.map((x) => x.paws), cat: w.cat, keys: w.pops.map((p) => p.key), more: s.played.filter((p) => p[0] === 'meow').length }); })()"""))
     assert [m[0] for m in r['meows']] == [2, 3, 4] and all(m[1] is None for m in r['meows']), r['meows']   # at 50, 70 and 85 (its second, third and fourth heart)
     assert r['keys'].count('nya') == 3 and 'mya' not in r['keys'], r['keys']
     assert r['on'] == 'belly' and 'swat' in r['paws'] and 'peshi' in r['keys'], r
+    swats = [x for x in r['cat'] if x['paws'] == 'swat']
+    assert swats and all(x['ears'] == 'flat' and x['eyes'] != 'squint' for x in swats), swats   # no mixed signals as it swats
     assert r['back'] and r['back']['mood'] == 40 and r['more'] == 3, r
 
 def test_the_tail_is_not_to_be_touched(b):
@@ -850,7 +857,8 @@ def test_a_curled_cat_opens_asleep_and_wakes_on_the_first_touch(b):
     # tapped by a finger — its card opens asleep: its eyes shut, 「すやすや」 up and staying, its mood 0; the first touch wakes it with
     # 「ピクッ」 — its eyes half open, すやすや gone, its mood 15 and no lower as it is left (its floor). Sat at 20:00, the same cat opens awake
     # (its own eyes, no すやすや, its own 20). だいきち asleep at home on its crates (nj-asleep) opens asleep; its scene's drawing awake
-    # (nj-asleep taken off), drowsy (its eyes half shut, no すやすや, 15). ゆず and なつ, asleep in their scenes, open asleep
+    # (nj-asleep taken off), drowsy — not asleep (its eyes open, no すやすや) nor a sleeper as it begins (its 0): 15, and no lower (its mood
+    # set to 20 falls back to 15 and stays). ゆず and なつ, asleep in their scenes, open asleep
     rec = """(async () => { const id = '%s'; await T3.until(() => NADE.now() && NADE.now().id === id, 4000); await T3.wait(80);
       return JSON.stringify({ now: NADE.now(), stay: [...document.querySelectorAll('.nade-pop.nade-stay')].map((e) => e.dataset.pop) }); })()"""
     wake = """(async () => { const w = PT.watch(); PT.touch('back'); const woke = NADE.now(); await T3.wait(400);
@@ -861,27 +869,29 @@ def test_a_curled_cat_opens_asleep_and_wakes_on_the_first_touch(b):
              ("eval", to('nekojima', 12)), ("eval", "T3.pose('kuro')"), ("tap", "T3.aim('kuro')"), ("eval", rec % 'kuro'), ("eval", wake),
              ("eval", to('nekojima', 20)), ("eval", "T3.pose('kuro')"), ("tap", "T3.aim('kuro')"), ("eval", rec % 'kuro'), ("eval", shut),
              ("eval", to('nekojima', 12)), ("tap", "T3.aim('tora')"), ("eval", rec % 'tora'), ("eval", shut),
-             ("eval", to('nekojima', 12, "T3.part('tora').querySelector('.nj-cat').classList.remove('nj-asleep');")), ("tap", "T3.aim('tora')"), ("eval", rec % 'tora'), ("eval", shut),
+             ("eval", to('nekojima', 12, "T3.part('tora').querySelector('.nj-cat').classList.remove('nj-asleep');")), ("tap", "T3.aim('tora')"), ("eval", rec % 'tora'),
+             ("eval", "(async () => { NADE.run('mood', 20); await T3.until(() => NADE.now().mood <= 15, 4000); await T3.wait(400); return NADE.now().mood; })()"), ("eval", shut),
              ("eval", to('sento', 12)), ("tap", "T3.aim('cat')"), ("eval", rec % 'sento'), ("eval", shut),
              ("eval", to('yudori', 12)), ("tap", "T3.aim('neko')"), ("eval", rec % 'yudori'), ("eval", shut)]
     o = [json.loads(x) if isinstance(x, str) and x[:1] == '{' else x for x in b.run(steps, timeout=120)]
-    curled, woke, sat, awake, tora, drowsy, sento, yudori = o[2], o[4], o[6], o[7], o[10], o[13], o[16], o[19]
+    curled, woke, sat, awake, tora, drowsy, floor, sento, yudori = o[2], o[4], o[6], o[7], o[10], o[13], o[14], o[17], o[20]
     assert curled == 'curl' and o[3]['now']['eyes'] == 'shut' and o[3]['now']['asleep'] and o[3]['now']['mood'] == 0 and o[3]['stay'] == ['suya'], o[3]   # asleep, as in its scene
     assert woke['woke']['eyes'] == 'half' and woke['woke']['mood'] == 15 and 'piku' in woke['keys'] and woke['stay'] == 0 and woke['later']['mood'] == 15, woke
     assert sat == 'sit' and awake['now']['eyes'] == 'open' and not awake['now']['asleep'] and awake['now']['mood'] == 20 and awake['stay'] == [], awake
     assert tora['now']['eyes'] == 'shut' and tora['stay'] == ['suya'], tora
-    assert drowsy['now']['eyes'] == 'half' and not drowsy['now']['asleep'] and drowsy['now']['mood'] == 15 and drowsy['stay'] == [], drowsy
+    assert drowsy['now']['eyes'] != 'shut' and not drowsy['now']['asleep'] and drowsy['stay'] == [] and drowsy['now']['mood'] == 15 and floor == 15, (drowsy, floor)   # drowsy: awake, at 15 and no lower
     for x in (sento, yudori):
         assert x['now']['eyes'] == 'shut' and x['stay'] == ['suya'], x
 
 def test_mikan_at_home_opens_belly_up(b):
     # spec §1.5 (B3): みかん at its home spot (belly-up there in the scene at noon), tapped by a finger — its card opens with it on its back at
-    # its roll mood (60: three hearts — 30, 50 and its roll), purring (「ゴロゴロ」 as it opens), and stays so as it is left (no lower than it
-    # opened at); sat at 20:00 it opens in the loaf at its own 30 — no heart, no purr
-    watch_ = """(() => { window.__pops = []; if (!window.__mo) { window.__mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType === 1 && e.dataset && e.dataset.pop) window.__pops.push(e.dataset.pop); })));
+    # its roll mood (60: three hearts — 30, 50 and its roll), purring (「ゴロゴロ」 as it opens), the little hearts rising off its head as for
+    # any cat past 50, and stays so as it is left (no lower than it opened at); sat at 20:00 it opens in the loaf at its own 30 — no heart,
+    # no purr, none rising
+    watch_ = """(() => { window.__pops = []; window.__floats = 0; if (!window.__mo) { window.__mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType === 1 && e.dataset && e.dataset.pop) window.__pops.push(e.dataset.pop); if (e.nodeType === 1 && e.classList.contains('nade-heart')) window.__floats++; })));
       window.__mo.observe(document.body, { childList: true, subtree: true }); } return 1; })()"""
     rec = """(async () => { await T3.until(() => NADE.now() && NADE.now().id === 'chatora', 4000); await T3.wait(80); const first = NADE.now(); await T3.wait(600);
-      const r = { pose: T3.pose('chatora'), first, later: NADE.now(), pops: window.__pops.slice() }; NADE.close('route'); return JSON.stringify(r); })()"""
+      const r = { pose: T3.pose('chatora'), first, later: NADE.now(), pops: window.__pops.slice(), floats: window.__floats }; NADE.close('route'); return JSON.stringify(r); })()"""
     steps = [("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", "(async () => { " + PETTING + T3 + " await T3.go('nekojima', 12); return 1; })()"),
              ("eval", watch_), ("tap", "T3.aim('chatora')"), ("eval", rec),
              ("eval", "(async () => { await T3.go('nekojima', 20); return 1; })()"), ("eval", watch_), ("tap", "T3.aim('chatora')"), ("eval", rec)]
@@ -889,9 +899,9 @@ def test_mikan_at_home_opens_belly_up(b):
     home, sat = json.loads(out[2]), json.loads(out[5])
     f = home['first']
     assert home['pose'] == 'home' and f['pose'] == 'belly' and f['mood'] == 60 and f['hearts'] == 3 and f['purr'] > 0 and 'goro' in home['pops'], home
-    assert home['later']['pose'] == 'belly' and home['later']['mood'] == 60, home['later']   # it stays so, left be
+    assert home['later']['pose'] == 'belly' and home['later']['mood'] == 60 and home['floats'] >= 2, home   # it stays so, left be, its hearts rising
     f = sat['first']
-    assert sat['pose'] == 'sit' and f['pose'] == 'loaf' and f['mood'] == 30 and f['hearts'] == 0 and f['purr'] == 0 and 'goro' not in sat['pops'], sat
+    assert sat['pose'] == 'sit' and f['pose'] == 'loaf' and f['mood'] == 30 and f['hearts'] == 0 and f['purr'] == 0 and 'goro' not in sat['pops'] and sat['floats'] == 0, sat
 
 def test_paws_by_character(b):
     # spec §1.5 (C4, B15), §1.6: the top of a paw touched (its name まえあし where the finger is), by character — クロ, relaxed at 50 or more,
@@ -1003,8 +1013,9 @@ def test_each_pop_fires_for_its_cause(b):
     # and a sleeper waking; くんくん at its nose, one time in five クシュン (Math.random held each way); ペロッ from 85, a finger resting on its
     # chin; サッ, a paw pulled back; ぷにぷに, its pads pressed; うっとり, its chin up in bliss; ニャー, a chatty cat's meow; ミャッ, a kitten's;
     # ペシッ, the chatty one's swat; a kitten's nip, カプッ; ツーン and プイッ, ぎん turning away (from its paw touched; walking off); スタスタ,
-    # walking off; すやすや, asleep; ふわぁ, a yawn on waking (Math.random held low); こてん, ぶち's head tilt; チリン, ちゃちゃ's bell (with its
-    # sound); ぬくぬく, ゆず as it opens (beside its すやすや, not over it); ふわふわ, おもち's head and back
+    # walking off; すやすや, asleep; ふわぁ, a yawn on waking (Math.random held low); こてん, ぶち's head tilt, for a part it likes (its head —
+    # not as its tail or its paw is touched: a thump or a nip then); チリン, ちゃちゃ's bell (with its sound); ぬくぬく, ゆず as it opens
+    # (beside its すやすや, not over it); ふわふわ, おもち's head and back
     r = json.loads(ev(b, "(async () => { " + PETTING + """ const log = [], R0 = Math.random, snd = spy(); let cause = '';
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType !== 1 || !e.dataset || !e.dataset.pop) return; const g = document.querySelector('.nade-cat'), q = e.getBoundingClientRect();
         log.push(Object.assign({ key: e.dataset.pop, cause, kick: g.classList.contains('nade-kick'), walk: g.classList.contains('nade-leave'), box: [q.left, q.top, q.right, q.bottom] }, NADE.now())); }))).observe(document.body, { childList: true, subtree: true });
@@ -1021,8 +1032,8 @@ def test_each_pop_fires_for_its_cause(b):
       await open('ko1', 'nekojima', 16); cause = 'mood'; NADE.run('mood', 52); await wait(20); await open('ko1', 'nekojima', 16); cause = 'paw'; touch('paw'); await wait(20);
       await open('hai', 'nekojima', 16); cause = 'paw'; touch('paw'); await wait(400); cause = 'strokes'; stroke('head', 5); await until(() => !card(), 3000);
       Math.random = () => 0.01; await open('tora', 'nekojima', 16); cause = 'wake'; touch('back'); await wait(250); Math.random = R0;
-      await open('ko3', 'nekojima', 16); cause = 'touch'; touch('head'); await wait(20);
-      await open('kominkan', 'kominkan', 12); cause = 'strokes'; const heard = snd.played.length; stroke('head', 1); await wait(20); const bell = snd.played.slice(heard).map((p) => p[0]);
+      await open('ko3', 'nekojima', 16); cause = 'tail'; touch('tail'); await wait(100); cause = 'paw'; touch('paw'); await wait(250); cause = 'touch'; touch('head'); await wait(20);
+      await open('kominkan', 'kominkan', 12); cause = 'strokes'; const heard = snd.played.length; stroke('head', 1); await wait(20); const bell = snd.played.slice(heard).map((p) => [p[0], p[1] && p[1].rate]);
       await open('sento', 'sento', 12);
       await open('shiro', 'nekojima', 16); cause = 'strokes'; stroke('head', 1); await wait(200); stroke('back', 1); await wait(20);
       NADE.close('route'); return JSON.stringify({ log, bell, keys: Object.keys(TOWN.NADE.pop) }); })()"""))
@@ -1036,9 +1047,87 @@ def test_each_pop_fires_for_its_cause(b):
         assert not bad, (k, 'rose for something else', bad[:3])
     assert {e['cause'] for e in seen['piku']} >= {'ear', 'wake'} and len(seen['fuwa']) >= 2, (seen['piku'], seen['fuwa'])   # an ear and waking; おもち's head and its back
     assert len(seen['kunkun']) == 1 and len(seen['kushun']) == 1, (seen['kunkun'], seen['kushun'])   # one sniff, one sneeze, by Math.random
-    assert 'furin' in r['bell'], r['bell']   # ちゃちゃ's bell heard as well
+    assert any(k == 'suzu' and abs(rate - 4 / 3) < 0.01 for k, rate in r['bell']), r['bell']   # ちゃちゃ's bell heard as well: the small bell, at its own pitch
     (zz,), (nk,) = [e['box'] for e in seen['suya'] if e['id'] == 'sento'], [e['box'] for e in seen['nuku']]
     assert not (zz[0] < nk[2] and nk[0] < zz[2] and zz[1] < nk[3] and nk[1] < zz[3]), (zz, nk)   # ぬくぬく beside すやすや, not over it
+
+def test_walking_off_looks_away_from_the_finger_to_the_end(b):
+    # spec §1.5 (B9; Task 5's review, fix round 1, 1 and 2): the touch that walks a cat off the first of its card — its eyes go away from that
+    # finger, whichever side it is on: クロ at 10, its tail (on its right as seen) poked, looks to its left; ミケ at 10, its left paw touched (a
+    # swat: a dislike), looks to its right; and its cross look — ears flat, a pout, its eyes away, its paws still — holds till it is gone
+    # (nothing it held before, as the poke's flat ears, let run out on it). At half the card's pace
+    r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 16); const out = {};
+      const off = async (id, zone) => { await fresh(id); NADE.setPace(0.5); NADE.run('mood', 10); const c = spotXY(zone), hx = NADE_ART.head(id, NADE.now())[0], g = document.querySelector('.nade-cat'), seen = [];
+        touch(zone); const first = NADE.now();
+        while (card() && !g.classList.contains('nade-gone')) { const n = NADE.now(); if (n) seen.push([n.ears, n.mouth, n.eyes, n.paws, n.look[0]]); await wait(40); }
+        await until(() => !card(), 3000); return { side: c[0] < hx ? 'L' : 'R', first, seen }; };
+      out.kuro = await off('kuro', 'tail'); out.mike = await off('mike', 'paw');
+      return JSON.stringify(out); })()"""))
+    for cid, side in (('kuro', 'R'), ('mike', 'L')):
+        x = r[cid]
+        assert x['side'] == side and x['first']['leaving'] and x['first']['mood'] == 0, (cid, x['first'])   # the first touch walked it off
+        away = (lambda v: v < -2) if side == 'R' else (lambda v: v > 2)
+        assert away(x['first']['look'][0]), (cid, x['first']['look'])   # its eyes away from the finger
+        assert len(x['seen']) >= 5 and all(e[:4] == ['flat', 'pout', 'side', 'rest'] and away(e[4]) for e in x['seen']), (cid, x['seen'])   # the same to the end
+
+def test_the_same_pop_never_twice_at_once(b):
+    # spec §1.2, §1.6 (Task 5's review, fix round 1: the controller's 12, the reviewer's 3 and 8): while a pop is up, the same one again puts
+    # up nothing new — its cause still happens: one key asked for twice at once, one shown (the second: none); a sleeper's すやすや never
+    # twice; クロ's tail poked twice quick — 30 off its mood, its ears flat, one パタンパタン up. ふみふみ as it starts kneading, not again as it
+    # takes it up again after its paw was turned up a moment. ペロッ now and then while a finger rests on its chin, never two up at once
+    r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 16); const out = {}, up = (k) => document.querySelectorAll(`.nade-pop[data-pop="${k}"]`).length;
+      await fresh('kuro'); NADE.setPace(1000); const a = NADE.run('pop', 'goro', [260, 120]), b = NADE.run('pop', 'goro', [100, 120]); out.twice = [Boolean(a), b === null, up('goro')];
+      await go('nekojima', 12); await fresh('tora'); NADE.setPace(1000); out.zz = [NADE.run('pop', 'suya', [250, 120], { stay: true }) === null, up('suya')];
+      await go('nekojima', 16); await fresh('kuro'); NADE.setPace(0.25); NADE.run('mood', 60); touch('tail'); await wait(220); touch('tail'); await Promise.resolve();
+      out.pokes = { mood: NADE.now().mood, ears: NADE.now().ears, up: up('patan') };
+      await fresh('kuro'); NADE.setPace(0.25); let w = watch(); NADE.run('mood', 72); const knead0 = NADE.now().paws; touch('paw'); const paw = NADE.now().paws;
+      await until(() => NADE.now().paws === 'knead', 3000); await wait(100); out.fumi = { knead0, paw, again: NADE.now().paws, n: w.pops.filter((p) => p.key === 'fumi').length };
+      await fresh('kuro'); NADE.setPace(1); NADE.run('mood', 90); w = watch(); const c = NADE.spot('chin'); P('pointerdown', ...c); let most = 0; const t0 = performance.now();
+      while (performance.now() - t0 < 3200) { most = Math.max(most, up('pero')); await wait(50); } P('pointerup', ...c);
+      out.pero = { n: w.pops.filter((p) => p.key === 'pero').length, most };
+      NADE.close('route'); return JSON.stringify(out); })()"""))
+    assert r['twice'] == [True, True, 1], r['twice']   # the second asked for while the first is up: none
+    assert r['zz'] == [True, 1], r['zz']   # すやすや never twice
+    assert r['pokes'] == {'mood': 30, 'ears': 'flat', 'up': 1}, r['pokes']   # both pokes did what they do; one word for them
+    f = r['fumi']
+    assert f['knead0'] == 'knead' and f['paw'] == 'up' and f['again'] == 'knead' and f['n'] == 1, f   # kneading again after its paw: no second ふみふみ
+    assert 1 <= r['pero']['n'] <= 2 and r['pero']['most'] == 1, r['pero']   # in 3.2 s, at 1.6 s at most: once or twice, never two up
+
+def test_a_slip_off_a_part_under_three_tenths_of_a_second_keeps_its_way(b):
+    # spec §1.4 (B6; Task 5's review, fix round 1, 10): the finger 40 units along クロ's crown, off it into the sky above (no part) and back,
+    # then 24 more along it — back within 0.3 s, the way is kept: 64 units, a stroke (20 → 32); back after more than 0.3 s, it begins again:
+    # 24, no stroke (20). The card at twice its own pace (its 0.3 s 0.6 s), the slips 0.1 s and 1.2 s
+    r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 16); const out = {};
+      const slip = async (ms) => { await fresh('kuro'); NADE.setPace(2); const [x, y, , ry] = NADE_ART.zones('kuro', NADE.now()).head[0], A = [x - 24, y], B = [x + 16, y], C = [x + 40, y], sky = [x + 16, y - ry - 30];
+        const zs = [A, B, sky, C].map((p) => NADE.run('zoneAt', p)), ps = way([A, B]); P('pointerdown', ...ps[0]); ps.slice(1).forEach((p) => P('pointermove', ...p));
+        P('pointermove', ...toC(sky)); await wait(ms); P('pointermove', ...toC(B)); way([B, C]).slice(1).forEach((p) => P('pointermove', ...p)); const n = NADE.now(); P('pointerup', ...toC(C));
+        return { zs, mood: n.mood, strokes: n.strokes }; };
+      out.quick = await slip(100); out.slow = await slip(1200); NADE.close('route'); return JSON.stringify(out); })()"""))
+    for k in ('quick', 'slow'):
+        assert r[k]['zs'] == ['head', 'head', None, 'head'], (k, r[k])   # along its crown, off it onto no part, back on it
+    assert r['quick']['mood'] == 32 and r['quick']['strokes'] == 1, r['quick']   # back within 0.3 s: 40 and 24, a stroke
+    assert r['slow']['mood'] == 20 and r['slow']['strokes'] == 0, r['slow']   # back after it: 24 alone, none
+
+def test_a_stroke_across_the_heads_parts_goes_to_the_one_most_of_it_was_on(b):
+    # spec §1.4 (B6; Task 5's review, fix round 1, 9 and 10): the head's parts are one part for a stroke's way, the stroke the part's most of it
+    # was on — クロ (it loves its cheeks: 12; its nose neutral: 3): 20 units on its nose, over to its left cheek (the eyes' way between, no
+    # part: not counted) and 15 along it — a stroke, its nose's (20 → 23); 12 on its nose and 22 along its cheek — its cheek's (20 → 32);
+    # neither part alone has the 30 a stroke there needs. And the step from its crown onto its ear (parts next to each other) is counted in
+    r = json.loads(ev(b, "(async () => { " + PETTING + """ await go('nekojima', 16); const out = {};
+      const across = async (onNose, onCheek) => { await fresh('kuro'); const Z = NADE_ART.zones('kuro', NADE.now()), n0 = Z.nose[0], c0 = Z.cheek[0], y = n0[1], edge = c0[0] + c0[2] - 3;
+        const pts = [[n0[0] + onNose / 2, y], [n0[0] - onNose / 2, y], [edge, y], [edge - onCheek, y]], zs = pts.map((p) => NADE.run('zoneAt', p));
+        const ps = way(pts); P('pointerdown', ...ps[0]); ps.slice(1).forEach((p) => P('pointermove', ...p)); const n = NADE.now(); P('pointerup', ...ps[ps.length - 1]);
+        return { zs, mood: n.mood, strokes: n.strokes }; };
+      out.nose = await across(20, 15); out.cheek = await across(12, 22);
+      await fresh('kuro'); NADE.setPace(1000); const yc = NADE_ART.zones('kuro', NADE.now()).head[0][1] - 8; let x = 200; while (x < 300 && NADE.run('zoneAt', [x + 1, yc]) === 'head') x++;
+      const A = [x - 2, yc], B = [x + 6, yc], zs = [NADE.run('zoneAt', A), NADE.run('zoneAt', B)]; P('pointerdown', ...toC(A)); P('pointermove', ...toC(B)); out.step = { zs, tally: NADE.run('tally') }; P('pointerup', ...toC(B));
+      NADE.close('route'); return JSON.stringify(out); })()"""))
+    for k in ('nose', 'cheek'):
+        assert r[k]['zs'] == ['nose', 'nose', 'cheek', 'cheek'], (k, r[k])
+    assert r['nose']['mood'] == 23 and r['nose']['strokes'] == 1, r['nose']   # most of it on its nose: the nose's 3
+    assert r['cheek']['mood'] == 32 and r['cheek']['strokes'] == 1, r['cheek']   # most of it on its cheek: the cheek's 12
+    st = r['step']
+    assert st['zs'] == ['head', 'ear'] and st['tally'] and abs(st['tally']['n'] - 8) < 0.01 and abs(st['tally']['by'].get('ear', 0) - 8) < 0.01, st   # the step onto its ear: 8 units in
 
 # ======== 猫島's cats about (spec §4, Task 3) ========
 # lay(id): a cat on the ground where NEKO has it (land units), its layer's middle (data-box) and z-index with the z-index it should have
