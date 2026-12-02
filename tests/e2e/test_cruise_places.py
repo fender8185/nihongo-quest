@@ -300,10 +300,11 @@ def test_on_the_island_kenji_waits_by_his_boat_and_takes_you_back_at_any_hour(b)
     assert back['from'] and abs(back['hero'][0] - back['from'][1][0]) < 40, back   # off his boat there
 
 def test_every_cat_answers_a_tap(b):
-    # spec §2.3: 8–12 cats about the island in coats and poses of their own, each one to tap with a doing of its own (its part: fx) and
-    # a sound (meow, purr); the bench, the seawall and the fish crates sat on, the shrine bowed to, the sign read, 健二's boat; the
-    # island's sounds — the sea, gulls by day, a cat now and then. 2026-12-02 (嚕貓): a cat within reach then opens its close-up (shut
-    # before the next tap); the grey one by the stone cat greets by turning its head away (nj-snub, 「…」) — still a doing of its own.
+    # spec §2.3: 8–12 cats about the island in coats and poses of their own, each with a doing of its own (its part: fx) and a sound
+    # (meow, purr); the bench, the seawall and the fish crates sat on, the shrine bowed to, the sign read, 健二's boat; the island's
+    # sounds — the sea, gulls by day, a cat now and then. 2026-12-02 (嚕貓 v2, §1.1): a cat within reach tapped opens its close-up as the
+    # hero gets there — no greeting in the scene, no word, no toast (shut before the next tap); the one up on the roof, out of reach,
+    # still wakes to a tap with its own doing and word.
     # Each tapped as a finger taps it (2026-12-02, B4: .click() never knew what was over a button): the camera over its button, a trusted
     # tap where elementFromPoint finds that button — a cat's at its middle, a thing's where no cat's button is over it — at 390 × 844
     setup = "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message)));
@@ -322,7 +323,7 @@ def test_every_cat_answers_a_tap(b):
         const p = pts.map(([a, c]) => [r.left + r.width * a, r.top + r.height * c]).find(([x, yy]) => hit(x, yy)); return p || null; };
       window.__t = { y, go, wait, card, aim, toasts, pops, fx, realT, amb, out: {},
         reset: () => { NADE.close('route'); TALK.close(); pops.length = 0; toasts.length = 0; fx.length = 0; },
-        took: (id) => { const t = PLACE_USE.nekojima.find((q) => q.id === id); return { name: t.name, fx: t.fx || '', did: fx.slice(), pops: pops.slice(), toasts: toasts.slice(), sat: !!document.querySelector('#view .yhero.bench'), talk: !!card(), snd: useSound('nekojima', t).filter(Boolean), part: !!(t.fx && y().querySelector(`.land [data-fx="${t.fx}"]`)), tapped: Boolean(window.__aimed) }; } };
+        took: (id) => { const t = PLACE_USE.nekojima.find((q) => q.id === id); return { name: t.name, fx: t.fx || '', did: fx.slice(), pops: pops.slice(), toasts: toasts.slice(), sat: !!document.querySelector('#view .yhero.bench'), talk: !!card(), nade: (NADE.now() || {}).id || null, snd: useSound('nekojima', t).filter(Boolean), part: !!(t.fx && y().querySelector(`.land [data-fx="${t.fx}"]`)), tapped: Boolean(window.__aimed) }; } };
       return JSON.stringify(PLACE_USE.nekojima.filter((q) => !q.when || q.when()).map((t) => t.id)); })()"""
     ids = json.loads(b.run([("nav", URL), ("wait", READY), ("metrics", (390, 844, True)), ("eval", setup)], timeout=90)[-1])
     steps = []
@@ -339,10 +340,10 @@ def test_every_cat_answers_a_tap(b):
     assert 8 <= len(cats) <= 12, r['out'].keys()
     assert len({x['fx'] for x in cats.values()}) == len(cats) and all(x['fx'] and x['part'] for x in cats.values()), cats   # each its own moving part
     for k, x in cats.items():
-        assert any(f.startswith(x['fx'] + '.') for f in x['did']) and x['pops'], (k, x)   # tapped: it does something, a word pops up
-        assert set(x['snd']) <= {'meow', 'purr'} and x['snd'], (k, x)   # the cats' own sounds
-    assert len({tuple(x['did'][0].split('.')[1:]) for x in cats.values()}) >= 4, cats   # purring, rolling over, turning away, a meow … not all alike
-    assert cats['hai']['did'][0] == 'njHai.nj-snub' and cats['hai']['pops'] == ['…'], cats['hai']   # its head turned away, 「…」 — it walks off only once it leaves its close-up
+        assert set(x['snd']) <= {'meow', 'purr'} and x['snd'], (k, x)   # the cats' own sounds (as they answer 「またね」, their doings now and then)
+        if k == 'hachi': assert any(f.startswith(x['fx'] + '.') for f in x['did']) and x['pops'] and not x['nade'], (k, x)   # out of reach: it wakes, a word pops up
+        else: assert x['nade'] == k and x['did'] == [] and x['pops'] == [] and x['toasts'] == [], (k, x)   # its close-up at once: no greeting, no word, no toast
+    assert 'hachi' in cats and len(cats) == 10, cats.keys()
     things = {k: x for k, x in r['out'].items() if k not in cats}
     assert all(isinstance(x, dict) for x in things.values()), things   # each has its button
     assert {'bench', 'jinja', 'fuda', 'fune'} <= set(things), things.keys()

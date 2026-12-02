@@ -1,4 +1,4 @@
-/* Nihongo Quest town events. EVENTS_VERSION 102 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
+/* Nihongo Quest town events. EVENTS_VERSION 103 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
    The people of the town (CAST: look, who they are, where they are by the hour), what they say when there is nothing on (CHAT, by
    the unit from which it can be said), and the events that open as the course goes on (EVENTS, in order, one a line).
    Japanese: every kanji in {漢字|かな}; a word above the event's level or not in the course glossed {漢字|かな|中文}.
@@ -2397,34 +2397,29 @@ const TOWN = {
   // waits (waits). [Japanese, 中文]; his terse plain words, the hero's polite replies; all in kana but 乗 and 待 (N5)
   FERRY: { who: 'kenji', after: 't9', ask: ['ねこじま、いくか？', '要去貓島嗎？'], back: ['かえるか？', '要回去了嗎？'], go: ['{乗|の}れ。', '上船吧。'], fine: ['そうか。', '這樣啊。'], waits: ['おう。{待|ま}ってる。', '好。我等你。'],
     yes: ['はい、おねがいします。', '好，麻煩你了。'], no: ['いいえ、また こんど。', '不了，下次吧。'], notYet: ['いいえ、もう すこし います。', '不了，我再待一下。'] },
-  // 嚕貓 (なでなで, 2026-12-02, docs/superpowers/specs/2026-12-02-nade-cats-design.md §6): a cat within reach tapped opens a close-up
-  // where it is stroked (NADE, js/71z_nade.js). say: the hero's lines as he pets it, voiced in his own voice (open as it opens, a kitten's
-  // kitten; stroke now and then; the rest once each when their moment comes; bye at 「またね」); part: the parts' names, a label rising
-  // where one is first touched, never voiced; kind: the cats' kinds, the close-up's title. [Japanese, 中文], plain and short for every
-  // level: a town cat at the harbour can be petted from the first week (checked at m1). The hero's lines plain, with no 〜 and no word said
-  // twice (Ruling R1: a voice reads those flat); the cats' own sounds (ゴロゴロ, ニャー, ガブッ…) are written pops and sound effects, never voiced
+  // 嚕貓 (なでなで, 2026-12-02; v2 the same day, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.6, §5): a cat within
+  // reach tapped opens a close-up of it alone (NADE, js/71z_nade.js) — nothing in it is said aloud. [Japanese, 中文], never voiced: name —
+  // the thirteen cats' names, its title (C1: t9 calls the island's black cat クロ; C2: t1 the harbour's しお; C9: none alike); pop — what
+  // the cat does as it is petted, as a Japanese speaker writes it (§1.6: ふみふみ in hiragana), its 中文 under it with 中文 on; part — the
+  // parts' names, a label where one is first touched (まえあし the top of a paw, にくきゅう its pads once turned up); kind — the cats'
+  // kinds, under their names. Plain for every level: a town cat at the harbour can be petted from the first week (checked at m1)
   NADE: {
-    say: {
-      open: [['かわいい ねこだね。', '好可愛的貓喔。'], ['なでても いい？', '可以摸摸你嗎？']],
-      stroke: [['{毛|け|毛}が ふわふわだね。', '毛好蓬鬆喔。'], ['いい{子|こ}だね。', '好乖喔。'], ['ここが すきなの？', '你喜歡這裡嗎？'], ['きもちいい？', '舒服嗎？']],
-      purr: [['ゴロゴロ いってるね。', '牠在呼嚕呼嚕呢。']],
-      fumi: [['ふみふみ してるね。', '牠在踩踩呢。']],
-      suri: [['すりすり してくれたね。', '牠蹭我了呢。']],
-      roll: [['おなかを {見|み}せてくれた。', '牠露出肚子給我看了。']],
-      belly: [['おなかも ふわふわだね。', '肚子也軟綿綿的呢。']],
-      bite: [['かわいいから、ゆるして あげる。', '你這麼可愛，就原諒你吧。']],
-      tail: [['しっぽは いやだった？ ごめんね。', '不喜歡被摸尾巴嗎？對不起喔。']],
-      leave: [['{行|い}っちゃった。', '牠走掉了。']],
-      bye: [['また {来|く}るね。', '我會再來的。']],
-      kitten: [['こっちに おいで。', '過來這邊喔。']],
-      caught: [['つかまっちゃった。', '被抓住了。']],
-      wake: [['おきた？ おはよう。', '醒了嗎？早安。']]
-    },
-    part: { head: ['{頭|あたま}', '頭'], ear: ['{耳|みみ}', '耳朵'], cheek: ['ほっぺ', '臉頰'], chin: ['あご', '下巴'], back: ['せなか', '背'], tail: ['しっぽ', '尾巴'], paw: ['にくきゅう', '肉球'], belly: ['おなか', '肚子'] },
-    // by coat (spec §5): 猫島's from NEKO.COAT; the town's from their drawings — the harbour's white with grey tabby patches (サバ白),
-    // 月の湯's, 公民館's and ゆかた屋's ginger
+    name: { tora: ['だいきち', '大吉'], mike: ['ミケ', '小三花'], kuro: ['クロ', '小黑'], shiro: ['おもち', '麻糬'], chatora: ['みかん', '橘子'], hai: ['ぎん', '小銀'],
+      ko1: ['こてつ', '虎鐵'], ko2: ['あずき', '紅豆'], ko3: ['ぶち', '小斑'], minato: ['しお', '小鹽'], sento: ['ゆず', '柚子'], kominkan: ['ちゃちゃ', '茶茶'], yudori: ['なつ', '小夏'] },
+    // each for its cause (§1.6): the purr starts; chin-up bliss; kneading; a nuzzle (and ぎん's lean-in); rolling over; the nose touched
+    // (one time in five a sneeze); a lick at 85 or more; an ear touched, or waking; the pads pressed; a paw pulled back; a swat; a bite or
+    // a nip; the trap's kicks; the tail thumping; a yawn on waking; asleep; turning away (ツーン, プイッ); walking off; a chatty cat's meow,
+    // a kitten's; ぶち's head tilt; ちゃちゃ's bell; ゆず on opening; おもち's fur
+    pop: { goro: ['ゴロゴロ', '呼嚕呼嚕'], uttori: ['うっとり', '陶醉'], fumi: ['ふみふみ', '踩奶'], suri: ['スリスリ', '蹭蹭'], goron: ['ゴロン', '翻肚'], kunkun: ['くんくん', '嗅嗅'],
+      kushun: ['クシュン', '哈啾'], pero: ['ペロッ', '舔一下'], piku: ['ピクッ', '抖一下'], puni: ['ぷにぷに', '軟Q軟Q'], sa: ['サッ', '縮回去'], peshi: ['ペシッ', '啪'], kapu: ['カプッ', '咬一口'],
+      keri: ['ケリケリ', '踢踢'], patan: ['パタンパタン', '甩尾巴'], fuwaa: ['ふわぁ', '打哈欠'], suya: ['すやすや', '睡得香'], tsun: ['ツーン', '哼，不理你'], pui: ['プイッ', '別過頭'],
+      suta: ['スタスタ', '走掉了'], nya: ['ニャー', '喵～'], mya: ['ミャッ', '喵！'], koten: ['こてん', '歪頭'], chirin: ['チリン', '叮鈴'], nuku: ['ぬくぬく', '暖呼呼'], fuwa: ['ふわふわ', '蓬鬆'] },
+    part: { head: ['あたま', '頭'], ear: ['みみ', '耳朵'], cheek: ['ほっぺ', '臉頰'], chin: ['あご', '下巴'], nose: ['{鼻|はな}', '鼻子'], back: ['せなか', '背'], chest: ['むね', '胸口'],
+      paw: ['まえあし', '前腳'], pads: ['にくきゅう', '肉球'], belly: ['おなか', '肚子'], tail: ['しっぽ', '尾巴'] },
+    // by coat (spec §1.3): 猫島's from NEKO.COAT; the town's from their drawings — the harbour's white with grey tabby patches (サバ白),
+    // 月の湯's and ゆかた屋's ginger, 公民館's white with ginger patches (茶白, C10: told from 月の湯's at a glance)
     kind: { kijitora: ['キジトラ', '虎斑貓'], mike: ['{三毛猫|みけねこ|三花貓}', '三花貓'], kuro: ['{黒猫|くろねこ|黑貓}', '黑貓'], shiro: ['{白猫|しろねこ|白貓}', '白貓'], chatora: ['{茶|ちゃ}トラ', '橘貓'],
-      sabatora: ['サバトラ', '灰色虎斑貓'], koneko: ['{子猫|こねこ|小貓}', '小貓'], sabashiro: ['サバ{白|しろ}', '灰虎斑白貓'] }
+      sabatora: ['サバトラ', '灰色虎斑貓'], koneko: ['{子猫|こねこ|小貓}', '小貓'], sabashiro: ['サバ{白|しろ}', '灰虎斑白貓'], chashiro: ['{茶白|ちゃしろ|橘白貓}', '橘白貓'] }
   },
   // the cruise ship (test, 2026-11-12; docs/superpowers/specs/2026-11-12-cruise-tour-design.md): ロイヤル・かもめ号 comes once a
   // unit (TRIPS: t1 = m1, t2 = m2 …), lies far out off みなと漁港, and tapped comes in; its passengers — a fixed group that only

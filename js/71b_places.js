@@ -249,7 +249,7 @@ const PLACE_USE = {
     { id: 'flowers', name: '花桶', box: [752, 206, 808, 236], kind: 'do', go: [176, 122], back: 1, pose: 'look', say: 'いい香り', when: () => TOWNEV.shopState('flowers') === 'open' },
     { id: 'chimes', name: '風鈴', box: [1064, 176, 1130, 212], kind: 'do', go: [496, 122], back: 1, pose: 'reach', say: 'チリンチリン', fx: 'chimes', fxc: 'jingle', ms: 2200, when: () => TOWNEV.shopState('goods') === 'open' }],
   harbor: [
-    { id: 'cat', name: '貓', box: [460, 252, 496, 290], kind: 'do', go: [-80, 82], pose: 'crouch', say: '♡ ニャー', fx: 'hcat', fxc: 'purr', ms: 2600, open: (y) => NADE.open(y, 'minato') },   // its close-up (嚕貓, 2026-12-02); he crouches beside it, not on it (B5)
+    { id: 'cat', name: '貓', box: [460, 252, 496, 290], kind: 'do', go: [-80, 82], pose: 'crouch', fx: 'hcat', fxc: 'purr', ms: 2600, card: 'minato' },   // its close-up (嚕貓, 2026-12-02; v2: at once, §1.1); he crouches beside it, not on it (B5)
     { id: 'gull', name: '海鷗', box: [540, 222, 582, 246], kind: 'do', go: [-40, 112], pose: 'wave', fx: 'gull', fxc: 'flown', ms: 6000 },
     { id: 'bollardL', name: '繫船柱', box: [286, 226, 314, 252], kind: 'sit', seats: [-300], top: 134, dep: 120 },
     { id: 'bollardR', name: '繫船柱', box: [806, 226, 834, 252], kind: 'sit', seats: [220], top: 134, dep: 120 },
@@ -282,7 +282,7 @@ const PLACE_USE = {
     { id: 'board1', name: '搭車', box: [300, 96, 700, 224], kind: 'do', go: [-110, 126], back: 1, pose: 'reach', when: () => false, open: (y) => RIDE.board(y, 1) }],
   sento: [
     { id: 'milk', name: '牛奶販賣機', box: [158, 142, 224, 236], kind: 'do', go: [-409, 122], back: 1, pose: 'reach', say: 'ぷはー！', fx: 'milk', fxc: 'buy', buy: 'milk' },
-    { id: 'cat', name: '貓', box: [304, 254, 358, 288], kind: 'do', go: [-214, 66], pose: 'crouch', say: '♡', fx: 'scat', fxc: 'purr', ms: 2600, open: (y) => NADE.open(y, 'sento') },   // its close-up (嚕貓, 2026-12-02); he stands at the bench's end beside it, not in front of it (B5)
+    { id: 'cat', name: '貓', box: [304, 254, 358, 288], kind: 'do', go: [-214, 66], pose: 'crouch', fx: 'scat', fxc: 'purr', ms: 2600, card: 'sento' },   // its close-up (嚕貓, 2026-12-02; v2: at once, §1.1); he stands at the bench's end beside it, not in front of it (B5)
     { id: 'bath', name: '泡澡', box: [474, 130, 688, 236], kind: 'do', go: [20, 126], back: 1, out: 2600, then: '♨ いい湯だった〜', buy: 'bath' },
     { id: 'laundry', name: '投幣洗衣店', box: [992, 168, 1088, 232], kind: 'do', go: [440, 126], back: 1, pose: 'look', say: 'ぐるぐる…' }],
   shrine: [
@@ -309,7 +309,7 @@ const PLACE_USE = {
   kominkan: [
     { id: 'keiji', name: '布告欄', box: [128, 104, 296, 236], kind: 'do', go: [-390, 122], back: 1, pose: 'look', say: 'なにかな？',
       toast: '布告欄：日本語教室（每天 19:00〜21:00，誰都可以來）・盆踊り練習・ラジオ体操・「さがしています：ねこ」' },
-    { id: 'neko', name: '貓', box: [254, 196, 290, 236], kind: 'do', go: [-286, 128], pose: 'crouch', say: 'ポスターの ねこだ！', fx: 'kcat', fxc: 'purr', toast: '布告欄上在找的貓……就坐在布告欄底下嘛！', open: (y) => NADE.open(y, 'kominkan') },   // its toast kept, then its close-up (嚕貓, 2026-12-02); he crouches beside it, not on it (B5)
+    { id: 'neko', name: '貓', box: [254, 196, 290, 236], kind: 'do', go: [-286, 128], pose: 'crouch', fx: 'kcat', fxc: 'purr', card: 'kominkan' },   // its close-up (嚕貓, 2026-12-02; v2: at once, no poster toast, §1.1); he crouches beside it, not on it (B5)
     { id: 'hana', name: '花圃', box: [340, 196, 508, 236], kind: 'do', go: [-176, 120], back: 1, pose: 'crouch', say: 'いい におい…', fx: 'flowers', fxc: 'shake' },
     { id: 'nobori', name: '旗子', box: [504, 80, 540, 236], kind: 'do', go: [-78, 122], back: 1, pose: 'look', say: 'にほんご きょうしつ…！', fx: 'nobori', fxc: 'flap' },
     { id: 'tokei', name: '時鐘', box: [584, 14, 636, 66], kind: 'do', go: [10, 122], back: 1, pose: 'look', pick: () => CLASS.clockSay() },
@@ -437,7 +437,7 @@ function sceneUse(el) {
   if (!t || !yard.querySelector('.yhero')) return;
   USED.mark(yard.dataset.place, t.id); el.classList.add('tried');   // its dot goes
   if (t.sign) yNamed(el);   // its sign: named a moment
-  if (t.open) { primeTtsPlayer(); audioCtx(); }   // the board, かるた, the radio, the books (2026-11-14, the user: the radio said nothing on an iPhone): sound woken inside the tap, played after the walk
+  if (t.open || t.card) { primeTtsPlayer(); audioCtx(); }   // a cat's close-up (its purr), the board, かるた, the radio, the books (2026-11-14, the user: the radio said nothing on an iPhone): sound woken inside the tap, played after the walk
   if (t.buy) { YEN.open(yard, t); return; }   // one with a menu: bought first, then had (YEN)
   useThing(yard, t);
 }
@@ -524,6 +524,7 @@ function yDo(yard, t) {
   yHeroPlace(yard);
   if (t.out) { h.classList.add('out'); setTimeout(() => { if (!yard.isConnected) return; h.classList.remove('out'); yh.back = false; yHeroPlace(yard); if (t.then) yPop(yard, yh.X + 600, 370 - yh.Y - 200 * yScale(yh.Y), t.then); }, t.out); return; }   // in and out again
   if (t.pose) { h.classList.remove(t.pose); void h.offsetWidth; h.classList.add(t.pose); setTimeout(() => h.classList.remove(t.pose), 1500); }
+  if (t.card) { NADE.open(yard, t.card); return; }   // one of 嚕貓's thirteen (2026-12-02, v2 §1.1): its close-up at once — no greeting in the scene, no word, no toast
   SND.use(yPlace, t);
   const part = t.fx && yard.querySelector(`.land [data-fx="${t.fx}"]`);
   if (part) yReplay(part, t.fxc, t.ms || 1800);

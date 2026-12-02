@@ -1,0 +1,362 @@
+'use strict';
+// ---------- 嚕貓 v2's art (2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.3, §2) ----------
+// The close-up's cat (NADE, js/71z_nade.js) drawn alone on a 360 × 440 stage in the town's flat style: each of the thirteen facing us in a
+// loaf, its head big (a kitten smaller, its head bigger for it), ported from the mock (docs/superpowers/specs/assets/2026-12-02-nade-v2-
+// mock.html: cat(), BODY, HEADS, RUFF, EARL_N, TAILS, the accessories) with §1.3's amendments — a name and a look of its own (LOOKS); the
+// scene's sides as seen (Task 3: ミケ's black ear over its black patch on the right, あずき's on the left; おもち's blue eye on the left;
+// ぶち's grey patch and ear on the left; だいきち's さくら耳 on the left, ぎん's on the right; しお's grey ear on the right); だいきち's hook
+// showing (C14); ミケ's bobtail low behind its haunch (C15); しお's narrow crown (C16); ちゃちゃ's 茶白, its collar and bell (C10); ゆず on a
+// folded towel (C7); なつ's obi bow (C23). Every state the card shows (cat: its state; part: one part of it drawn anew), where a finger
+// finds each part as it is drawn now (zones: the head's lean only half the drawing's), its face's box (the card's pops keep off it), and
+// the places behind it by day and by night (bg: the close-up's own backdrops, moved here from js/71z_nade.js)
+const NADE_ART = (() => {
+  const f1 = (v) => (Math.round(v * 10) / 10).toString();
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255];
+    return '#' + ch.map((c) => Math.round(k < 0 ? c * (1 + k) : c + (255 - c) * k)).map((c) => c.toString(16).padStart(2, '0')).join(''); };
+  const lineOf = (co) => (co.dark ? '#18161c' : shade(co.c, -0.46));   // its outline: its own colour gone dark (on a black coat, near black)
+  const inkOf = (co) => (co.dark ? '#e2dacd' : '#4a3a2c');   // its face's lines (light on a black cat)
+  const HEART = 'M0 5 C-9 -1 -11 -8 -5.6 -10.6 C-2.6 -12 0 -10 0 -7.6 C0 -10 2.6 -12 5.6 -10.6 C11 -8 9 -1 0 5 Z';
+  const S = (d, c, wd, extra = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${wd}" stroke-linecap="round" stroke-linejoin="round"${extra ? ' ' + extra : ''}/>`;
+  const mirror = (g) => `<g transform="translate(360 0) scale(-1 1)">${g}</g>`;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let seq = 0;
+
+  // ======== the thirteen: a coat (colours: c its fur, w its bib and paws, m a tabby's stripes, p its patches — the first the bigger, a
+  // calico's black the second — pm the stripes on a patch, ear the pink inside, eye, earL / earR an ear in another colour as seen, tail)
+  // and a look (lk: its shapes, its accessories, its own eyes, mouth and ears at rest) ========
+  const LOOKS = {
+    tora: { co: { c: '#a8865e', m: '#6a4e34', w: '#eee2cc', ear: '#e6a8a0', eye: '#c8a23a' }, lk: { body: 'chubby', head: 'jowl', tail: 'hook', notch: 'L', eyes: 'half' } },
+    mike: { co: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#c8a23a', earR: '#3a3230' }, lk: { tail: 'bob', lashes: 1, mouth: 'meow' } },
+    kuro: { co: { c: '#36323c', w: '#36323c', ear: '#7a6068', eye: '#e8c23a', dark: 1 }, lk: { body: 'slim', head: 'slim', tail: 'long', star: 1 } },
+    shiro: { co: { c: '#fbfaf6', w: '#fbfaf6', ear: '#f0b4ac', eye: ['#5aa0d8', '#e8c23a'] }, lk: { body: 'fluffy', head: 'fluffy', tail: 'plume', earTuft: 1 } },
+    chatora: { co: { c: '#eaa452', m: '#c0702a', w: '#fbe8cc', ear: '#f0a8a0', eye: '#9ab83a' }, lk: { body: 'chubby', head: 'jowl', eyes: 'squint', mouth: 'smile', rosy: 1 } },
+    hai: { co: { c: '#8e96a2', m: '#747b88', w: '#c4c8d0', ear: '#d0a0a6', eye: '#7ab86a' }, lk: { body: 'slim', head: 'slim', tail: 'long', notch: 'R', bigEars: 1, eyes: 'side', look: [7, 1], ears: 'soft', tilt: 6, mouth: 'pout' } },
+    ko1: { co: { c: '#a89e8c', m: '#6e6454', w: '#efe8dc', ear: '#f0b4ac', eye: '#6a9ad0' }, lk: { kitten: 1, ahoge: 1, tail: 'stub', bigEars: 1, eyes: 'wide', mouth: 'meow' } },
+    ko2: { co: { c: '#fbf7ef', w: '#fbf7ef', p: ['#e8964a', '#3a3230'], ear: '#f0b4ac', eye: '#6a9ad0', flip: 1, earL: '#3a3230' }, lk: { kitten: 1, maro: 1, tail: 'stub', bigEars: 1 } },
+    ko3: { co: { c: '#fbfaf6', w: '#fbfaf6', p: ['#9aa0aa'], ear: '#f0b4ac', eye: '#6a9ad0', earL: '#9aa0aa' }, lk: { kitten: 1, patchEye: 'L', tail: 'stub', bigEars: 1, tilt: -8 } },
+    minato: { co: { c: '#f6f2ea', w: '#f6f2ea', p: ['#a0a6b0'], pm: '#6f7580', ear: '#ecaaa4', eye: '#b8973e', crown: 1, earR: '#a0a6b0' }, lk: { body: 'chubby', head: 'jowl', acc: 'marine', mouth: 'meow' } },
+    sento: { co: { c: '#e6a65a', m: '#c27c3a', w: '#f6e6cc', ear: '#ecaaa4', eye: '#c8a23a' }, lk: { towel: 1, rosy: 1 } },
+    kominkan: { co: { c: '#fbf8f2', w: '#fbf8f2', p: ['#e6a65a'], pm: '#c27c3a', ear: '#ecaaa4', eye: '#8fb04a', chashiro: 1, earL: '#e6a65a', earR: '#e6a65a', tail: '#e6a65a', tm: '#c27c3a' }, lk: { acc: 'bell', polite: 1 } },
+    yudori: { co: { c: '#e8a050', m: '#c8803a', w: '#e8a050', ear: '#ecaaa4', eye: '#d0a03a', earL: '#c8803a', earR: '#c8803a', tail: '#c8803a' }, lk: { body: 'slim', acc: 'obi', lashes: 1 } }
+  };
+
+  // ======== its shapes (stage units; a grown cat's, a kitten's drawn smaller about its feet — KB — its head bigger for it — KH) ========
+  const BODY = {
+    round: 'M64 404 C60 336 112 290 180 290 C248 290 300 336 296 404 C294 420 268 428 180 428 C92 428 66 420 64 404 Z',
+    chubby: 'M50 404 C44 328 104 284 180 284 C256 284 316 328 310 404 C308 422 276 430 180 430 C84 430 52 422 50 404 Z',
+    slim: 'M82 404 C80 340 122 292 180 292 C238 292 280 340 278 404 C276 420 254 428 180 428 C106 428 84 420 82 404 Z',
+    fluffy: 'M58 404 L52 396 L59 389 L54 378 L64 371 L61 358 L73 352 C88 310 132 288 180 288 C228 288 272 310 287 352 L299 358 L296 371 L306 378 L301 389 L308 396 L302 404 C300 422 270 430 180 430 C90 430 60 422 58 404 Z',
+    // on its back (へそ天, seen from above): the belly up, its head at the top facing us, its front paws folded on its chest, its hind feet up
+    belly: 'M70 380 C66 316 110 276 180 276 C250 276 294 316 290 380 C288 420 250 436 180 436 C110 436 72 420 70 380 Z'
+  };
+  const WIDE = { round: 1, chubby: 1.12, slim: 0.86, fluffy: 1.06 };   // how wide each body is, for where its sides are touched
+  const HEADS = {
+    round: 'M180 128 C238 128 282 162 286 210 L297 230 L285 236 L294 256 L277 263 C263 290 222 308 180 308 C138 308 97 290 83 263 L66 256 L75 236 L63 230 L74 210 C78 162 122 128 180 128 Z',
+    jowl: 'M180 132 C238 132 280 162 286 208 L303 231 L290 238 L301 259 L282 268 C268 299 224 314 180 314 C136 314 92 299 78 268 L59 259 L70 238 L57 231 L74 208 C80 162 122 132 180 132 Z',
+    slim: 'M180 130 C232 130 272 160 278 206 L288 228 L278 234 L284 252 L270 260 C256 288 220 306 180 308 C140 306 104 288 90 260 L76 252 L82 234 L72 228 L82 206 C88 160 128 130 180 130 Z'
+  };
+  HEADS.fluffy = HEADS.round;
+  const FACE = { round: [66, 180, 294, 306], jowl: [57, 180, 303, 314], slim: [72, 180, 288, 306] };   // the face's box (pops keep off it)
+  FACE.fluffy = FACE.round;
+  const RUFF = (() => { const p = []; for (let i = 0; i <= 34; i++) { const a = (-28 + i * (236 / 34)) * Math.PI / 180, r = i % 2 ? 0.91 : 1; p.push(`${(180 + Math.cos(a) * 128 * r).toFixed(1)} ${(250 + Math.sin(a) * 92 * r).toFixed(1)}`); } return 'M' + p.join(' L') + ' Z'; })();
+  const EARL = 'M86 190 C80 152 86 116 102 98 C116 102 144 122 156 142 Z', EARLi = 'M99 170 C99 146 103 124 109 114 C119 120 134 134 142 148 Z';
+  const EARL_N = 'M86 190 C80 154 84 128 93 110 L104 119 L111 101 C124 108 144 124 156 142 Z', EARLi_N = 'M99 170 C99 150 102 134 106 126 C116 130 132 138 142 148 Z';   // さくら耳: its tip cut in a V
+  const EAR_TURN = { up: [0, 0, 0], soft: [-12, 0, 2], flat: [-54, 6, 16], flick: [-24, 0, 2] };   // [turn about its foot, dx, dy]: soft, イカ耳 (flat), a flick
+  // the tails by type (C14: だいきち's hook ends out past its paw, x 250 or more), and what each does: sway (at rest), up (happy), thump
+  // (annoyed, slapped on the ground); round the front (drawn over the body) or up behind it (back)
+  const TAILS = {
+    wrap: { sway: 'M288 396 C316 398 318 421 278 424 C254 425 238 423 226 421', w: 20.6 },
+    hook: { sway: 'M288 396 C318 398 322 423 288 425 C278 426 270 425 266 423 L258 406', w: 20.6 },
+    long: { sway: 'M272 384 C328 372 340 300 320 250 C314 236 299 236 301 249', w: 14.6, back: 1 },
+    plume: { sway: 'M268 380 C330 366 346 294 318 252 C308 238 291 242 297 257', w: 33, back: 1 },
+    stub: { sway: 'M282 404 C300 402 308 390 304 378', up: 'M284 392 C304 378 314 358 308 338', thump: 'M282 410 C300 413 316 415 326 420', w: 18 },
+    bob: { w: 0 }
+  };
+  const TAIL_UP = 'M276 372 C330 350 340 290 314 260 C306 250 293 254 297 265', TAIL_THUMP = 'M286 400 C310 404 326 408 332 414';
+  const BELLY_TAIL = { sway: 'M232 414 C270 420 316 416 338 398', up: 'M250 410 C292 396 316 366 312 334', thump: 'M236 412 C270 418 300 420 322 416' }, BELLY_STUB = 'M236 420 C256 424 270 420 276 412';
+  // where the paws are, as [x, y, turn]: on the ground (rest; a polite one's close together), kneading (one pressed down, the other up: CSS
+  // presses them in turn), one turned up showing its pads, a swat out at the finger, both clamped (grab) on what they hold
+  const GRAB = { loaf: [180, 350], belly: [180, 300] };
+
+  // ======== what is drawn: a state ({ pose, eyes, mouth, ears, tail, paws, tilt, look, chin, press, blush }) with the look's own at rest
+  // ('rest' or none: its own eyes, mouth and ears; tilt: toward the finger, ±8°, on its own; look: its pupils, ±5) ========
+  const STATES = {
+    pose: ['loaf', 'belly'], eyes: ['open', 'wide', 'half', 'side', 'squint', 'shut', 'blink'], mouth: ['w', 'meow', 'smile', 'blep', 'lick', 'bite', 'pout', 'yawn'],
+    ears: ['up', 'soft', 'flat', 'flickL', 'flickR'], tail: ['sway', 'up', 'thump'], paws: ['rest', 'knead', 'up', 'swat', 'grab']
+  };
+  function resolve(id, s = {}) {
+    const lk = (LOOKS[id] || {}).lk || {}, own = (v, d, ok) => (v === undefined || v === null || v === 'rest' || !ok.includes(v) ? d : v);
+    const look = lk.look || (s.look ? s.look.map((v) => clamp(v, -5, 5)) : [0, 0]);   // its own glance (ぎん's, to the side), else after the finger
+    return { pose: s.pose === 'belly' ? 'belly' : 'loaf', eyes: own(s.eyes, lk.eyes || 'open', STATES.eyes), mouth: own(s.mouth, lk.mouth || 'w', STATES.mouth), ears: own(s.ears, lk.ears || 'up', STATES.ears),
+      tail: own(s.tail, 'sway', STATES.tail), paws: own(s.paws, 'rest', STATES.paws), tilt: clamp(Number(s.tilt) || 0, -8, 8), look, chin: Boolean(s.chin), press: Boolean(s.press), blush: Boolean(s.blush) };
+  }
+  // the head's whole turn: its own (ぶち's, ぎん's), toward the finger, and on its back a little to one side
+  const turnOf = (lk, st) => (lk.tilt || 0) + st.tilt + (st.pose === 'belly' ? -10 : 0);
+  const KB = 'translate(180 428) scale(.7) translate(-180 -428)', KH = 'translate(180 352) scale(.86) translate(-180 -308)';
+  const headT = (lk, st) => `${lk.kitten ? KH + ' ' : ''}rotate(${f1(turnOf(lk, st))} 180 304)`;
+
+  // ---- the parts, each its own (drawn anew alone: part) ----
+  function build(id, state, uid) {
+    const { co, lk } = LOOKS[id], st = resolve(id, state), u = uid || `na${++seq}`, belly = st.pose === 'belly';
+    const L = lineOf(co), ink = inkOf(co), fur = co.c, w = co.w || co.c, tailC = co.tail || co.c, tm = co.tm || co.m;
+    const P = {};
+    P.shadow = `<ellipse cx="180" cy="${lk.towel ? 431 : 428}" rx="${lk.kitten ? 94 : belly ? 140 : lk.towel ? 150 : 132}" ry="${lk.kitten ? 9 : lk.towel ? 8 : 11}" fill="#4a3a2a" opacity=".16"/>`;
+    P.towel = lk.towel ? `<g class="nade-towel"><rect x="34" y="408" width="292" height="28" rx="10" fill="#f7f3ea" stroke="#b9ae9c" stroke-width="2"/>${S('M42 417 H318 M42 428 H318', '#ddd4c4', 1.6)}${S('M40 422.5 H320', '#7a9cc8', 3.6)}${S('M288 410 v24', '#ddd4c4', 2)}</g>` : '';
+    // the tail: by its type and what it does; up behind the body, or round its front (the bobtail's pom-pom low behind its haunch: C15)
+    const tailArt = () => {
+      const T = TAILS[lk.tail || 'wrap'], k = st.tail;
+      if (lk.tail === 'bob') { const c = co.p ? co.p[0] : tailC, [bx, by] = belly ? [262, 412] : k === 'up' ? [300, 372] : [298, 398], ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]];
+        return { back: !belly, root: [bx - 10, by], art: ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r + 2.2}" fill="${L}"/>`).join('') + ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r}" fill="${c}"/>`).join('') + thumpAt(k, bx + 18, by + 16) }; }
+      const d = belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[k]) : T[k] || (k === 'up' ? TAIL_UP : k === 'thump' ? TAIL_THUMP : T.sway), wd = T.w;
+      const back = !belly && (k === 'up' || (k === 'sway' && Boolean(T.back)));
+      let g = S(d, L, wd + 5) + S(d, tailC, wd);
+      if (tm) g += `<path d="${d}" pathLength="100" fill="none" stroke="${tm}" stroke-width="${wd}" stroke-dasharray="6 9"/>`;
+      if (co.crown) g += `<path d="${d}" pathLength="100" fill="none" stroke="${co.p[0]}" stroke-width="${wd}" stroke-linecap="round" stroke-dasharray="0 80 20"/>`;
+      if (lk.tail === 'plume' && k === 'sway' && !belly) g += S('M336 300 l9 -3 M337 318 l10 1 M330 338 l9 5 M322 262 l8 -6', L, 2.4);
+      const xy = d.trim().split(/[\sA-Z]+/).filter(Boolean).map(Number);
+      return { back, art: g + thumpAt(k, xy[xy.length - 2], xy[xy.length - 1]), root: xy.slice(0, 2) };
+    };
+    const thumpAt = (k, x, y) => (k === 'thump' ? S(`M${f1(x - 16)} ${f1(y - 14)} l-9 -6 M${f1(x)} ${f1(y - 19)} v-10 M${f1(x + 16)} ${f1(y - 14)} l8 -6`, ink, 2.8, 'opacity=".5"') : '');
+    const tl = tailArt();
+    P.tailB = tl.back ? tl.art : ''; P.tailF = tl.back ? '' : tl.art; P.root = tl.root;
+    // the body: a loaf seen from the front (on its back: from above), its markings, a bib, the chest's white heart
+    const BD = belly ? BODY.belly : BODY[lk.body || 'round'];
+    let bm = '';
+    if (co.m) bm += S('M70 362 q16 4 22 18 M68 386 q16 2 20 16 M84 336 q14 6 18 18 M290 362 q-16 4 -22 18 M292 386 q-16 2 -20 16 M276 336 q-14 6 -18 18', co.m, 6.4);
+    if (co.chashiro) bm += `<ellipse class="nade-bpatch" cx="96" cy="326" rx="56" ry="40" transform="rotate(-24 96 326)" fill="${co.p[0]}"/><ellipse class="nade-bpatch" cx="282" cy="398" rx="58" ry="38" fill="${co.p[0]}"/>`;   // 茶白: its shoulder on our left, its flank on our right (C10)
+    else if (co.crown) bm += `<ellipse class="nade-bpatch" cx="272" cy="360" rx="36" ry="30" fill="${co.p[0]}"/>`;
+    else if (co.p && lk.patchEye) bm += `<ellipse class="nade-bpatch" cx="${lk.patchEye === 'R' ? 256 : 104}" cy="380" rx="34" ry="28" fill="${co.p[0]}"/>`;
+    else if (co.p) { const g = `<ellipse class="nade-bpatch" cx="98" cy="382" rx="46" ry="36" fill="${co.p[0]}"/>${co.p[1] ? `<ellipse class="nade-bpatch" cx="274" cy="352" rx="38" ry="30" fill="${co.p[1]}"/>` : ''}`; bm += co.flip ? mirror(g) : g; }
+    const tummy = co.dark ? shade(fur, 0.12) : w !== fur ? w : shade(fur, 0.35);
+    if (belly) bm += `<ellipse cx="180" cy="362" rx="66" ry="60" fill="${tummy}"/>`;
+    else if (w !== fur) bm += `<path d="M136 318 C150 300 210 300 224 318 C232 352 214 398 180 406 C146 398 128 352 136 318 Z" fill="${w}"/>`;
+    P.body = `<defs><clipPath id="b${u}"><path d="${BD}"/></clipPath></defs><path d="${BD}" fill="${fur}"/><g clip-path="url(#b${u})">${bm}</g><path d="${BD}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>`
+      + (lk.star && !belly ? `<path d="${HEART}" transform="translate(180 342) scale(1.3)" fill="#ece6dc"/>` : '');
+    // what it wears at its neck, under its chin: ちゃちゃ's red collar and gold bell, しお's sailor neckerchief, なつ's obi bow (C23)
+    P.neck = '';
+    if (lk.acc === 'bell') P.neck = S('M104 296 Q180 336 256 296', '#c8402f', 11) + `<g class="nade-bell"><circle cx="180" cy="326" r="11" fill="#f0c43c" stroke="#b08a1e" stroke-width="2"/>${S('M170 327 H190', '#b08a1e', 2)}<circle cx="180" cy="332" r="2.2" fill="#7a5a10"/></g>`;
+    if (lk.acc === 'marine') { const tri = 'M118 292 L242 292 L180 358 Z';
+      P.neck = `<defs><clipPath id="n${u}"><path d="${tri}"/></clipPath></defs><path d="${tri}" fill="#3f6fb0" stroke="#2a4f86" stroke-width="2" stroke-linejoin="round"/><g clip-path="url(#n${u})">${S('M110 314 H250 M110 329 H250 M110 344 H250', '#fff', 4.4)}</g><ellipse cx="180" cy="296" rx="13" ry="8" fill="#2f5a96"/>`; }
+    if (lk.acc === 'obi') { const wing = 'M180 318 C164 296 126 296 122 316 C120 336 160 340 180 318 Z';
+      P.neck = S('M112 300 Q180 328 248 300', '#2e3f6e', 13) + `<g class="nade-bow"><path d="M175 322 L162 352 L176 347 Z M185 322 L198 351 L185 346 Z" fill="#2e3f6e" stroke="#1e2a4e" stroke-width="2" stroke-linejoin="round"/>
+        ${[0, 1].map((k) => { const g = `<path d="${wing}" fill="#2e3f6e" stroke="#1e2a4e" stroke-width="2" stroke-linejoin="round"/>`; return k ? mirror(g) : g; }).join('')}
+        ${S('M136 312 l6 4 M146 306 l5 6 M224 312 l-6 4 M214 306 l-5 6', '#e8e4f4', 2, 'opacity=".8"')}<ellipse cx="180" cy="318" rx="10" ry="9" fill="#e0607a" stroke="#b8405a" stroke-width="1.6"/></g>`; }
+    if (lk.kitten) P.neck = P.neck ? `<g transform="${KB}">${P.neck}</g>` : '';
+    // the head: its ears (one notched: さくら耳; one coloured over the patch of its colour), a longhair's ruff, its shape and markings
+    const HD = HEADS[lk.head || 'round'];
+    P.ears = ['L', 'R'].map((side) => {
+      const t = EAR_TURN[st.ears === 'flick' + side ? 'flick' : st.ears.startsWith('flick') ? 'up' : st.ears] || EAR_TURN.up, n = lk.notch === side, big = lk.bigEars ? 1.12 : 1, fill = (side === 'L' ? co.earL : co.earR) || fur;
+      const g = `<g transform="translate(${t[1]} ${t[2]}) rotate(${t[0]} 122 168) translate(122 168) scale(${big}) translate(-122 -168)"><path${n ? ' class="nade-notch"' : ''} d="${n ? EARL_N : EARL}" fill="${fill}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/><path d="${n ? EARLi_N : EARLi}" fill="${co.ear}"/>${lk.earTuft ? S('M114 152 l7 -16 M122 158 l9 -14', '#fff', 2.4) : ''}</g>`;
+      return `<g class="nade-ear nade-ear-${side.toLowerCase()}" style="transform-origin:${side === 'L' ? 122 : 238}px 168px">${side === 'L' ? g : mirror(g)}</g>`;
+    }).join('');
+    let hm = '';
+    if (co.crown) hm += `<path class="nade-patch" d="M112 146 C138 126 222 126 248 146 C232 166 204 178 180 178 C156 178 128 166 112 146 Z" fill="${co.p[0]}"/>${S('M180 132 V170 M154 138 Q157 152 158 166 M206 138 Q203 152 202 166', co.pm, 5)}`;   // しお: a narrow crown (C16)
+    else if (co.chashiro) hm += `<path class="nade-patch" d="M62 214 C68 156 116 128 180 128 C244 128 292 156 298 214 C274 196 246 186 218 184 L180 150 L142 184 C114 186 86 196 62 214 Z" fill="${co.p[0]}"/>${S('M112 152 q6 12 6 24 M248 152 q-6 12 -6 24 M140 140 q4 10 4 20 M220 140 q-4 10 -4 20', co.pm, 5)}`;   // ちゃちゃ: a ginger cap over its ears, split by a white blaze
+    else if (co.p && lk.patchEye) hm += `<ellipse class="nade-patch" cx="${lk.patchEye === 'R' ? 224 : 136}" cy="212" rx="40" ry="36" fill="${co.p[0]}"/>`;
+    else if (co.p && lk.maro) { const g = `<ellipse class="nade-patch" cx="104" cy="146" rx="36" ry="24" fill="${co.p[0]}"/><ellipse class="nade-patch" cx="256" cy="146" rx="36" ry="24" fill="${co.p[1]}"/>`; hm += co.flip ? mirror(g) : g; }
+    else if (co.p) { const g = `<path class="nade-patch" d="M70 214 C72 162 112 130 164 128 C170 152 162 178 140 190 C118 200 92 204 70 214 Z" fill="${co.p[0]}"/>${co.p[1] ? `<path class="nade-patch" d="M198 128 C244 132 280 156 290 196 C268 194 242 184 226 170 C212 158 202 144 198 128 Z" fill="${co.p[1]}"/>` : ''}`; hm += co.flip ? mirror(g) : g; }
+    if (co.m) hm += S('M180 138 V170 M158 142 Q162 156 163 170 M202 142 Q198 156 197 170', co.m, 6.4) + S('M68 222 L96 228 M70 242 L95 243 M292 222 L264 228 M290 242 L265 243', co.m, 5.6);
+    if (w !== fur) hm += `<path d="M146 262 C146 242 164 236 180 242 C196 236 214 242 214 262 C214 284 198 297 180 297 C162 297 146 284 146 262 Z" fill="${w}"/>`;
+    hm += `<path d="M272 262 C256 290 220 306 180 306 C214 300 246 286 264 262 Z" fill="#3a2a20" fill-opacity=".07"/>`;
+    P.skull = `${lk.head === 'fluffy' ? `<path d="${RUFF}" fill="${fur}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/>` : ''}<defs><clipPath id="h${u}"><path d="${HD}"/></clipPath></defs><path d="${HD}" fill="${fur}"/><g clip-path="url(#h${u})">${hm}</g><path d="${HD}" fill="none" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    // the eyes (a kitten's bigger): open, wide, half (drowsy lids), side (the cold side-glance), blink (a slow one, a sliver left), squint
+    // (^ ^), shut (asleep, and chin up); lids of the face's own fur and markings; its pupils where it looks (nade-pupil: the finger)
+    const K = lk.kitten ? 1.16 : 1, eyeC = (k) => (Array.isArray(co.eye) ? co.eye[k] : co.eye), [lx, ly] = st.look, e = st.chin ? 'shut' : st.eyes;
+    const eye = (x, k) => { const y = 214, o = x < 180 ? -1 : 1, rx = 21 * K, ry = 24 * K;
+      const lash = (px, py, dir) => (lk.lashes ? S(`M${f1(px)} ${f1(py)} l${o * 7} ${dir} M${f1(px - o * 4)} ${f1(py + 2)} l${o * 6} ${dir + 4}`, ink, 2.6) : '');
+      if (e === 'squint') return S(`M${x - 16} ${y + 7} Q${x} ${y - 11} ${x + 16} ${y + 7}`, ink, 5);
+      if (e === 'shut') return S(`M${x - 16} ${y - 1} Q${x} ${y + 13} ${x + 16} ${y - 1}`, ink, 4.6) + lash(x + o * 16, y - 1, 3);
+      const wide = e === 'wide', pw = (wide ? 12 : 8.6) * K, ph = (wide ? 17 : 15) * K;
+      let g = `<ellipse cx="${x}" cy="${y}" rx="${f1(rx)}" ry="${f1(ry)}" fill="#231e1a"/><ellipse class="nade-iris" cx="${x}" cy="${y + 1}" rx="${f1(rx - 3)}" ry="${f1(ry - 3)}" fill="${eyeC(k)}"/><ellipse cx="${x}" cy="${f1(y + 12 * K)}" rx="${f1(12 * K)}" ry="${f1(6.5 * K)}" fill="#fff" opacity=".22"/>`
+        + `<g class="nade-pupil" transform="translate(${f1(lx)} ${f1(ly)})"><ellipse cx="${x}" cy="${y + 2}" rx="${f1(pw)}" ry="${f1(ph)}" fill="#1b1815"/></g>`
+        + `<g class="nade-glint" transform="translate(${f1(lx * 0.5)} ${f1(ly * 0.4)})"><circle cx="${f1(x - 6 * K)}" cy="${f1(y - 8 * K)}" r="${f1((wide ? 7.4 : 6.6) * K)}" fill="#fff"/><circle cx="${f1(x + 7 * K)}" cy="${f1(y + 9 * K)}" r="${f1(3 * K)}" fill="#fff"/></g>`;
+      if (e === 'half' || e === 'side' || e === 'blink') { const sd = e === 'side', bl = e === 'blink';
+        // the lid's edge from the outer corner to the inner: drowsy (half) droops at the outer corner, the cold glance (side) lies flat, the
+        // slow blink all but shut; the lid itself the face as it is there (its fur, a patch over it)
+        const ox = x + o * (rx + 2), ix = x - o * (rx + 2), oy = bl ? y + 12 : sd ? y + 2 : y + 4, iy = bl ? y + 10 : sd ? y + 2 : y - 5, cy = bl ? y + 14 : sd ? y + 1 : y + 3, lid = `M${f1(ox)} ${oy} Q${x} ${cy} ${f1(ix)} ${iy} L${f1(ix)} ${f1(y - ry - 5)} L${f1(ox)} ${f1(y - ry - 5)} Z`;
+        g += `<defs><clipPath id="l${u}${k}"><path d="${lid}"/></clipPath></defs><g clip-path="url(#l${u}${k})"><path d="${HD}" fill="${fur}"/>${hm}</g>` + S(`M${f1(ox)} ${oy} Q${x} ${cy} ${f1(ix)} ${iy}`, ink, sd ? 3.8 : 3.2) + lash(ox - o, oy, 1); }
+      else g += lash(x + o * (rx - 3), y - 12 * K, -5);
+      return g; };
+    P.eyes = eye(140, 0) + eye(220, 1);
+    // the nose and mouth: ω, a meow, a smile, a blep, a lick, a bite (its fangs), a pout, a yawn
+    const W = S('M165 260 Q172.5 270 180 262 Q187.5 270 195 260', ink, 3);
+    const MOUTH = { w: W, pout: S('M171 266 Q180 263 189 266', ink, 3),
+      blep: `<path d="M175 265 Q175 277 180 278 Q185 277 185 265 Z" fill="#f08a96" stroke="#c8606e" stroke-width="1.4"/>${W}`,
+      smile: '<path d="M163 259 Q180 292 197 259 Q180 266 163 259 Z" fill="#8a3438"/><path d="M170 273 Q180 266 190 273 Q187 284 180 285 Q173 284 170 273 Z" fill="#f08a96"/>',
+      meow: '<path d="M167 261 Q180 258 193 261 Q190 282 180 284 Q170 282 167 261 Z" fill="#8a3438"/><path d="M173 276 Q180 271 187 276 Q185 283 180 283 Q175 283 173 276 Z" fill="#f08a96"/>',
+      lick: `<path d="M180 264 Q177 282 189 283 Q198 282 194 268 Q187 270 180 264 Z" fill="#f08a96" stroke="#c8606e" stroke-width="1.4"/>${S('M186 271 Q188 277 191 279', '#c8606e', 1.2)}${W}`,
+      bite: '<path d="M164 260 Q180 256 196 260 Q192 285 180 287 Q168 285 164 260 Z" fill="#8a3438"/><path d="M172 279 Q180 274 188 279 Q186 286 180 286 Q174 286 172 279 Z" fill="#f08a96"/><path d="M168 261 L171.6 273 L175 260.4 Z M185 260.4 L188.4 273 L192 261 Z" fill="#fffdf8"/>',
+      yawn: '<path d="M160 258 Q180 251 200 258 Q200 302 180 306 Q160 302 160 258 Z" fill="#8a3438"/><path d="M167 291 Q180 281 193 291 Q191 304 180 304 Q169 304 167 291 Z" fill="#f08a96"/><path d="M164 259 L167.6 270 L171 258.2 Z M189 258.2 L192.4 270 L196 259 Z" fill="#fffdf8"/>' };
+    P.mouth = `<path d="M171 244 Q180 240 189 244 Q186 253 180 255 Q174 253 171 244 Z" fill="${co.dark ? '#c98896' : '#ee8f98'}"/>${S('M180 255 V262', ink, 2.6)}${MOUTH[st.mouth]}`;
+    P.whiskers = `<path d="M122 250 L72 240 M122 257 L70 258 M124 264 L76 275 M238 250 L288 240 M238 257 L290 258 M236 264 L284 275" stroke="${co.dark ? '#ece6dc' : '#8a7868'}" stroke-opacity="${co.dark ? 0.85 : 0.6}" stroke-width="1.8" stroke-linecap="round"/>`;
+    const bo = st.blush || lk.rosy ? (co.dark ? 0.42 : 0.66) : (co.dark ? 0.16 : 0.26);
+    P.blush = `<ellipse cx="111" cy="248" rx="15" ry="8.5" fill="#f49aa6" opacity="${bo}"/><ellipse cx="249" cy="248" rx="15" ry="8.5" fill="#f49aa6" opacity="${bo}"/>`;
+    P.maro = lk.maro ? '<ellipse cx="138" cy="177" rx="10" ry="7" fill="#3a3230"/><ellipse cx="222" cy="177" rx="10" ry="7" fill="#3a3230"/>' : '';
+    P.ahoge = lk.ahoge ? S('M176 134 C170 112 184 98 196 106 C204 112 198 124 189 118', L, 8.4) + S('M176 134 C170 112 184 98 196 106 C204 112 198 124 189 118', fur, 4.6) : '';
+    P.chin = st.chin ? S('M150 288 Q180 312 210 288', L, 2.4, 'opacity=".35"') : '';   // chin up: the face raised, its jaw seen under it
+    // the paws: on the ground (or, on its back, folded on its chest, its hind feet up), kneading, one turned up showing its pads (pressed:
+    // squished), a swat, both clamped (grab); each in its own group (CSS: kneading; the hind feet's kicks)
+    const pad = co.dark ? '#9a6474' : '#f4a3ad', pl = co.dark ? '#7a4a58' : '#d98892';
+    const mitt = (x, y, a = 0, rx = 25, ry = 15) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="${rx}" ry="${ry}" fill="${w}" stroke="${L}" stroke-width="2.4"/>${S(`M-8 ${-ry + 8} v7 M6 ${-ry + 8} v7`, L, 2.2)}</g>`;
+    const pads = (x, y, a = 0, r = 27, sq = 1, cls = 'nade-pads') => `<g class="${cls}" transform="translate(${x} ${y}) rotate(${a})"><circle r="${r}" fill="${w}" stroke="${L}" stroke-width="2.4"/>
+      <g transform="translate(0 6) scale(${sq})"><path d="M-12 0 C-12 -10 12 -10 12 0 C12 10 5 16 0 16 C-5 16 -12 10 -12 0 Z" fill="${pad}" stroke="${pl}" stroke-width="1.3"/></g>
+      ${[[-17, -11], [-6.6, -20], [6.6, -20], [17, -11]].map(([dx, dy]) => `<ellipse cx="${dx}" cy="${dy}" rx="5.4" ry="6.4" fill="${pad}" stroke="${pl}" stroke-width="1.2"/>`).join('')}</g>`;
+    const leg = (d, wd = 34) => S(d, L, wd) + S(d, fur, wd - 4.8);
+    const paw = (inner, cls = '') => `<g class="nade-paw${cls}">${inner}</g>`;
+    const [pa, pb] = lk.polite ? [158, 202] : [146, 214], rx = lk.polite ? 22 : 25;
+    if (!belly) P.paws = {
+      rest: paw(mitt(pa, 418, 0, rx)) + paw(mitt(pb, 418, 0, rx)),
+      knead: paw(mitt(pa, 422, 0, rx)) + paw(mitt(pb, 410, 0, rx)),
+      up: paw(leg('M144 370 L102 340') + (co.m ? S('M114.6 359 L123.4 346.4 M128.6 368 L137.4 355.4', co.m, 4.6) : '') + pads(88, 330, 0, 27, st.press ? 0.86 : 1)) + paw(mitt(pb, 418, 0, rx)),
+      swat: paw(mitt(pa, 418, 0, rx)) + paw(leg('M206 396 L258 334') + mitt(266, 324, -40, 24, 16)),
+      grab: paw(leg(`M${pa} 410 L164 356`) + mitt(162, 348, 34, 22, 15)) + paw(leg(`M${pb} 410 L196 356`) + mitt(198, 348, -34, 22, 15))
+    }[st.paws];
+    else { const hind = paw(leg('M110 414 L84 384', 30) + pads(74, 372, -30, 22, 1, 'nade-sole'), ' nade-hind') + paw(leg('M250 414 L276 384', 30) + pads(286, 372, 30, 22, 1, 'nade-sole'), ' nade-hind');
+      P.paws = {
+        rest: paw(leg('M120 300 L136 318', 30) + mitt(138, 322, 20, 21, 14)) + paw(leg('M240 300 L224 318', 30) + mitt(222, 322, -20, 21, 14)),
+        knead: paw(leg('M120 300 L134 312', 30) + mitt(136, 314, 20, 21, 14)) + paw(leg('M240 300 L226 326', 30) + mitt(224, 330, -20, 21, 14)),
+        up: paw(leg('M120 300 L100 278', 30) + pads(92, 268, -20, 24, st.press ? 0.86 : 1)) + paw(leg('M240 300 L224 318', 30) + mitt(222, 322, -20, 21, 14)),
+        swat: paw(leg('M120 300 L136 318', 30) + mitt(138, 322, 20, 21, 14)) + paw(leg('M240 300 L282 280', 30) + mitt(292, 276, -60, 21, 14)),
+        grab: paw(leg('M122 300 L164 304', 30) + mitt(166, 302, 50, 20, 14)) + paw(leg('M238 300 L196 304', 30) + mitt(194, 302, -50, 20, 14))
+      }[st.paws] + hind; }
+    if (st.paws === 'knead') P.paws += S(`M${belly ? 112 : pa - 32} ${belly ? 296 : 394} q-6 -6 -3 -14 M${belly ? 248 : pb + 32} ${belly ? 308 : 386} q6 -6 3 -14`, ink, 2.4, 'opacity=".35"');
+    P.purr = S('M50 352 q-7 12 0 24 M40 346 q-10 18 0 36 M310 352 q7 12 0 24 M320 346 q10 18 0 36', '#fff', 3.4);
+    return { P, st, lk, co };
+  }
+  // the whole cat: its parts in their groups (the card redraws one alone, CSS moves them) — nade-fig (the purr's shake), nade-body (its
+  // breath), nade-tail (its sway), nade-head (its turn: the transform tilt() gives) with nade-ears, nade-eyes, nade-mouth, nade-blush and
+  // nade-whiskers in it, nade-paws (kneading), nade-purr (shown while it purrs)
+  function cat(id, state = {}, uid) {
+    if (!LOOKS[id]) return '';
+    const { P, st, lk } = build(id, state, uid), kb = (s) => (lk.kitten && s ? `<g transform="${KB}">${s}</g>` : s);
+    const face = `<g class="nade-blush">${P.blush}</g>${P.maro}<g class="nade-eyes">${P.eyes}</g><g class="nade-mouth">${P.mouth}</g><g class="nade-whiskers">${P.whiskers}</g>`;
+    const root = `style="transform-origin:${P.root[0]}px ${P.root[1]}px"`;
+    return `<g class="nade-fig">${P.shadow}${kb(P.towel)}${kb(`<g class="nade-tail nade-tail-b" ${root}>${P.tailB}</g><g class="nade-body">${P.body}</g><g class="nade-tail nade-tail-f" ${root}>${P.tailF}</g>`)}${P.neck}
+      <g class="nade-head" transform="${headT(lk, st)}"><g class="nade-ears">${P.ears}</g>${P.skull}${st.chin ? `<g transform="translate(0 -12)">${face}</g>${P.chin}` : face}${P.ahoge}</g>
+      ${kb(`<g class="nade-paws">${P.paws}</g>`)}<g class="nade-purr">${P.purr}</g></g>`;
+  }
+  // one part drawn anew (what goes inside its group): ears, eyes, mouth, blush, paws, tail-b / tail-f (its two places: behind the body, round
+  // its front)
+  function part(id, state, name, uid) {
+    if (!LOOKS[id]) return '';
+    const { P } = build(id, state, uid);
+    return { ears: P.ears, eyes: P.eyes, mouth: P.mouth, blush: P.blush, paws: P.paws, 'tail-b': P.tailB, 'tail-f': P.tailF }[name] || '';
+  }
+  // its pupils where it looks ([dx, dy], ±5), on a drawing already up (its eyes followed without drawing them anew)
+  function look(root, [lx, ly]) {
+    const x = clamp(lx, -5, 5), y = clamp(ly, -5, 5);
+    root.querySelectorAll('.nade-pupil').forEach((g) => g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`));
+    root.querySelectorAll('.nade-glint').forEach((g) => g.setAttribute('transform', `translate(${f1(x * 0.5)} ${f1(y * 0.4)})`));
+  }
+
+  // ======== where things are on the stage as drawn now (stage units) ========
+  const turn = ([x, y, rx, ry, a, ...m], deg, [cx, cy] = [180, 304]) => { const r = deg * Math.PI / 180, dx = x - cx, dy = y - cy; return [cx + dx * Math.cos(r) - dy * Math.sin(r), cy + dx * Math.sin(r) + dy * Math.cos(r), rx, ry, a + deg, ...m]; };
+  const small = ([x, y, rx, ry, a, ...m], k, [ax, ay], [bx, by] = [ax, ay]) => [ax + k * (x - bx), ay + k * (y - by), rx * k, ry * k, a, ...m];
+  const r1 = ([x, y, rx, ry, a, ...m]) => [x, y, rx, ry, a].map((v) => Math.round(v * 10) / 10).concat(m);
+  // a tail's way as points along it (its path's ends and between), each a circle as wide as the tail
+  function along(d, wd) {
+    const n = d.match(/-?\d+(?:\.\d+)?|[A-Za-z]/g), out = []; let i = 0, at = [0, 0], cmd = '';
+    const num = () => Number(n[i++]);
+    while (i < n.length) {
+      if (/[A-Za-z]/.test(n[i])) cmd = n[i++];
+      if (cmd === 'M') { at = [num(), num()]; out.push(at); }
+      else if (cmd === 'L') { const p = [num(), num()]; out.push([(at[0] + p[0]) / 2, (at[1] + p[1]) / 2], p); at = p; }
+      else if (cmd === 'C') { const c1 = [num(), num()], c2 = [num(), num()], p = [num(), num()];
+        for (const t of [0.25, 0.5, 0.75, 1]) { const q = 1 - t; out.push([0, 1].map((j) => q * q * q * at[j] + 3 * q * q * t * c1[j] + 3 * q * t * t * c2[j] + t * t * t * p[j])); }
+        at = p; }
+      else i++;
+    }
+    return out.map(([x, y]) => [x, y, wd / 2 + 6, wd / 2 + 6, 0]);
+  }
+  // each part a finger can touch, as ellipses [x, y, rx, ry, turn(, side as seen: 'L' | 'R')]: the head's parts (the crown, the ears,
+  // the cheeks, the chin, the nose) leant half as much as the head is drawn (spec §1.4); the body's: the chest (its bib), the back (over
+  // the shoulders and down its sides), the front paws' tops, the pads (one turned up), the belly (on its back), the tail as it is held
+  function zones(id, state = {}) {
+    if (!LOOKS[id]) return {};
+    const { lk } = LOOKS[id], st = resolve(id, state), belly = st.pose === 'belly', kit = Boolean(lk.kitten), wk = WIDE[lk.body || 'round'] || 1;
+    const H = (z) => { const q = turn(z, turnOf(lk, st) / 2); return r1(kit ? small(q, 0.86, [180, 352], [180, 308]) : q); };
+    const B = (z) => r1(kit ? small(z, 0.7, [180, 428]) : z);
+    const sx = (x) => 180 + (x - 180) * wk;
+    const ear = (side) => { const t = EAR_TURN[st.ears === 'flick' + side ? 'flick' : st.ears.startsWith('flick') ? 'up' : st.ears] || EAR_TURN.up, z = turn([112, 140, 22, 36, -16], t[0], [122, 168]);
+      const q = [z[0] + t[1], z[1] + t[2], z[2] * (lk.bigEars ? 1.12 : 1), z[3] * (lk.bigEars ? 1.12 : 1), z[4]]; return side === 'L' ? [...q, 'L'] : [360 - q[0], q[1], q[2], q[3], -q[4], 'R']; };
+    const up = st.chin ? -12 : 0, Z = {
+      head: [H([180, 158, 64, 30, 0])], ear: [H(ear('L')), H(ear('R'))],
+      cheek: [H([96, 250 + up, 30, 28, 0, 'L']), H([264, 250 + up, 30, 28, 0, 'R'])], chin: [H([180, 292 + up, 30, 15, 0])], nose: [H([180, 249 + up, 15, 11, 0])]
+    };
+    const [pa, pb] = lk.polite ? [158, 202] : [146, 214], prx = lk.polite ? 23 : 26;
+    if (!belly) {
+      Z.chest = [B([180, 358, 34, 42, 0])];
+      Z.back = [B([sx(100), 350, 46 * wk, 58, 0, 'L']), B([sx(260), 350, 46 * wk, 58, 0, 'R'])];
+      Z.paw = { rest: [[pa, 418], [pb, 418]], knead: [[pa, 422], [pb, 410]], up: [[pb, 418]], swat: [[pa, 418], [266, 324]], grab: [[162, 348], [198, 348]] }[st.paws].map(([x, y]) => B([x, y, prx, 17, 0, x < 180 ? 'L' : 'R']));
+      Z.pads = st.paws === 'up' ? [B([88, 332, 27, 27, 0, 'L'])] : [];
+    } else {
+      Z.belly = [B([180, 362, 62, 54, 0])];
+      Z.back = [B([96, 360, 26, 52, 0, 'L']), B([264, 360, 26, 52, 0, 'R'])];
+      Z.paw = { rest: [[138, 322], [222, 322]], knead: [[136, 314], [224, 330]], up: [[222, 322]], swat: [[138, 322], [292, 276]], grab: [[166, 302], [194, 302]] }[st.paws].map(([x, y]) => B([x, y, 22, 16, 0, x < 180 ? 'L' : 'R']));
+      Z.pads = st.paws === 'up' ? [B([92, 268, 25, 25, 0, 'L'])] : [];
+    }
+    const T = TAILS[lk.tail || 'wrap'];
+    if (lk.tail === 'bob') { const [bx, by] = belly ? [262, 412] : st.tail === 'up' ? [300, 372] : [298, 398]; Z.tail = [B([bx + 4, by, 22, 22, 0])]; }
+    else Z.tail = along(belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[st.tail]) : T[st.tail] || (st.tail === 'up' ? TAIL_UP : st.tail === 'thump' ? TAIL_THUMP : T.sway), T.w).map(B);
+    return Z;
+  }
+  const ORDER = ['pads', 'nose', 'ear', 'chin', 'cheek', 'head', 'paw', 'tail', 'chest', 'belly', 'back'];   // the first whose shape holds a point: the small ones first
+  // the face's box, as drawn (its whole turn, a kitten's head): [x0, y0, x1, y1]; the head's middle and its size [x, y, r]; where clamped
+  // paws hold what they grab [x, y]
+  function corners(id, state, box) {
+    const { lk } = LOOKS[id], st = resolve(id, state), [x0, y0, x1, y1] = box, pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => { const q = turn([x, y, 0, 0, 0], turnOf(lk, st)); return lk.kitten ? small(q, 0.86, [180, 352], [180, 308]) : q; });
+    return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))].map((v) => Math.round(v * 10) / 10);
+  }
+  const face = (id, state = {}) => (LOOKS[id] ? corners(id, state, FACE[LOOKS[id].lk.head || 'round']) : null);
+  function head(id, state = {}) { if (!LOOKS[id]) return null; const [x0, y0, x1, y1] = corners(id, state, [100, 136, 260, 296]); return [(x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2 * 1.4]; }
+  function grab(id, state = {}) { if (!LOOKS[id]) return null; const st = resolve(id, state), [x, y] = GRAB[st.pose]; return LOOKS[id].lk.kitten ? [180 + 0.7 * (x - 180), 428 + 0.7 * (y - 428)] : [x, y]; }
+  const tilt = (id, state = {}) => (LOOKS[id] ? headT(LOOKS[id].lk, resolve(id, state)) : '');
+
+  // ======== where it is: the place behind it (0 to its ledge, E) and what it sits on (E–440), by day or by night (body --day; night:
+  // true or false holds it so) — its things at the sides and up top, where the cat in the middle leaves them in sight ========
+  const E = 226, INK = '#2b1c12';
+  const dn = (a, b) => `style="fill:color-mix(in srgb,${a} calc(var(--day)*100%),${b})"`, dns = (a, b) => `style="stroke:color-mix(in srgb,${a} calc(var(--day)*100%),${b})"`;
+  const NIGHT = 'style="opacity:calc(1 - var(--day))"', DAY = 'style="opacity:var(--day)"';
+  const stars = `<g fill="#fff" ${NIGHT}>${[[24, 26], [62, 12], [300, 22], [338, 58], [262, 10], [14, 82], [348, 104], [44, 56]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.2 : 1.8}"/>`).join('')}</g>`;
+  // 猫島 and the harbour: the sky and the sea, the far shore on the horizon (from the island: みなと and its lighthouse; from the harbour:
+  // the island's green hill), gulls by day, the moon on the sea by night; the quay's old concrete, its edge, its joints, a weed
+  const sea = (far) => `<rect width="360" height="${E}" ${dn('#bfe0f4', '#1b2050')}/>${stars}<rect y="128" width="360" height="${E - 128}" ${dn('#62a8d2', '#141a44')}/>
+    ${far}<path d="M0 128 H360" ${dns('#9acbe3', '#232a5c')} stroke-width="2.4"/><path d="M14 158 h30 M300 150 h36 M26 196 h24 M306 192 h28 M40 218 h18" stroke="#fff" stroke-opacity=".42" stroke-width="2.4" stroke-linecap="round"/>
+    <g ${DAY}><path d="M24 62 q8 -9 16 0 q8 -9 16 0 M290 40 q6 -7 12 0 q6 -7 12 0" fill="none" stroke="#f6f6f2" stroke-width="2.6" stroke-linecap="round"/></g>
+    <g ${NIGHT}><circle cx="318" cy="52" r="14" fill="#fff6d8"/><path d="M298 146 h40 M304 166 h28 M310 186 h18" stroke="#fff6d8" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></g>`;
+  const quay = `<path d="M0 ${E} H360 V440 H0 Z" ${dn('#cec7b9', '#3a3c5c')}/><path d="M0 ${E + 3} H360" ${dns('#a39d90', '#2a2c4a')} stroke-width="6"/><path d="M0 ${E + 10} H360" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+    <path d="M114 ${E + 8} L96 440 M272 ${E + 8} L290 440" stroke="${INK}" stroke-opacity=".12" stroke-width="2"/><path d="M24 300 l14 10 l-4 12 l10 9" fill="none" stroke="${INK}" stroke-opacity=".12" stroke-width="1.6"/>
+    <path d="M334 ${E + 6} q2 -12 5 -2 M340 ${E + 6} q3 -10 6 0 M346 ${E + 6} q1 -8 4 0" fill="none" ${dns('#7f9d6c', '#2c3c48')} stroke-width="2.4" stroke-linecap="round"/>`;
+  const boards = (top, edge, lines, ys) => `<path d="M0 ${E} H360 V440 H0 Z" ${dn(...top)}/><path d="M0 ${E + 3} H360" ${dns(...edge)} stroke-width="6"/><path d="M0 ${E + 12} H360" stroke="#fff" stroke-opacity=".18" stroke-width="2"/><path d="${ys.map((y) => `M0 ${y} H360`).join(' ')}" ${dns(...lines)} stroke-width="2.4"/>`;
+  const BG = {
+    nekojima: { back: () => sea(`<path d="M0 128 V120 L16 117 V112 H36 V120 L56 116 H74 V124 L90 122 V128 Z" ${dn('#a8b8c4', '#272c58')}/><path d="M22 116 L24 92 H30 L32 116 Z" ${dn('#f4f1ea', '#3a3e66')}/><path d="M23 100 H31 M23 108 H31" stroke="#d0453c" stroke-width="2.6"/><circle cx="27" cy="90" r="6" fill="#fff3b0" ${NIGHT}/>`), front: quay },
+    harbor: { back: () => sea(`<path d="M262 128 C280 112 306 104 330 106 C346 108 356 116 362 128 Z" ${dn('#8fb08a', '#1d2a40')}/><path d="M296 110 l4 -9 l4 9 M318 106 l5 -11 l5 11" ${dn('#5f8a5c', '#162236')}/>`), front: quay },
+    // 月の湯: its wooden front, lattice windows (lit by night) either side, the tiled wainscot; the wooden bench the cat sleeps on
+    sento: { back: () => `<rect width="360" height="${E}" ${dn('#7a5236', '#3a2a34')}/><path d="${Array.from({ length: 10 }, (_, i) => `M0 ${12 + i * 14} H360`).join(' ')}" stroke="${INK}" stroke-opacity=".16" stroke-width="2"/>
+        ${[8, 290].map((x) => `<rect x="${x - 6}" y="24" width="74" height="96" ${dn('#5a3b28', '#2a2030')}/><rect x="${x}" y="30" width="62" height="84" ${dn('#cfe6ec', '#ffd98a')}/><path d="${Array.from({ length: 6 }, (_, k) => `M${x + 5 + k * 10.4} 30 v84`).join(' ')} M${x} 58 h62 M${x} 86 h62" ${dns('#6e4a2c', '#3a2c40')} stroke-width="3"/>`).join('')}
+        <rect y="138" width="360" height="${E - 138}" ${dn('#e8f0f2', '#4a5070')}/><path d="${[0, 1, 2, 3].map((i) => `M0 ${138 + i * 22} H360`).join(' ')} ${Array.from({ length: 16 }, (_, i) => `M${i * 24} 138 V${E}`).join(' ')}" ${dns('#b8cdd4', '#3a405e')} stroke-width="1.6"/>`,
+      front: boards(['#d8b07a', '#5a4a46'], ['#b88a54', '#3a2e34'], ['#c09060', '#463a3e'], [270, 318, 368, 418]) },
+    // 公民館: its plastered front, a window (warm by night), and the notice board's edge on the right — the さがしています poster of this very
+    // cat on it (C24: its face 茶白, its collar and bell, as the scene's); the boards of its veranda
+    kominkan: { back: () => `<rect width="360" height="${E}" ${dn('#efe6d2', '#3c3a56')}/><rect y="196" width="360" height="${E - 196}" ${dn('#d9cdb4', '#33324e')}/>
+        <rect x="6" y="30" width="58" height="84" ${dn('#8a6a48', '#3a2c40')}/><rect x="12" y="36" width="46" height="72" ${dn('#cfe2ea', '#ffd98a')}/><path d="M35 36 v72 M12 72 h46" ${dns('#8a6a48', '#3a2c40')} stroke-width="3"/>
+        <rect x="282" y="20" width="84" height="160" ${dn('#8a6a48', '#3a2c40')}/><rect x="290" y="28" width="76" height="144" ${dn('#d9b98c', '#463a4e')}/>${Array.from({ length: 14 }, (_, i) => `<circle cx="${294 + (i * 37) % 64}" cy="${32 + (i * 53) % 136}" r="1.2" fill="#8a6a48" fill-opacity=".45"/>`).join('')}
+        <g transform="rotate(3 326 92)"><rect x="296" y="40" width="58" height="96" fill="#fffdf6"/><text x="325" y="58" text-anchor="middle" font-size="10.4" font-weight="800" fill="#c8453a" font-family="'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif">さがして</text><text x="325" y="71" text-anchor="middle" font-size="10.4" font-weight="800" fill="#c8453a" font-family="'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif">います</text>
+          <path d="M313 106 l4 -10 l4 6 h8 l4 -6 l4 10 q0 10 -12 10 q-12 0 -12 -10 Z" fill="#fbf8f2" stroke="#c8a27a" stroke-width="1"/><path d="M313 106 l4 -10 l4 6 h8 l4 -6 l4 10 q-5 -2.6 -8.4 -2 l-3.6 3.6 l-3.6 -3.6 q-3.2 -.6 -8.4 2 Z" fill="#e6a65a"/>
+          <circle cx="320" cy="107" r="1.6" fill="#2a2730"/><circle cx="330" cy="107" r="1.6" fill="#2a2730"/><path d="M316.4 112.6 q8.6 3 17.2 0" fill="none" stroke="#c8402f" stroke-width="2"/><circle cx="325" cy="114.4" r="1.8" fill="#f0c43c"/><text x="325" y="131" text-anchor="middle" font-size="10" font-weight="700" fill="#3b2a1c" font-family="sans-serif">ねこ</text></g>`,
+      front: boards(['#b98a5a', '#4a3a40'], ['#8e6440', '#2c2230'], ['#9a7046', '#3a2e38'], [268, 314, 364, 414]) },
+    // ゆかた屋: its wooden lattice front (warm by night), its sign up on the left, the indigo noren's edge on the right; the stone step the
+    // cat sleeps on
+    yudori: { back: () => `<rect width="360" height="${E}" ${dn('#6e5236', '#2a2234')}/><rect y="20" width="360" height="176" ${dn('#ead9b8', '#ffd98a')}/><path d="${Array.from({ length: 30 }, (_, i) => `M${6 + i * 12} 20 v176`).join(' ')}" ${dns('#5a3e2a', '#3a2c30')} stroke-width="4"/>
+        <rect y="0" width="360" height="20" ${dn('#4f5868', '#1c1e38')}/><rect y="196" width="360" height="${E - 196}" ${dn('#8a6a48', '#2a2234')}/>
+        <rect x="12" y="30" width="40" height="128" rx="3" ${dn('#3e2c22', '#1c1626')}/><text font-size="26" font-weight="700" text-anchor="middle" fill="#f4efe4" font-family="'Hiragino Mincho ProN', 'Noto Serif JP', serif"><tspan x="32" y="64">ゆ</tspan><tspan x="32" y="96">か</tspan><tspan x="32" y="128">た</tspan></text>
+        <path d="M290 20 h70 v94 h-70 Z" fill="#26407a"/><path d="M314 20 v94 M338 20 v94" stroke="#1c2e5a" stroke-width="2"/><circle cx="326" cy="60" r="12" fill="none" stroke="#f4efe4" stroke-width="3"/>`,
+      front: `<path d="M0 ${E} H360 V440 H0 Z" ${dn('#b4ad9f', '#3a3a56')}/><path d="M0 ${E + 3} H360" ${dns('#8f887a', '#2a2a44')} stroke-width="6"/><path d="M0 ${E + 12} H360" stroke="#fff" stroke-opacity=".2" stroke-width="2"/><path d="M64 ${E + 8} L52 440 M200 ${E + 8} L204 440 M318 ${E + 8} L332 440 M0 330 H360" stroke="${INK}" stroke-opacity=".12" stroke-width="2.4"/>` }
+  };
+  function bg(place, night) {
+    const B = BG[place] || BG.nekojima;
+    return `<g class="nade-bg"${night === undefined ? '' : ` style="--day:${night ? 0 : 1}"`}>${B.back()}${B.front}</g>`;
+  }
+
+  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, face, head, grab, tilt, bg, PLACES: Object.keys(BG) };
+})();

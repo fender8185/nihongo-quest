@@ -638,9 +638,10 @@ WALK_BLOCK.nekojima = NEKO.BLOCKS;
 
 // ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, turning its
 // head away, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the
-// shrine (a bow, its bell), the sign (read), 健二's boat (back to みなと with him). 2026-12-02 (嚕貓): each cat within reach then opens its
-// close-up (NADE) after its greeting; the grey one only turns its head away at first (nj-snub) — it walks off (nj-away) once it leaves
-// its close-up; the tuxedo up on the roof is out of reach ----
+// shrine (a bow, its bell), the sign (read), 健二's boat (back to みなと with him). 2026-12-02 (嚕貓; v2, spec §1.1): each cat within reach
+// opens its close-up (NADE) as the hero gets to it — no greeting first, no word, no toast; its doing (fxc) answers 「またね」 and comes
+// unasked now and then; the grey one walks off (nj-away) once it leaves its close-up; the tuxedo up on the roof is out of reach and keeps
+// its tap ----
 PLACE_USE.nekojima = (() => {
   const { F, CAT_AT, FX, catBox, GROUND_CATS, BENCH, WALL, HAKO, HAKO_TOP, SIGN, STEPS, BOAT } = NEKO;
   const near = (id, dx = -42) => { const [x, y] = CAT_AT[id]; return [x - 600 + dx, GROUND_CATS.includes(id) ? Math.max(16, 370 - y) : 122]; };   // beside one on the ground; a step to the side of one up on a thing (not in front of it: it hidden behind him)
@@ -657,15 +658,13 @@ PLACE_USE.nekojima = (() => {
   // away from home, each its doing by its pose there (2026-12-02, B1: asleep, the kittens tumbled, pounced and meowed, the black one
   // yawned, the ginger rolled about): sat, its own — the black one's yawn, the white one's slow blink, the ginger's tail swished, a
   // kitten's meow — purring but the kittens; curled up asleep, an ear flicked, its tail's tip twitched or a resettle, purring softly at
-  // most, never a meow. What a tap plays (yDo), what it does unasked (NEKO's idle) and its sound as it answers a close-up's goodbye (NADE):
-  // the home doings (the pounce, the tumble, the roll, the stretch) in its own pose only. [fxc, ms, say, sound]
-  const SAT = { kuro: ['nj-yawn', 2200, 'ふわぁ', 'purr'], shiro: ['nj-blink', 2600, '…', 'purr'], chatora: ['nj-swish', 1800, 'ゴロゴロ…', 'purr'],
-    ko1: ['nj-meow', 1800, 'ミャッ！', 'meow'], ko2: ['nj-meow', 1800, 'ミャー！', 'meow'], ko3: ['nj-meow', 1800, 'ミィ…', 'meow'] };
+  // most, never a meow. What it does unasked (NEKO's idle) and as it answers a close-up's 「またね」 (NADE, its sound too): the home doings
+  // (the pounce, the tumble, the roll, the stretch) in its own pose only. [fxc, ms, sound]
+  const SAT = { kuro: ['nj-yawn', 2200, 'purr'], shiro: ['nj-blink', 2600, 'purr'], chatora: ['nj-swish', 1800, 'purr'], ko1: ['nj-meow', 1800, 'meow'], ko2: ['nj-meow', 1800, 'meow'], ko3: ['nj-meow', 1800, 'meow'] };
   const CURLED = ['nj-flick', 'nj-twitch', 'nj-settle'];
-  const ASLEEP = { shiro: '白貓縮成一團睡得正香。牠的眼睛一藍一黃（オッドアイ），要等牠醒來才看得到。' };   // what is told of one curled up asleep (no slow blink then)
-  const byPose = (t, id) => { const own = { fxc: t.fxc, ms: t.ms, say: t.say, snd: undefined, toast: t.toast }, [fxc, ms, say, snd] = SAT[id];
-    const now = () => { const p = NEKO.poseOf(id); return p === 'home' ? own : p === 'curl' ? { fxc: CURLED[Math.floor(Math.random() * CURLED.length)], ms: 1600, say: 'すやすや…', snd: 'purr', toast: ASLEEP[id] } : { fxc, ms, say, snd, toast: own.toast }; };
-    ['fxc', 'ms', 'say', 'snd', 'toast'].forEach((k) => Object.defineProperty(t, k, { get: () => now()[k], enumerable: true })); };
+  const byPose = (t, id) => { const own = { fxc: t.fxc, ms: t.ms, snd: undefined }, [fxc, ms, snd] = SAT[id];
+    const now = () => { const p = NEKO.poseOf(id); return p === 'home' ? own : p === 'curl' ? { fxc: CURLED[Math.floor(Math.random() * CURLED.length)], ms: 1600, snd: 'purr' } : { fxc, ms, snd }; };
+    ['fxc', 'ms', 'snd'].forEach((k) => Object.defineProperty(t, k, { get: () => now()[k], enumerable: true })); };
   // the six on the ground walk about (NEKO.mount): their box and the hero's way to them read at the tap, from where they are then; what
   // they do by their pose then
   const cat = (id, name, more) => {
@@ -673,20 +672,20 @@ PLACE_USE.nekojima = (() => {
     if (GROUND_CATS.includes(id)) { const home = t.go; Object.defineProperties(t, { box: { get: () => box(id), enumerable: true }, go: { get: () => beside(id, home), enumerable: true } }); byPose(t, id); }
     return t;
   };
-  const nade = (id) => ({ open: (y) => NADE.open(y, id) });   // its close-up
+  const nade = (id) => ({ card: id });   // its close-up (yDo opens it on arrival)
   return [
-    cat('tora', '虎斑貓', Object.assign({ say: 'ゴロゴロ…', fxc: 'nj-purr', ms: 2600 }, nade('tora'))),
-    cat('mike', '三花貓', Object.assign({ say: 'ニャーン！', fxc: 'nj-meow', ms: 1800 }, nade('mike'))),
-    cat('kuro', '黑貓', Object.assign({ say: 'ふわぁ〜', fxc: 'nj-yawn', ms: 2200, go: near('kuro', -50) }, nade('kuro'))),
-    cat('shiro', '白貓', Object.assign({ say: '…ペロッ', fxc: 'nj-blink', ms: 2600, go: near('shiro', 42), toast: '白貓的眼睛一藍一黃（オッドアイ），慢慢眨了一下眼——貓的「我喜歡你」。' }, nade('shiro'))),
-    cat('chatora', '橘貓', Object.assign({ say: 'ゴロ〜ン', fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }, nade('chatora'))),
-    cat('hai', '灰貓', Object.assign({ say: '…', fxc: 'nj-snub', ms: 1400, go: [STEPS.x - 600 + 40, 124], toast: '石像旁邊坐著一隻一動也不動的灰貓……原來是真的貓！' }, nade('hai'))),
+    cat('tora', '虎斑貓', Object.assign({ fxc: 'nj-purr', ms: 2600 }, nade('tora'))),
+    cat('mike', '三花貓', Object.assign({ fxc: 'nj-meow', ms: 1800 }, nade('mike'))),
+    cat('kuro', '黑貓', Object.assign({ fxc: 'nj-yawn', ms: 2200, go: near('kuro', -50) }, nade('kuro'))),
+    cat('shiro', '白貓', Object.assign({ fxc: 'nj-blink', ms: 2600, go: near('shiro', 42) }, nade('shiro'))),
+    cat('chatora', '橘貓', Object.assign({ fxc: 'nj-roll', ms: 2000, go: near('chatora', -50) }, nade('chatora'))),
+    cat('hai', '灰貓', Object.assign({ fxc: 'nj-snub', ms: 1400, go: [STEPS.x - 600 + 40, 124] }, nade('hai'))),
     // the tuxedo asleep on the roof (ruling R11): woken by a tap, a sleepy chirp; unasked, asleep still — an ear, its tail, a resettle,
     // a soft purr at most
     cat('hachi', '黑白貓', { say: 'ニャ…？', fxc: 'nj-wake', ms: 2400, idle: { get fxc() { return CURLED[Math.floor(Math.random() * CURLED.length)]; }, ms: 1600, snd: 'purr' } }),
-    cat('ko1', '小貓', Object.assign({ say: 'ミャッ！', fxc: 'nj-bat', ms: 1800 }, nade('ko1'))),
-    cat('ko2', '小貓', Object.assign({ say: 'ミャー！', fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }, nade('ko2'))),
-    cat('ko3', '小貓', Object.assign({ say: 'ミィ…', fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }, nade('ko3'))),
+    cat('ko1', '小貓', Object.assign({ fxc: 'nj-bat', ms: 1800 }, nade('ko1'))),
+    cat('ko2', '小貓', Object.assign({ fxc: 'nj-pounce', ms: 1400, go: near('ko2', 42) }, nade('ko2'))),
+    cat('ko3', '小貓', Object.assign({ fxc: 'nj-tumble', ms: 1600, go: near('ko3', 44) }, nade('ko3'))),
     { id: 'bench', name: '長椅', box: [BENCH.x, BENCH.y - 28, BENCH.x + BENCH.w, BENCH.y + 24], kind: 'sit', seats: [BENCH.x + 30 - 600, BENCH.x + 70 - 600], top: 370 - BENCH.y, dep: BENCH.foot },
     { id: 'teibo', name: '堤防', box: [WALL.x0, WALL.top - 10, WALL.x1, F], kind: 'sit', seats: [20, 58, 96, 134].map((d) => WALL.x0 + d - 600), top: 370 - WALL.top, dep: 130, say: 'うみの かぜ…' },
     { id: 'hako', name: '魚箱', box: [HAKO[0][0], HAKO_TOP - 6, HAKO[1][0] + 40, HAKO_TOP + 24], kind: 'sit', seats: HAKO.map(([x]) => x + 20 - 600), top: 370 - HAKO_TOP, dep: 370 - HAKO_TOP - 22 },

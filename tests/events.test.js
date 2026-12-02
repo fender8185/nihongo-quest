@@ -363,18 +363,42 @@ test('健二\'s boat (FERRY): its lines are checked as an event\'s, who sails wa
   assert.deepEqual(kinds(ferry(F, ['beach', 'pier'])), ['ferry']);   // no such spot there
   assert.deepEqual(kinds(ferry(F, ['island', 'boat'])), ['ferry']);   // a place not drawn
 });
-test('嚕貓 (NADE): its lines, parts and kinds are checked at m1 — a bare kanji, an above-level word, a line with no Chinese, a moment with no line, a part not named', () => {
-  const KEYS = ['open', 'stroke', 'purr', 'fumi', 'suri', 'roll', 'belly', 'bite', 'tail', 'leave', 'bye', 'kitten', 'caught', 'wake'];
-  const say = Object.fromEntries(KEYS.map((k) => [k, [['かわいい！', '好可愛！']]]));
-  const part = Object.fromEntries(['head', 'ear', 'cheek', 'chin', 'back', 'tail', 'paw', 'belly'].map((k) => [k, ['{花|はな}', '花']]));
-  const nade = (o) => check(town([ev()], { NADE: Object.assign({ say, part, kind: { kuro: ['{黒猫|くろねこ|黑貓}', '黑貓'] } }, o) }), DATA);
-  assert.deepEqual(nade({}), []);
-  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { bye: [['また 見て！', '再看！']] }) })), ['bare-kanji']);
-  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { purr: [['{経済|けいざい}！', '經濟！']] }) })), ['level']);   // past the first unit, not glossed
-  assert.deepEqual(kinds(nade({ kind: { kuro: ['{黒猫|くろねこ}', '黑貓'] } })), ['unknown']);   // not in the course, not glossed
-  assert.deepEqual(kinds(nade({ say: Object.assign({}, say, { wake: [['おはよう。']] }) })), ['nade']);   // no Chinese
-  const less = Object.assign({}, say); delete less.caught;
-  assert.deepEqual(kinds(nade({ say: less })), ['nade']);   // a moment with no line for it
-  const parts = Object.assign({}, part); delete parts.paw;
-  assert.deepEqual(kinds(nade({ part: parts })), ['nade']);
+// 嚕貓 v2 (2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.6, §5): the card says nothing aloud; what it
+// shows is unvoiced text, [Japanese, 中文] — the thirteen cats' names, §1.6's pops (the cats' sounds and doings), the eleven parts' names
+// and the kinds — each well-formed: every kanji marked with a reading in kana (nothing of a mark left over), a word past the first unit
+// glossed, its Chinese there, no 〜 in the Japanese
+const NADE_NAMES = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'];
+const NADE_POPS = ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa'];
+const NADE_PARTS = ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail'];
+test('嚕貓 v2 (NADE): names, pops and parts are unvoiced text, well-formed — kanji marked, readings in kana, Chinese there, no 〜; every one there; no say', () => {
+  const of = (ks, l) => Object.fromEntries(ks.map((k) => [k, l]));
+  const name = of(NADE_NAMES, ['たま', '小玉']), pop = of(NADE_POPS, ['ニャー', '喵～']), part = of(NADE_PARTS, ['{花|はな}', '花']), kind = { kuro: ['{黒猫|くろねこ|黑貓}', '黑貓'] };
+  const nade = (o) => check(town([ev()], { NADE: Object.assign({ name, pop, part, kind }, o) }), DATA);
+  const one = (g, k, l) => nade({ [g]: Object.assign({}, { name, pop, part, kind }[g], { [k]: l }) });
+  const less = (g, k) => { const o = Object.assign({}, { name, pop, part }[g]); delete o[k]; return nade({ [g]: o }); };
+  assert.deepEqual(nade({}), []);   // its 中文 may have a ～ (喵～): the rule is the Japanese side's
+  assert.deepEqual(kinds(one('name', 'tora', ['大吉', '大吉'])), ['bare-kanji']);
+  assert.deepEqual(kinds(one('part', 'nose', ['{経済|けいざい}', '經濟'])), ['level']);   // past the first unit, not glossed
+  assert.deepEqual(kinds(one('kind', 'kuro', ['{黒猫|くろねこ}', '黑貓'])), ['unknown']);   // not in the course, not glossed
+  assert.deepEqual(kinds(one('pop', 'nya', ['ニャー〜', '喵～'])), ['nade']);   // a 〜 in the Japanese
+  assert.deepEqual(kinds(one('pop', 'goro', ['ゴロゴロ'])), ['nade']);   // no Chinese
+  assert.deepEqual(kinds(one('name', 'shiro', ['おもち', ''])), ['nade']);
+  assert.deepEqual(kinds(one('part', 'nose', ['{花|hana}', '花'])), ['nade']);   // a reading not in kana
+  assert.deepEqual(kinds(one('part', 'head', ['あたま}', '頭'])), ['nade']);   // what is left of a mark
+  for (const [g, ks] of [['name', NADE_NAMES], ['pop', NADE_POPS], ['part', NADE_PARTS]]) for (const k of ks) assert.deepEqual(kinds(less(g, k)), ['nade'], `${g} ${k}`);   // every one there
+  assert.deepEqual(kinds(nade({ say: { open: [['かわいい！', '好可愛！']] } })), ['nade']);   // the hero's lines are gone (spec §1.1)
+});
+test('嚕貓 v2 (NADE): events.js has its names, pops and parts, the 公民館 cat\'s 茶白 and no say; talkLines() reads nothing of it', () => {
+  const N = loadTown().NADE, fs = require('fs'), path = require('path');
+  assert.equal(N.say, undefined);
+  assert.deepEqual(Object.keys(N.name).sort(), [...NADE_NAMES].sort());
+  assert.deepEqual(Object.keys(N.pop).sort(), [...NADE_POPS].sort());
+  assert.deepEqual(Object.keys(N.part).sort(), [...NADE_PARTS].sort());
+  assert.deepEqual([N.name.tora, N.name.kuro, N.name.minato, N.name.ko3, N.name.kominkan, N.name.yudori], [['だいきち', '大吉'], ['クロ', '小黑'], ['しお', '小鹽'], ['ぶち', '小斑'], ['ちゃちゃ', '茶茶'], ['なつ', '小夏']]);
+  assert.deepEqual([N.pop.fumi, N.pop.nya, N.pop.puni], [['ふみふみ', '踩奶'], ['ニャー', '喵～'], ['ぷにぷに', '軟Q軟Q']]);   // ふみふみ in hiragana (C19)
+  assert.deepEqual([N.part.head, N.part.ear, N.part.nose, N.part.paw, N.part.pads], [['あたま', '頭'], ['みみ', '耳朵'], ['{鼻|はな}', '鼻子'], ['まえあし', '前腳'], ['にくきゅう', '肉球']]);
+  assert.equal(N.kind.chashiro[1], '橘白貓');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', '71c_town.js'), 'utf8'), body = (/\nfunction talkLines\(\) \{([\s\S]*?)\n\}/.exec(src) || [])[1];
+  assert.ok(body && body.includes('CRUISE.lines(add)'), 'talkLines() not found');   // found (so this can fail)
+  assert.ok(!/NADE/.test(body), 'talkLines() still reads NADE');
 });

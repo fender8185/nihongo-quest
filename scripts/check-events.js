@@ -13,6 +13,14 @@ const PLACES = ['beach', 'town', 'shokudo', 'izakaya'];   // the places index.ht
 const KANJI = /[㐀-鿿豈-﫿々〆]/;
 const MARK = /\{([^|}]+)\|([^|}]+)(?:\|([^}]+))?\}/g;
 
+// 嚕貓's card (js/71z_nade.js, spec 2026-12-02-nade-v2 §1.4, §1.6): the thirteen cats it opens for, every pop of §1.6's table, the parts a
+// finger finds — each must be in TOWN.NADE
+const NADE_NEED = {
+  name: ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'],
+  pop: ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa'],
+  part: ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail']
+};
+
 function loadTown(file = FILE) { return new Function(fs.readFileSync(file, 'utf8') + '\n;return TOWN;')(); }
 
 // what a cruise line may sound with (snd: SND's — made in js/82_sound.js, its name quoted when it has a dash: 'door-chime', or a
@@ -425,17 +433,22 @@ function check(T, D, opts = {}) {
       if (unitIdx(FU) < 0) bad('ref', at, `no unit ${FU}`); else text(l[0], FU, at);
     });
   }
-  // 嚕貓 (TOWN.NADE, 2026-12-02): the hero's lines as he pets a cat (say), the parts' names (part) and the cats' kinds (kind) — each
-  // [Japanese, 中文], every kanji marked and a word past the first unit glossed (the harbour's cat can be petted from the first week);
-  // every line the close-up says when its moment comes there (NADE.say's keys), all eight parts named
+  // 嚕貓 (TOWN.NADE; v2 2026-12-02, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.6, §5): nothing on the card is
+  // said aloud — no hero's lines (say) — and what it shows is unvoiced text, [Japanese, 中文] each: the thirteen cats' names (name), §1.6's
+  // pops (pop), the eleven parts' names (part) and the kinds (kind) — every kanji marked with its reading in kana and nothing of a mark left
+  // over, a word past the first unit glossed (the harbour's cat from the first week), its Chinese there, no 〜 in the Japanese
   const nd = T.NADE;
   if (nd) {
-    const pair = (l, at) => { if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || !l[1]) { bad('nade', at, 'a line is [Japanese, 中文]'); return; } text(l[0], 'm1', at); };
-    ['open', 'stroke', 'purr', 'fumi', 'suri', 'roll', 'belly', 'bite', 'tail', 'leave', 'bye', 'kitten', 'caught', 'wake'].forEach((k) => { if (!Array.isArray((nd.say || {})[k]) || !nd.say[k].length) bad('nade', `nade say ${k}`, 'no line for it'); });
-    ['head', 'ear', 'cheek', 'chin', 'back', 'tail', 'paw', 'belly'].forEach((k) => { if (!(nd.part || {})[k]) bad('nade', `nade part ${k}`, 'not named'); });
-    Object.entries(nd.say || {}).forEach(([k, ls]) => (Array.isArray(ls) ? ls : [ls]).forEach((l, i) => pair(l, `nade say ${k}#${i}`)));
-    Object.entries(nd.part || {}).forEach(([k, l]) => pair(l, `nade part ${k}`));
-    Object.entries(nd.kind || {}).forEach(([k, l]) => pair(l, `nade kind ${k}`));
+    const KANA = /^[\u3041-\u3096\u30a1-\u30fa\u30fc]+$/;
+    const pair = (l, at) => {
+      if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || typeof l[1] !== 'string' || !l[1]) { bad('nade', at, 'a line is [Japanese, 中文]'); return; }
+      text(l[0], 'm1', at);
+      if (/[{}|]/.test(l[0].replace(MARK, '')) || [...l[0].matchAll(MARK)].some((m) => !KANA.test(m[2]))) bad('nade', at, `a reading is not well-formed (kana in a whole mark): ${l[0]}`);
+      if (/[〜～]/.test(l[0])) bad('nade', at, `no 〜 in it: ${l[0]}`);
+    };
+    if (nd.say !== undefined) bad('nade', 'nade say', 'the card says nothing aloud: no hero lines');
+    Object.entries(NADE_NEED).forEach(([g, ks]) => ks.forEach((k) => { if (!(nd[g] || {})[k]) bad('nade', `nade ${g} ${k}`, 'missing'); }));
+    ['name', 'pop', 'part', 'kind'].forEach((g) => Object.entries(nd[g] || {}).forEach(([k, l]) => pair(l, `nade ${g} ${k}`)));
   }
   // a job's guests (TOWN.GUESTS, 2026-11-24: the フロント's sumo wrestler) — a name and a look, none of the town's, the cruise's or a
   // stall's ids, a voice

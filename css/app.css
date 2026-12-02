@@ -559,54 +559,74 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 .es-foot { display: flex; justify-content: flex-end; align-items: center; margin: 6px 0 10px; } .es-zh-btn[hidden], .es-ok[hidden] { display: none; } .es-ok { width: 100%; }
 .es-card .zh-btn { color: #8a7a6e; border-color: #e0d2bc; }   /* the card's own beige, by day and by night */
 @media (prefers-reduced-motion: reduce) { .eat-scene, .es-bubble.pop { animation: none; transition: none; } }
-/* 嚕貓 (NADE, 2026-12-02): a cat's close-up, laid out as the eating one — the card, the cat's kind as its title, the stage (360 × 420: a
-   finger strokes it, so it never scrolls or zooms the page), the hero's line in a bubble, 中文 and 「またね」 at the foot. The stage as big
-   as lets the whole card be seen at once (the screen's height less the title, a bubble of two lines and its Chinese, the foot and the
-   gaps: 240 px), 300 px across or more on a 360 × 640 phone, 396 at most; a phone on its side scrolls inside the card. Motion reduced
-   (or the page told so: nade-still), nothing on it moves */
+/* 嚕貓 v2 (NADE, 2026-12-02; docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.2): a cat's close-up — the card, the cat's
+   name (19 px) and its kind under it (14 px, ruby; their Chinese with 中文 on), the stage (360 × 440: the cat alone; a finger strokes it, so
+   it never scrolls or zooms the page) and at its foot 中文 (pressed: filled), five hearts and a small 「またね」 (44 px tall), one row even at
+   320. The stage as big as lets the whole card be seen at once (the screen's height less the title, the foot and the gaps: 170 px), 396
+   at most. A short screen held sideways (wider than tall, under 500 high): the stage on the left, the title, hearts, 中文 and またね in a
+   column to its right (C12). Pops and part names are HTML over the stage at fixed sizes (C20, C21). Motion reduced (or the page told so:
+   nade-still), nothing on it moves */
 .nade-scene { position: fixed; inset: 0; z-index: 77; display: grid; place-items: center; padding: 12px; background: rgba(40, 24, 12, .5); animation: talkIn .25s ease-out; }
 .nade-card { position: relative; box-sizing: border-box; width: min(420px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 10px; border-radius: 20px; text-align: center; background: radial-gradient(120% 80% at 50% 30%, #fff8e8, #f4e2c4); color: #3a2c24; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
-.nade-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.6; }
-.nade-stage { position: relative; margin: 4px auto 0; width: min(100%, 396px, max(240px, calc((100vh - 240px) * .857))); width: min(100%, 396px, max(240px, calc((100dvh - 240px) * .857))); touch-action: none; user-select: none; -webkit-user-select: none; }
-.nade-stage svg { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(90, 60, 30, .12); }
-.nade-hero[data-face="aww"] .es-brow { visibility: hidden; }   /* his own brows give way to the sad ones of that face */
-.nade-pops { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }
-.nade-pop { position: absolute; transform: translate(-50%, -50%); font: 800 20px/1.25 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #c8642c; white-space: nowrap; text-shadow: 0 0 3px #fff6e8, 0 0 3px #fff6e8, 0 0 6px #fff6e8; animation: nadeRise 1.4s ease-out forwards; }
-.nade-pop.nade-stay { color: #6a7a9a; animation: none; }   /* the sleeper's Zz: up till it wakes */
-.nade-pop-zh { display: none; font-size: 12px; font-weight: 700; color: #6a5a4e; } .nade-zh-on .nade-pop-zh { display: block; }
-@keyframes nadeRise { from { opacity: 0; translate: 0 6px; } 15%, 70% { opacity: 1; } to { opacity: 0; translate: 0 -26px; } }
-.nade-bubble { position: relative; margin: 8px 0 0; padding: 8px 12px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
-.nade-bubble::before { content: ''; position: absolute; left: 50%; top: -8px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
-.nade-bubble.nade-pop-in { animation: kotoBump .3s ease-out; }
-.nade-say { margin: 0; min-height: 1.85em; font-size: 16px; font-weight: 700; line-height: 1.85; } .nade-zh { margin: 0; font-size: 12.5px; line-height: 1.4; color: #8a7a6e; }
-.nade-foot { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; }
-.nade-card .nade-zh-btn { flex: none; color: #8a7a6e; border-color: #e0d2bc; } .nade-card .nade-zh-btn[aria-pressed="true"] { opacity: 1; color: #5a4a3e; border-color: #c9b496; }
-.nade-ok { flex: 1; min-height: 40px; font-size: 16px; } .nade-ok:disabled { opacity: .75; cursor: default; }
-/* the cat alive (Task 2): the hero's hand — a mitten, no arm — as a finger touches; a part's name rising; hearts; kneading paws, a slow
-   blink, スリスリ's bump at the hand, the roll over, the back legs' kicks, the tail's thump and its quiver held up, ears gone flat, a lick,
-   the walk off. Every state is drawn as it is (the motion only between): still, with motion reduced */
-.nade-hand { pointer-events: none; } .nade-hand:not([data-on]) { display: none; }
-.nade-hand[data-on] > * { animation: nadeHand .16s ease-out; transform-box: fill-box; transform-origin: 50% 85%; } @keyframes nadeHand { from { scale: 1.16; opacity: .5; } }
-.nade-head { transition: transform .22s ease-out; }
-.nade-pop.nade-label { padding: 0 9px 2px; border-radius: 11px; font-size: 14px; line-height: 1.55; color: #5a3a24; text-shadow: none; background: #fffaf0; box-shadow: 0 1px 4px rgba(60, 30, 10, .28); animation-duration: 1.6s; }   /* a name tag: read on any coat */
-.nade-heart { position: absolute; width: 28px; height: 25px; margin: -12px 0 0 -14px; filter: drop-shadow(0 1px 1px rgba(90, 30, 40, .3)); animation: nadeHeart 1.6s ease-out forwards; } .nade-heart svg { display: block; width: 100%; height: 100%; }
+.nade-title { margin: 0 0 6px; }
+.nade-name { margin: 0; font: 800 19px/1.3 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; }
+.nade-kind { margin: 0; line-height: 1.7; } .nade-kind > [lang="ja"] { font-size: 14px; font-weight: 700; color: #6a5a4e; } .nade-kind rt { font-size: 9px; }
+.nade-tzh { display: none; margin-left: 8px; font-size: 12.5px; font-weight: 700; color: #8a7a6e; } .nade-zh-on .nade-tzh { display: inline; }
+.nade-stage { position: relative; margin: 0 auto; width: min(100%, 396px, calc((100vh - 170px) * .818)); width: min(100%, 396px, calc((100dvh - 170px) * .818)); aspect-ratio: 360 / 440; touch-action: none; user-select: none; -webkit-user-select: none; }
+.nade-stage svg { display: block; width: 100%; height: 100%; border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(90, 60, 30, .12); }
+.nade-floats, .nade-pops, .nade-labels { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; pointer-events: none; }
+.nade-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 0; }
+.nade-card .nade-zh-btn { flex: none; min-width: 54px; min-height: 44px; padding: 0 12px; border: 1.5px solid #d6c4a8; border-radius: 999px; font: 700 14px/1 'Noto Sans TC', system-ui, sans-serif; color: #6a5a4e; background: #fffaf2; opacity: 1; }
+.nade-card .nade-zh-btn[aria-pressed="true"] { color: #fff; background: #7a5a44; border-color: #634633; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .28); }   /* on: plainly pressed (C21) */
+.nade-ok { flex: none; min-height: 44px; padding: 0 14px; border: 1.5px solid #c9b496; border-radius: 999px; font: 700 15px/1 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #5a4a3e; background: #fffaf2; cursor: pointer; }
+.nade-ok:disabled { opacity: .75; cursor: default; }
+.nade-hearts { display: flex; gap: 2px; } .nade-hrt { display: block; width: 20px; height: 18px; } .nade-hrt path { fill: #eadccb; stroke: #d9c7b2; stroke-width: 1.4; } .nade-hrt.on path { fill: #f27b8c; stroke: #e0606f; }
+.nade-hrt.on { animation: nadeHeartOn .35s ease-out; } @keyframes nadeHeartOn { from { scale: .6; } 60% { scale: 1.25; } }
+.nade-hint { position: absolute; left: 50%; top: 3.5%; translate: -50% 0; padding: 6px 16px; border-radius: 999px; background: rgba(58, 46, 38, .62); color: #fff; font: 700 15px/1.2 'Noto Sans TC', system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.nade-ring { position: absolute; box-sizing: border-box; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 3px solid rgba(255, 255, 255, .95); border-radius: 50%; background: rgba(255, 255, 255, .35); pointer-events: none; animation: nadeRing .16s ease-out; }
+.nade-hint[hidden], .nade-ring[hidden] { display: none; } @keyframes nadeRing { from { scale: 1.3; opacity: .4; } }   /* a soft press where the finger is */
+.nade-pop { position: absolute; display: flex; flex-direction: column; align-items: center; white-space: nowrap; animation: nadeRise 1.4s ease-out forwards; }
+.nade-pop b { font: 800 20px/1.25 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #7a4a26; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 8px #fff8ea; }
+.nade-pop-zh { display: none; font: 700 12px/1.3 'Noto Sans TC', system-ui, sans-serif; color: #8a6a50; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+.nade-zh-on .nade-pop-zh, .nade-pop.nade-measure .nade-pop-zh { display: block; }   /* its Chinese with 中文 on (measured with it: the room it may take) */
+.nade-pop.nade-stay { animation: none; } .nade-pop.nade-stay b { color: #6a7a9a; }   /* a sleeper's すやすや: up till it wakes */
+@keyframes nadeRise { from { opacity: 0; } 15%, 70% { opacity: 1; } to { opacity: 0; translate: 0 -26px; } }
+.nade-label { position: absolute; display: flex; flex-direction: column; align-items: center; padding: 2px 10px 3px; border-radius: 12px; background: rgba(255, 250, 240, .94); box-shadow: 0 1px 4px rgba(60, 30, 10, .28); white-space: nowrap; animation: nadeLabel 1.6s ease-out forwards; }
+.nade-label b { font: 700 13px/1.5 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #5a3a24; } .nade-label rt { font-size: 8px; }
+.nade-label-zh { display: none; font: 700 11px/1.3 'Noto Sans TC', system-ui, sans-serif; color: #8a6a50; } .nade-zh-on .nade-label-zh { display: block; }
+@keyframes nadeLabel { from { opacity: 0; } 12%, 70% { opacity: 1; } to { opacity: 0; } }
+.nade-heart { position: absolute; width: 26px; height: 22px; margin: -11px 0 0 -13px; filter: drop-shadow(0 1px 1px rgba(90, 30, 40, .3)); animation: nadeHeart 1.6s ease-out forwards; } .nade-heart svg { display: block; width: 100%; height: 100%; }
 @keyframes nadeHeart { from { opacity: 0; translate: 0 8px; scale: .7; } 15% { opacity: 1; } 60% { translate: 6px -32px; } to { opacity: 0; translate: -4px -62px; scale: 1.1; } }
-.nade-cat[data-paws="knead"] .nade-paws > :nth-child(1) { --nade-k: 8px; } .nade-cat[data-paws="knead"] .nade-paws > :nth-child(2) { --nade-k: -8px; }
-.nade-cat[data-paws="knead"] .nade-paws > :is(:nth-child(1), :nth-child(2)) { animation: nadeKnead .55s ease-in-out infinite alternate; } @keyframes nadeKnead { to { translate: 0 var(--nade-k); } }
-.nade-cat[data-eyes="blink"] .nade-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: nadeBlink .45s ease-in-out; } @keyframes nadeBlink { from { scale: 1 2.4; } 45% { scale: 1 .7; } }
+@media (orientation: landscape) and (max-height: 499px) {
+  .nade-card { width: auto; max-width: 100%; display: grid; grid-template-columns: auto 180px; grid-template-rows: auto 1fr auto; column-gap: 14px; align-items: start; }
+  .nade-stage { grid-column: 1; grid-row: 1 / span 3; width: auto; height: min(calc(100vh - 44px), 484px); height: min(calc(100dvh - 44px), 484px); }
+  .nade-title { grid-column: 2; grid-row: 1; margin: 8px 0 0; }
+  .nade-foot { grid-column: 2; grid-row: 3; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; } .nade-hearts { order: -1; justify-content: center; }
+}
+/* the cat alive (spec §1.3): it breathes (its body 1.5 % taller and back, 3.2 s), blinks now and then while awake, sways its tail, flicks
+   an ear now and then and shakes a little as it purrs; kneading paws, スリスリ's bump, the roll over, the hind feet's kicks, the tail's
+   thump and its quiver held up, the ears gone flat, the walk off. Every state is drawn as it is (the motion only between): still, with
+   motion reduced */
+.nade-cat .nade-body { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeBreathe 3.2s ease-in-out infinite; } @keyframes nadeBreathe { 50% { scale: 1 1.015; } }
+.nade-cat:is([data-eyes="open"], [data-eyes="wide"], [data-eyes="half"], [data-eyes="side"]) .nade-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: nadeBlink 4.6s ease-in-out infinite; }
+@keyframes nadeBlink { 0%, 93%, 100% { scale: 1 1; } 96.5% { scale: 1 .1; } }
+.nade-cat .nade-tail { transform-box: view-box; animation: nadeSway 2.6s ease-in-out infinite alternate; } @keyframes nadeSway { from { rotate: -3deg; } to { rotate: 3deg; } }   /* about its root (its own transform-origin) */
+.nade-cat .nade-ear { transform-box: view-box; } .nade-cat .nade-ear-r { animation: nadeEarIdle 7.4s ease-in-out infinite; } @keyframes nadeEarIdle { 0%, 90%, 100% { rotate: 0deg; } 93% { rotate: 14deg; } 96% { rotate: -4deg; } }
+.nade-cat:not([data-purr]) .nade-purr { display: none; } .nade-cat[data-purr] .nade-fig { animation: nadePurr .09s linear infinite alternate; } @keyframes nadePurr { from { translate: -.6px 0; } to { translate: .6px 0; } }
+.nade-cat[data-paws="knead"] .nade-paws > .nade-paw:nth-child(1) { --nade-k: 6px; } .nade-cat[data-paws="knead"] .nade-paws > .nade-paw:nth-child(2) { --nade-k: -6px; }
+.nade-cat[data-paws="knead"] .nade-paws > .nade-paw:is(:nth-child(1), :nth-child(2)) { animation: nadeKnead .55s ease-in-out infinite alternate; } @keyframes nadeKnead { to { translate: 0 var(--nade-k); } }
 .nade-cat.nade-suri .nade-head { animation: nadeSuri .9s ease-in-out; } @keyframes nadeSuri { 30%, 70% { translate: var(--nade-bx, 10px) var(--nade-by, -4px); } 50% { translate: calc(var(--nade-bx, 10px) * .5) calc(var(--nade-by, -4px) * .5); } }
 .nade-cat.nade-rolling { transform-box: fill-box; transform-origin: 50% 90%; animation: nadeRoll .5s ease-out; } @keyframes nadeRoll { from { rotate: -9deg; scale: 1.04 .9; } 55% { rotate: 3deg; scale: .98 1.03; } }
 .nade-cat.nade-kick .nade-hind { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeKick .2s ease-in-out 4 alternate; } @keyframes nadeKick { to { translate: 0 -12px; rotate: 12deg; } }
-.nade-cat[data-pose="loaf"] .nade-tail { transform-origin: 318px 384px; --nade-lift: 7deg; } .nade-cat[data-pose="belly"] .nade-tail { transform-origin: 290px 378px; --nade-lift: -7deg; }   /* its root; which way lifts its end off the ground */
-.nade-cat[data-tail="thump"] .nade-tail { animation: nadeThump .32s ease-in-out 2; } @keyframes nadeThump { 50% { rotate: var(--nade-lift); } }
+.nade-cat[data-tail="thump"] .nade-tail { animation: nadeThump .32s ease-in-out 2; } @keyframes nadeThump { 50% { rotate: -7deg; } }
 .nade-cat[data-tail="up"] .nade-tail { animation: nadeQuiver .09s linear 12 alternate; } @keyframes nadeQuiver { to { rotate: 1.6deg; } }
 .nade-cat[data-ears="flat"] .nade-ears { animation: nadeFlat .3s ease-out; } @keyframes nadeFlat { from { translate: 0 -7px; } 45% { translate: 0 2px; } }
-.nade-cat[data-paws="lick"] .nade-paws > :nth-child(2) { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLick .36s ease-in-out infinite alternate; } @keyframes nadeLick { to { translate: -2px -5px; rotate: -7deg; } }
+.nade-cat[data-mouth="lick"] .nade-mouth { animation: nadeLick .36s ease-in-out infinite alternate; } @keyframes nadeLick { to { translate: 0 2px; } }
 .nade-cat.nade-leave { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLeave 1.2s ease-in forwards; }
 @keyframes nadeLeave { 18% { scale: -1 1; translate: 0 0; } 40% { scale: -1 1; translate: 50px -5px; } 60% { scale: -1 1; translate: 110px 0; } 80% { scale: -1 1; translate: 170px -5px; opacity: 1; } to { scale: -1 1; translate: 240px 0; opacity: 0; } }
 .nade-cat.nade-gone { visibility: hidden; }
 .nade-still, .nade-still * { animation: none !important; transition: none !important; }
-body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is open (a cat's word as it greets, CRUISE's word of the day) out of sight: at the foot it covers 「またね」 on a small phone, up top the title (2026-12-02, the final review: an SE's whole title for 3.5 s) — the last one up is shown again as the card shuts (NADE.close) */
+body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is open (CRUISE's word of the day) out of sight: at the foot it covers 「またね」 on a small phone, up top the title (2026-12-02, the final review: an SE's whole title for 3.5 s) — the last one up is shown again as the card shuts (NADE.close) */
 @media (prefers-reduced-motion: reduce) { .nade-scene, .nade-scene * { animation: none !important; transition: none !important; } }
 .mc-had { margin-left: 6px; padding: 0 4px; border: 1.5px solid #c8392f; border-radius: 50%; font-style: normal; font-size: 11px; color: #c8392f; vertical-align: 3px; }
 .mc-top { margin-left: auto; display: flex; align-items: center; gap: 10px; } .mc-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .mc-purse .yen-i { width: 20px; height: 20px; }

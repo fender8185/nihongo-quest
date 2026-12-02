@@ -597,7 +597,6 @@ function talkLines() {
   add('hero', TOWNEV.DROP_BY[0]); CRUISE.lines(add); YEN.lines(add); CLASS.lines(add); CHINA.lines(add); WORK.lines(add); RIDE.lines(add);   // the cruise's, buying with 円, 日本語教室's かるた and singing
   if (typeof NEKO === 'object') NEKO.lines(add);   // 健二's boat over to 猫島 and back (2026-12-01)
   if (typeof SOBA === 'object') SOBA.lines(add);   // 源三 at his shogi board in そば処しらさぎ (2026-12-01)
-  if (typeof NADE === 'object') NADE.lines(add);   // the hero's lines petting a cat (嚕貓, 2026-12-02)
   if (typeof YUDORI === 'object') add('hero', YUDORI.BUY);   // buying a 浴衣 at ゆかた屋 (2026-11-25)
   if (TOWN.ONSEN && TOWN.ONSEN.welcome) add('akari', TOWN.ONSEN.welcome[0]);   // 湯の花's ようこそ, the first time (2026-11-23)
   if (TOWN.ONSEN && TOWN.ONSEN.bell) add('sato', TOWN.ONSEN.bell[0]);   // 旅館「花月」's front desk bell answered (2026-11-24)
