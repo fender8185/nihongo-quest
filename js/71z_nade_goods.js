@@ -8,7 +8,8 @@
 // - the treat (oyatsu, in the hand: the finger is its own): the stick at the finger, its tip held still by the mouth (the face's box) —
 //   くんくん, ペロペロ, about 3 s of licking, ペロリ: a treat used (NK.feed: its treat for today), a play; moved over 12 px mid-lick, きょとん,
 //   and the lick waits till it is held still again (what it licked kept); みかん rolls belly-up after it (ゴロン);
-// - the box (hako, set down: the stage's touches left to petting): beside the cat — it looks (じーっ), hops in (ぴょん) and sits in it
+// - the box (hako, set down: the stage's touches left to petting): beside the cat — it looks (じーっ), hops in (ぴょん: the box sliding over
+//   under it, grown to its size there in 0.3 s) and sits in it
 //   (すっぽり: a play), its head over the rim to be petted; ぎん looks away first (ツーン, its head turned from it) and gets in 2 s on;
 //   あずき goes down out of sight and peeks (ひょこっ) every 1–2 s, a tap on its head as it peeks a play (once a peek); みかん is stuck
 //   (ムギュッ) and climbs out, its dislike; tapped in the tray again, the box is taken away and the cat comes out;
@@ -153,11 +154,14 @@ const NADE_GOODS = (() => {
   }
 
   // ======== the box: set down ========
-  const BESIDE = 'translate(64 437) scale(.38) translate(-180 -437)', BOX_AT = [64, 404];   // its place beside the cat (on our left) and its middle
+  // its place beside the cat (on our left) — [x, y, sx, sy] of the box drawn by itself about its foot (NADE_ART.boxAt's), as an svg
+  // transform and as a css one — and its middle
+  const BESIDE = [64, 437, 0.38, 0.38], BOX_AT = [64, 404];
+  const svgAt = ([x, y, sx, sy]) => `translate(${x} ${y}) scale(${sx} ${sy}) translate(-180 -437)`, cssAt = ([x, y, sx, sy]) => `translate(${x}px, ${y}px) scale(${sx}, ${sy}) translate(-180px, -437px)`;
   const HAKO = {
     take(h) {
       if (kit.asleep()) kit.wake(faceAt(0.85, 0));
-      h.box = onStage('nade-prop', NADE_ART.prop('hako'), BESIDE);
+      h.box = onStage('nade-prop', NADE_ART.prop('hako'), svgAt(BESIDE));
       if (kit.id === 'hai') {   // ぎん: ツーン, its head turned from the box (on our left), and in all the same
         kit.turn(8, 2000); kit.hold('eyes', 'shut', 2000); kit.hold('mouth', 'pout', 2000); kit.pop('tsun', faceAt(0.9, 0)); kit.after(2000, () => hop(h), 'g-box'); return;
       }
@@ -167,12 +171,22 @@ const NADE_GOODS = (() => {
     down(h, at) { if (h.peek && !h.tapped && kit.headParts.includes(kit.zoneAt(at))) { h.tapped = true; sess.peeks++; kit.hold('eyes', 'squint', 600); play('hako', 'play'); } return false; },
     put(h) { if (h.box) h.box.remove(); kit.follow(null); if (['box', 'boxhide', 'stuck'].includes(kit.st().pose)) { kit.set('peek', false); kit.set('pose', 'loaf'); } }
   };
-  // in: すっぽり (a play); あずき down out of sight, to peek; a cat it is too small for stuck in it — ムギュッ, its dislike — and out again
+  // its hop (ぴょん): the box set down slides over to the cat's place and grows to its size under the cat in it (0.3 s: NADE_ART.boxAt), the
+  // cat lifted off the ground and down again meanwhile (the box scales, the cat is never stretched) — then the cat is in it, the box set down
+  // gone (the screen review, 2026-12-04: the small box beside it was at once a much bigger one under it). With motion reduced, in at once
   function hop(h) {
     if (!live(h)) return;
-    if (h.box) h.box.remove(); h.box = null; kit.follow(null);
-    const pose = cat().hate === 'hako' ? 'stuck' : kit.id === 'ko2' ? 'boxhide' : 'box';
-    kit.set('peek', false); kit.set('pose', pose); moment('nade-hop', 450); kit.pop('pyon', faceAt(0.1, 0));
+    const pose = cat().hate === 'hako' ? 'stuck' : kit.id === 'ko2' ? 'boxhide' : 'box', g = !kit.still && h.box && h.box.firstElementChild;
+    kit.follow(null); kit.pop('pyon', faceAt(0.1, 0)); moment('nade-hop', 300);   // (its lift: still with motion reduced, nade-still)
+    if (!g || !g.animate) { into(h, pose); return; }
+    g.animate([{ transform: cssAt(BESIDE) }, { transform: cssAt(NADE_ART.boxAt(kit.id, pose)) }], { duration: kit.T(300), easing: 'ease-out', fill: 'forwards' });
+    kit.after(300, () => into(h, pose), 'g-box');
+  }
+  // in: すっぽり (a play); あずき down out of sight, to peek; a cat it is too small for stuck in it — ムギュッ, its dislike — and out again
+  function into(h, pose) {
+    if (!live(h)) return;
+    if (h.box) h.box.remove(); h.box = null;
+    kit.set('peek', false); kit.set('pose', pose);
     if (pose === 'boxhide') { kit.after(1000 + Math.random() * 1000, () => peek(h), 'g-peek'); return; }
     kit.after(pose === 'stuck' ? 400 : 500, () => {
       if (!live(h)) return;

@@ -288,9 +288,13 @@ def test_the_notebook(b):
       NK.found('tora', 'hate'); state.neko.bond.tora.hints = 2; NK.found('tora', 'cond'); state.neko.bond.tora.fluff = 3; NK.book('tora');
       const more = { hate: [...page().querySelectorAll('.nk-hate [data-good]')].map((e) => e.dataset.good), tip: text(page().querySelector('.nk-tip dd')), done: Boolean(page().querySelector('.nk-tip .nk-ok')), fluff: text(page().querySelector('.nk-fluff')), family: page().querySelector('.nk-family') };
       NK.saw('ko3'); NK.GOODS.forEach((g) => NK.tried('ko3', g.id)); NK.book('ko3'); const ko3 = { fav: text(page().querySelector('.nk-fav')), hate: text(page().querySelector('.nk-hate')) };
-      NK.saw('mike'); state.neko.home = [{ id: 'mike', on: '2026-12-03' }]; saveState(); NK.book('mike'); const home = text(page().querySelector('.nk-family .nk-fam')), homeAt = text(page().querySelector('.nk-where'));
+      NK.saw('mike'); state.neko.home = [{ id: 'mike', on: '2026-12-03' }]; saveState(); NK.book('mike'); const home = text(page().querySelector('.nk-family .nk-fam'));
+      // its place, and the Chinese line under its name and place (shown with 中文 on), with 中文 off and on
+      const at = () => { const w = page().querySelector('.nk-where'), z = page().querySelector('.nk-name + .nk-zh'), q = w.getBoundingClientRect();
+        return { ja: text(w), rt: [...w.querySelectorAll('rt')].map((e) => e.textContent).join(), zh: z ? z.textContent : '', zhShown: Boolean(z) && getComputedStyle(z).display !== 'none', under: Boolean(z) && z.getBoundingClientRect().top >= q.bottom - 1 }; };
+      const homeAt = at(); NK.toggleZh(); homeAt.on = at(); NK.toggleZh();
       const kt = document.querySelector('#modalRoot .nk-tab[data-cat="kuro"]'); kt.scrollIntoView({ block: 'nearest', inline: 'nearest' }); press(kt); await wait(20); const tabbed = cur();
-      shut(); return JSON.stringify({ tabs, order, lastNext, unmet, met0, fav, more: Object.assign(more, { family: Boolean(more.family) }), ko3, home, homeAt, yard: TOWNEV.PLACE_NAME.yard, tabbed, names: TOWN.NADE.name, places: Object.fromEntries(Object.entries(NADE.CATS).map(([id, c]) => [id, TOWNEV.PLACE_NAME[c.place]])), tip: TOWN.NK.hints.tora[1][0], errs }); })()"""))
+      shut(); return JSON.stringify({ tabs, order, lastNext, unmet, met0, fav, more: Object.assign(more, { family: Boolean(more.family) }), ko3, home, homeAt, yard: TOWN.NK.yard || null, tabbed, names: TOWN.NADE.name, places: Object.fromEntries(Object.entries(NADE.CATS).map(([id, c]) => [id, TOWNEV.PLACE_NAME[c.place]])), tip: TOWN.NK.hints.tora[1][0], errs }); })()"""))
     ids = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori']
     plain = lambda s: __import__('re').sub(r'\{([^|}]+)\|[^}]+\}', r'\1', s)
     assert [t[0] for t in r['tabs']] == ids and all(t[1] == '？' for t in r['tabs']), r['tabs']   # thirteen tabs in order; none met yet: 「？」
@@ -304,7 +308,12 @@ def test_the_notebook(b):
     assert mo['hate'] == ['jarashi'] and mo['tip'].startswith(plain(r['tip'])) and mo['done'] and '3' in mo['fluff'] and mo['family'] is False, mo   # its dislike, her hint (✓ met), three 毛玉
     assert 'なし' in r['ko3']['hate'] and 'ぜんぶ' in r['ko3']['fav'], r['ko3']   # ぶち, all six tried: no dislike, loves them all
     assert r['home'] == '12月3日に 家族に なりました', r['home']   # come home on 12-03
-    assert r['homeAt'] == r['yard'] == '院子' and r['places']['mike'] == '猫島', r   # its place the yard now, where it lives (the final review: it read 猫島)
+    # its place the yard now, where it lives (the final review: it read 猫島) — in Japanese, うちの 庭 with its reading (TOWN.NK.yard; the
+    # screen review: 院子, the map's Chinese, sat among the page's Japanese places), 我家院子 under it with 中文 on
+    ha, yd = r['homeAt'], r['yard']
+    assert yd == ['うちの {庭|にわ}', '我家院子'] and r['places']['mike'] == '猫島', r
+    assert ha['ja'] == plain(yd[0]) and ha['rt'] == 'にわ' and '院子' not in ha['ja'] and not ha['zhShown'] and '我家院子' in ha['zh'], ha
+    assert ha['on']['ja'] == ha['ja'] and ha['on']['zhShown'] and ha['on']['zh'] == r['names']['mike'][1] + '・' + yd[1] and ha['on']['under'], ha
     assert r['tabbed'] == 'kuro' and r['errs'] == [], r
 
 def test_todays_hint(b):
@@ -411,16 +420,21 @@ def test_a_strolled_cat_stays_where_it_is_when_the_island_is_drawn_anew(b):
 
 def test_the_goods_list_and_the_notebook_hold_the_island_as_mio_goes(b):
     # the review (⚠️): at 21:00 みお goes and 猫島 is drawn anew — not while her goods list or the notebook is open (route's closeModal shut
-    # either in the player's hands): the island waits, and is drawn anew at the next minute once it is shut. The 嚕貓 card is not held: drawn
-    # anew behind it, it stays open and its cat answers 「またね」 on the island drawn anew
+    # either in the player's hands): the island waits, and is drawn anew as it is shut — at once, as a talk's close draws it (the screen
+    # review, 2026-12-04: she stood at her stall up to the next minute's tick, 60 s): the list shut by its ×, the notebook by Escape, she is
+    # gone with no tick. The 嚕貓 card is not held: drawn anew behind it, it stays open and its cat answers 「またね」 on the island drawn anew
     r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const tick = async (h) => { TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(400); }, out = {};
+      const look = (y0) => ({ modal: modalOpen(), redrawn: y() !== y0, mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')) });
       for (const what of ['shop', 'book']) {
         clean(5000); state.neko.met = todayStr(); NK.saw('tora'); saveState(); await go('nekojima', 20.98); const y0 = y();
         if (what === 'shop') NK.shop(); else NK.book('tora');
         await tick(21.0); const held = { same: y() === y0, open: Boolean(document.querySelector('#modalRoot .modal')), mio: Boolean(y().querySelector('.npc-mio')) };
-        press(document.querySelector('#modalRoot .modal-head [data-act="close-modal"]')); await tick(21.02);
-        out[what] = { held, after: { redrawn: y() !== y0, mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')) } };
+        if (what === 'shop') press(document.querySelector('#modalRoot .modal-head [data-act="close-modal"]'));
+        else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await until(() => y() !== y0, 1500); await wait(60); const shut = look(y0);
+        await tick(21.02);
+        out[what] = { held, shut, after: { redrawn: y() !== y0, mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')) } };
       }
       clean(5000); await go('nekojima', 20.98); const y0 = y(); NADE.open(y(), 'kuro'); await until(() => document.querySelector('.nade-card'), 3000);
       const fx = []; new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.dataset && e.dataset.fx === 'njKuro' && e.classList.length) fx.push([...e.classList].join('.')); })).observe(document.getElementById('view'), { attributes: true, attributeFilter: ['class'], subtree: true });
@@ -430,7 +444,8 @@ def test_the_goods_list_and_the_notebook_hold_the_island_as_mio_goes(b):
     for what in ('shop', 'book'):
         o = r['out'][what]
         assert o['held'] == {'same': True, 'open': True, 'mio': True}, (what, o)   # held while open: not drawn anew, みお still there
-        assert o['after'] == {'redrawn': True, 'mio': False, 'packed': True}, (what, o)   # shut: drawn anew at the next minute
+        assert o['shut'] == {'modal': False, 'redrawn': True, 'mio': False, 'packed': True}, (what, o)   # shut: drawn anew at once, no minute's tick
+        assert o['after'] == {'redrawn': True, 'mio': False, 'packed': True}, (what, o)   # and so at the next minute
     c = r['card']
     assert c['redrawn'] and c['open'] and c['shut'] and any(f.startswith('nj-') for f in c['answered']), r   # the card holds over it; answered on the new island
     assert r['errs'] == [], r
@@ -438,14 +453,21 @@ def test_the_goods_list_and_the_notebook_hold_the_island_as_mio_goes(b):
 def test_the_notebooks_tab_and_bar_hold_at_every_size(b):
     # the review: at the eight sizes, opened at a page in the middle (みかん) and after a › tap (ぎん), the page's tab is inside the row of
     # tabs (in sight: on a tablet, a laptop its row scrolled to its end); and its bar (‹ tabs ›) stays where it is between a page as full as
-    # a page gets (ぎん: adopted, all found), a sparse one (ミケ) and one never met (しお) — 中文 off and on
+    # a page gets (ぎん: adopted, all found), a sparse one (ミケ) and one never met (しお) — 中文 off and on. The screen review (2026-12-04): a
+    # tab the row cuts by ‹ or › showed a fragment (だいきち's き); the row fades out at both ends (a mask), its first tab clear of the fade
+    # with the row at its start and its last at its end, ‹ and › still taking a finger at their middle
     measure = """(async () => { const R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
+      const strip = () => { const row = document.querySelector('#modalRoot .nk-tabs'), s = getComputedStyle(row), tabs = row.querySelectorAll('.nk-tab'), hit = (d) => { const e = document.querySelector(`#modalRoot .nk-turn[data-d="${d}"]`), q = e.getBoundingClientRect(), h = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); return Boolean(h) && e.contains(h); };
+        return { mask: s.maskImage || s.webkitMaskImage || '', row: R(row), first: R(tabs[0]), last: R(tabs[tabs.length - 1]), arrows: [hit(-1), hit(1)] }; };
       const tabIn = () => { const row = R(document.querySelector('#modalRoot .nk-tabs')), t = R(document.querySelector('#modalRoot .nk-tab.on')); return t[0] >= row[0] - 0.5 && t[2] <= row[2] + 0.5; };
       const bar = () => R(document.querySelector('#modalRoot .nk-bar'))[1], out = {};
       closeModal(); NK.book('chatora'); await new Promise((q) => setTimeout(q, 40)); out.mid = [tabIn(), document.querySelector('#modalRoot .nk-tab.on').dataset.cat];
       const nx = document.querySelector('#modalRoot .nk-turn[data-d="1"]'), q = nx.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); if (hit && nx.contains(hit)) hit.click();
       await new Promise((q) => setTimeout(q, 40)); out.next = [tabIn(), document.querySelector('#modalRoot .nk-tab.on').dataset.cat];
       for (const zh of [false, true]) { const ys = []; for (const id of ['hai', 'mike', 'minato']) { closeModal(); NK.book(id); if (zh) NK.toggleZh(); await new Promise((q) => setTimeout(q, 30)); ys.push(bar()); } out[zh ? 'zh' : 'ja'] = ys; }
+      closeModal(); NK.book('ko2'); await new Promise((q) => setTimeout(q, 30)); out.mid2 = strip();
+      closeModal(); NK.book('tora'); await new Promise((q) => setTimeout(q, 30)); out.start = strip();
+      closeModal(); NK.book('yudori'); await new Promise((q) => setTimeout(q, 30)); out.end = strip();
       closeModal(); return JSON.stringify(out); })()"""
     steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + NKKIT + """ clean(5000); state.neko.met = todayStr(); ['hai', 'mike', 'chatora', 'tora'].forEach((c) => NK.saw(c));
         Object.assign(state.neko.bond.hai, { paws: 4, fav: true, hate: true, cond: true, hints: 2, fluff: 12 }); state.neko.home = [{ id: 'hai', on: '2026-12-31' }]; saveState(); await go('nekojima', 12); return 1; })()""")]
@@ -456,8 +478,16 @@ def test_the_notebooks_tab_and_bar_hold_at_every_size(b):
         assert x['mid'] == [True, 'chatora'] and x['next'] == [True, 'hai'], (w, h, 'its tab out of sight', x)
     for (w, h, _), x in zip(SIZES, out):
         assert len(set(x['ja'])) == 1 and len(set(x['zh'])) == 1, (w, h, 'the bar moved between pages', x)
+    clear = 'rgba(0, 0, 0, 0)'
+    for (w, h, _), x in zip(SIZES, out):
+        s, e, m = x['start'], x['end'], x['mid2']
+        for k, q in (('start', s), ('end', e), ('mid', m)):
+            g = q['mask']
+            assert g.startswith('linear-gradient(to right, ' + clear) and g.endswith(clear + ')'), (w, h, k, 'the row fades out at both ends', g)
+            assert q['arrows'] == [True, True], (w, h, k, '‹ and › take a finger at their middle', q)
+        assert s['first'][0] >= s['row'][0] + 19.5 and e['last'][2] <= e['row'][2] - 19.5, (w, h, 'its first and last tabs clear of the fade (20 px) at its ends', s, e)
 
-TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
+TESTS =[f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "e2e", "serve.py"), str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

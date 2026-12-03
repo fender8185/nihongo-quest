@@ -744,12 +744,13 @@ const NEKO = (() => {
     const faded = CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; landing = to; aboard = cat || ''; go(PLACE_ROUTE[to]); });
     const v = faded && cat && [...document.querySelectorAll('.cruise-travel')].pop(); if (v) v.insertAdjacentHTML('beforeend', aboardArt(cat));
   }
-  // under the fade's line: 健二's boat at sea in the day's colours, the hero on its deck and the cat sat at his feet beside him, both in the
-  // boat behind its side (a chibi's limbs never stretched: no arms round it)
+  // under the fade's line: 健二's boat at sea, the hero on its deck and the cat sat at his feet beside him, both in the boat behind its side
+  // (a chibi's limbs never stretched: no arms round it). Its sea, its waves and its sky lit as the hour (css .nj-aboard: the island's night
+  // sea colours by night); the boat, the hero and the cat as drawn
   function aboardArt(id) {
     const { x, y } = BOAT, s = 0.36, hx = x - 46, k = onFoot(id) * 0.92;
     const hero = HERO.svg({ wear: state.wear, look: state.look, front: true }).replace('<svg ', `<svg x="${f(hx - 60 * s)}" y="${f(y + 8 - 200 * s)}" width="${f(120 * s)}" height="${f(210 * s)}" `);
-    const sea = `<path d="M${x - 80} ${y + 6} H${x + 80} V${y + 40} H${x - 80} Z" fill="#4f86b8"/><path d="M${x - 66} ${y + 28} h18 M${x - 20} ${y + 33} h26 M${x + 30} ${y + 27} h20" stroke="#dff0fa" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`;
+    const sea = `<path class="nj-sea" d="M${x - 80} ${y + 6} H${x + 80} V${y + 40} H${x - 80} Z" fill="#4f86b8"/><path class="nj-wave" d="M${x - 66} ${y + 28} h18 M${x - 20} ${y + 33} h26 M${x + 30} ${y + 27} h20" stroke="#dff0fa" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`;
     return `<div class="nj-aboard" aria-hidden="true"><svg viewBox="${x - 74} ${y - 84} 148 120">${sea}${hero}<g data-cat="${id}" transform="translate(${x - 26} ${y + 6}) scale(${f(k)})">${art(id, 'sit', 1)}</g>${vessel()}</svg></div>`;
   }
   // back at the harbour in his boat: 健二 comes off it with the hero, a step behind him by the boat, then over to his net in his hours there

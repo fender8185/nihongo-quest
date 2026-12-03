@@ -506,6 +506,7 @@ function check(T, D, opts = {}) {
       Object.entries(ad[k] || {}).forEach(([id, l]) => { if (!nadeIds.includes(id)) bad('nk', `nk adopt ${k} ${id}`, 'not one of the cats of TOWN.NADE'); line(l, `nk adopt ${k} ${id}`, [{ ja: ((T.NADE.name || {})[id] || [])[0] || '', zh: ((T.NADE.name || {})[id] || [])[1] || '' }]); });
     });
     ['paw', 'last'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`, [], false));
+    line(nk.yard, 'nk yard', [], false);   // the notebook's place of a cat come home (not said aloud)
     if (!cast.mio) bad('ref', 'nk', 'no one called mio keeps the stall');
     else if (VOICES.size && !VOICES.has('mio')) bad('nk', 'cast mio', 'mio has no voice (CAST_VOICE)');
   }

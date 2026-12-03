@@ -230,12 +230,16 @@ const NADE = (() => {
     const r = NK.earn(me.id, { r70: me.r70, fav, cond }); if (!r) return;
     prints(true); playSfx('up'); bondWord(TOWN.NK.label[r]);
   }
-  // its word (R17): なかよし — the fifth, だいすき (TOWN.NK.label), its Chinese with 中文 on — its own, by the prints (CSS: under them, over the
-  // stage's top edge; nothing moved for it), up 2 s; no pop moves it, no part's name takes its place; a new one takes the last one's
+  // its word (R17): なかよし — the fifth, だいすき (TOWN.NK.label), its Chinese with 中文 on — its own, up 2 s (nothing moved for it); no pop
+  // moves it, no part's name takes its place; a new one takes the last one's. Upright in the stage's top-left corner, its sky (the screen
+  // review, 2026-12-04: dropped under the prints it covered the kind line's start — しお's サバ白 at 320 with 中文 on); a phone held sideways
+  // (SIDE: the card's own layout, css) under the prints in the right column
+  const SIDE = '(orientation: landscape) and (max-height: 499px)';
   function bondWord([ja, zh]) {
-    const box = cur.el.querySelector('.nade-bond'), el = document.createElement('span'); box.querySelectorAll('.nade-bond-label').forEach((e) => e.remove());
-    el.className = 'nade-bond-label'; el.innerHTML = `<b lang="ja">${ruby(ja)}</b><small class="nade-label-zh" lang="zh-Hant">${esc(zh)}</small>`;
-    box.appendChild(el); after(2000, () => el.remove());
+    const side = Boolean(window.matchMedia && matchMedia(SIDE).matches), el = document.createElement('span');
+    cur.el.querySelectorAll('.nade-bond-label').forEach((e) => e.remove());
+    el.className = 'nade-bond-label'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<b lang="ja">${ruby(ja)}</b><small class="nade-label-zh" lang="zh-Hant">${esc(zh)}</small>`;
+    cur.el.querySelector(side ? '.nade-bond' : '.nade-stage').appendChild(el); after(2000, () => el.remove());
   }
   // 「手帳」 tapped: the notebook at its page over the card (NK.book; CSS: the modal over it), the card inert under it — no Tab to its 「またね」,
   // no key on it — its own timers running on; shut however (its 關閉, the backdrop, Escape; a page turned is no shutting), the card as it was

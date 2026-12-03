@@ -209,8 +209,9 @@ const NK = (() => {
   const WORD = { fav: ['だいすき', '最喜歡'], hate: ['にがて', '不喜歡'], tip: ['なかよしの コツ', '變親近的訣竅'], fluff: ['{毛玉|けだま}', '梳下來的毛球'], none: ['なし', '沒有'], all: ['ぜんぶ', '每一樣都喜歡'] };
   const UNKNOWN = '<span class="nk-unknown">？？？</span>';
   const name = (id) => (TOWN.NADE.name || {})[id] || [id, ''];
-  // its place: where it lives — a cat come home the yard's (院子; the final review: it read 猫島), else where its card has it
-  const placeOf = (id) => TOWNEV.PLACE_NAME[adopted(id) ? 'yard' : (NADE.CATS[id] || {}).place] || '';
+  // its place, [Japanese, its Chinese or '']: where it lives — a cat come home 「うちの 庭」 (TOWN.NK.yard; the final review: it read 猫島,
+  // then the map's Chinese 院子 among the page's Japanese places — the screen review), else where its card has it (the map's name)
+  const placeOf = (id) => (adopted(id) ? K().yard : [TOWNEV.PLACE_NAME[(NADE.CATS[id] || {}).place] || '', '']);
   // the day a cat came home, read out: {12月|じゅうにがつ}{3日|みっか} (a day's own word, else the number and にち)
   const DAYS = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
   const ONES = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'しち', 'はち', 'く'], MONTHS = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'く', 'じゅう', 'じゅういち', 'じゅうに'];
@@ -228,8 +229,8 @@ const NK = (() => {
   // a paw print (here and in the card's title row: NADE's prints are drawn with it)
   const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.4" rx="5.2" ry="4.4"/><circle cx="3.9" cy="8.2" r="2.1"/><circle cx="7.6" cy="4.6" r="2.2"/><circle cx="12.4" cy="4.6" r="2.2"/><circle cx="16.1" cy="8.2" r="2.1"/></svg>';
   function sheet(id) {
-    const b = rec(id), where = esc(placeOf(id));
-    if (!b) return `<div class="nk-sheet nk-unmet" data-cat="${id}"><p class="nk-q" aria-label="還沒遇見">？</p><p class="nk-where">${where}</p></div>`;
+    const b = rec(id), [wj, wz] = placeOf(id), where = ruby(wj);   // (its Chinese, a cat come home's 我家院子: on the Chinese line under it)
+    if (!b) return `<div class="nk-sheet nk-unmet" data-cat="${id}"><p class="nk-q" aria-label="還沒遇見">？</p><p class="nk-where">${where}</p>${wz ? zhOf(wz) : ''}</div>`;
     const c = CATS[id], H = K().hints[id], [ja, zhName] = name(id), p = paws(id), all = triedAll(id), fam = S().home.find((h) => h.id === id);
     const word = (w) => `${ruby(w[0])}${zhOf(w[1])}`, row = (cls, w, val) => `<div class="nk-row ${cls}"><dt>${word(w)}</dt><dd>${val}</dd></div>`;
     const goodIs = (gid) => `<span class="nk-good">${pic(gid)}<span>${ruby(good(gid).ja)}${zhOf(good(gid).zh)}</span></span>`;
@@ -237,7 +238,7 @@ const NK = (() => {
     const hate = c.hate && (b.hate || all) ? goodIs(c.hate) : all ? word(WORD.none) : UNKNOWN;
     const tip = (Number(b.hints) || 0) >= 2 ? `<span class="nk-hint">${ruby(H[1][0])}${c.cond && b.cond ? '<b class="nk-ok" aria-label="做到了">✓</b>' : ''}${zhOf(H[1][1])}</span>` : UNKNOWN;
     const fluff = `${Number(b.fluff) || 0}こ${zhOf(`${Number(b.fluff) || 0} 個`)}`, [fj, fz] = fam ? family(fam.on) : [];
-    return `<div class="nk-sheet" data-cat="${id}"><div class="nk-who"><span class="nk-face">${face(id)}</span><div class="nk-id"><p class="nk-name">${esc(ja)}<span class="nk-where">${where}</span></p>${zhOf(zhName)}
+    return `<div class="nk-sheet" data-cat="${id}"><div class="nk-who"><span class="nk-face">${face(id)}</span><div class="nk-id"><p class="nk-name">${esc(ja)}<span class="nk-where">${where}</span></p>${zhOf([zhName, wz].filter(Boolean).join('・'))}
         <p class="nk-paws" role="img" aria-label="なかよし ${p}/5">${Array.from({ length: 5 }, (_, k) => `<i class="nk-paw${k < p ? ' on' : ''}">${PAW}</i>`).join('')}</p>
         ${fam ? `<p class="nk-family"><span class="nk-fam">${ruby(fj)}</span>${zhOf(fz)}</p>` : ''}</div></div>
       <dl class="nk-rows">${row('nk-fav', WORD.fav, fav)}${row('nk-hate', WORD.hate, hate)}${row('nk-tip', WORD.tip, tip)}${row('nk-fluff', WORD.fluff, fluff)}</dl></div>`;
@@ -260,7 +261,8 @@ const NK = (() => {
   const turn = (d) => { page = Math.max(0, Math.min(ORDER.length - 1, page + d)); SND.play('page', { vol: 0.7 }); drawBook(); };
   const toPage = (cat) => { const i = ORDER.indexOf(cat); if (i < 0) return; page = i; drawBook(); };
   const toggleZh = () => { zh = !zh; if (shown === 'shop' && modalOpen()) drawShop(); else if (shown === 'book' && modalOpen()) drawBook(); };
-  // the goods list or the notebook open: 猫島 not drawn anew under it meanwhile (sceneHeld; its redraw would shut it: route's closeModal)
+  // the goods list or the notebook open: 猫島 not drawn anew under it meanwhile (sceneHeld; its redraw would shut it: route's closeModal) —
+  // drawn as the hour has it as soon as it is shut (closeModal)
   const held = () => Boolean(document.querySelector('#modalRoot :is(.nk-shop, .nk-book)'));
 
   // ---- the goods' pictures (spec §3.1: the goods list, the card's tray, the notebook): flat, as the town's own (PICS_TOWN), in sight at 40

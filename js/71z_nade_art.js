@@ -336,6 +336,13 @@ const NADE_ART = (() => {
     const s = name === 'hako' ? (({ behind, front }) => behind + front)(boxArt('box')) : name === 'zabuton' ? CUSHION : '';
     return s && id && LOOKS[id] && LOOKS[id].lk.kitten ? `<g transform="${KB}">${s}</g>` : s;
   }
+  // the box drawn by itself (prop('hako'): a grown cat's, about its foot 180 437) placed as the box is in a cat's pose in it — [x, y, sx, sy]
+  // for translate(x y) scale(sx sy) translate(-180 -437): a grown cat's as drawn, a kitten's smaller about its feet (KB), one too small
+  // for the cat (stuck) its front's width and height (NADE_GOODS slides the box set down to it as the cat hops in: no jump in its size)
+  function boxAt(id, pose) {
+    const B = BOXES.box, S = pose === 'stuck' ? BOXES.stuck : B, kit = Boolean(LOOKS[id] && LOOKS[id].lk.kitten), k = kit ? 0.7 : 1;
+    return [180, kit ? 428 + 0.7 * (437 - 428) : 437, k * (S.x1 - S.x0) / (B.x1 - B.x0), k * (436 - S.rim) / (436 - B.rim)];
+  }
   // a tuft of its fur off the brush (ふわふわ), about 0 0: its coat's colours by turns (i) — its fur, a patch's, its stripes'; a black coat's
   // with a sheen and a light rim, to be seen on it
   function tuft(id, i = 0) {
@@ -528,5 +535,5 @@ const NADE_ART = (() => {
     return `<g class="nade-bg"${night === undefined ? '' : ` style="--day:${night ? 0 : 1}"`}>${B.back()}${B.front}</g>`;
   }
 
-  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, reach, face, headBoxes, head, grab, tilt, bg, prop, tuft, PLACES: Object.keys(BG) };
+  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, reach, face, headBoxes, head, grab, tilt, bg, prop, boxAt, tuft, PLACES: Object.keys(BG) };
 })();

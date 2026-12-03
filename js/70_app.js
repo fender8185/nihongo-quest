@@ -156,9 +156,13 @@ function openModal(title, bodyHtml, opt = {}) {   // opt.head: more in the title
 function closeModal(fromRoute) {
   const root = document.getElementById('modalRoot');
   if (root && root.innerHTML) {
+    const held = !fromRoute && typeof NK === 'object' && NK.held();   // ねこの会's goods list or ねこ手帳: the scene held under it (sceneHeld)
     root.innerHTML = ''; document.body.style.overflow = '';
     // settings changed while the modal was open: redraw the page underneath
     if (!fromRoute && settingsDirty) { settingsDirty = false; if (!['practice'].includes(currentRoute().name) && !(currentRoute().name === 'exam' && currentRoute().parts[1] === 'run')) route(); }
+    // shut (its ×, 關閉, the backdrop, Escape, a good bought): the scene it held catches up with the hour at once, as a talk's close does —
+    // みお gone as it shuts after 21:00, not at the next minute (the screen review, 2026-12-04: up to 60 s)
+    if (held) setTimeout(() => { if (document.body.classList.contains('scene')) sceneMinute(); }, 0);
   }
 }
 function modalOpen() { return Boolean(document.getElementById('modalRoot').innerHTML); }
@@ -216,7 +220,7 @@ function sceneTick() {
 // — and while the hero sits (2026-12-02, A8: そば処 drawn anew at 14:00 under him stood him up, 源三 gone from his counter): once he is up,
 // the next minute's tick (or a talk closing) draws it, as for anyone standing — not at once, over what his getting up was for (the door,
 // the shogi board's word, a thing's own doing) — and while ねこの会's goods list or ねこ手帳 is open (2026-12-03: 猫島 drawn anew at 21:00
-// as みお goes shut either in the player's hands — route's closeModal)
+// as みお goes shut either in the player's hands — route's closeModal); either shut, at once (closeModal, as a talk closing)
 const sceneHeld = () => TALK.on() || (typeof HALL === 'object' && HALL.on()) || (typeof yh === 'object' && Boolean(yh.use)) || (typeof NK === 'object' && NK.held());
 function sceneMinute() {
   sceneTick();

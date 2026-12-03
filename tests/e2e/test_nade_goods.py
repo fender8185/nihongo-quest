@@ -137,8 +137,9 @@ def test_the_tray_fits_every_size(b):
     # title), its paw prints and 「手帳」 in the title row (みお met) — the title, the prints, 手帳, the whole stage, the tray (each slot ≥ 44 ×
     # 44), the hearts, 中文 and 「またね」 are in view from the start, 中文 off and on, with nothing scrolling (the page sideways, the card at
     # all); upright the tray between the stage and the foot, a phone held sideways (844 × 390) the tray in the right column between the title
-    # and the foot
-    sizes = [(320, 568, True), (360, 640, True), (375, 667, True), (390, 844, True), (430, 932, True), (768, 1024, False), (1280, 800, False), (844, 390, True)]
+    # and the foot. And an SE held sideways (568 × 320; the screen review, 2026-12-04: 「またね」 cut off, the card scrolling 40 px): 中文 and
+    # またね side by side in one row, each 44 px tall at least — at 844 × 390 one over the other, as before
+    sizes = [(320, 568, True), (360, 640, True), (375, 667, True), (390, 844, True), (430, 932, True), (768, 1024, False), (1280, 800, False), (844, 390, True), (568, 320, True)]
     measure = """(async () => { await new Promise((q) => setTimeout(q, 80)); const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); }, q = (s) => R(document.querySelector(s));
       const c = document.querySelector('.nade-card'); return JSON.stringify({ vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, title: q('.nade-title'), stage: q('.nade-stage'), tray: q('.nade-tray'),
         bond: q('.nade-bond'), book: q('.nade-book'), slots: [...document.querySelectorAll('.nade-slot')].map(R), zh: q('.nade-zh-btn'), hearts: q('.nade-hearts'), ok: q('.nade-ok'), foot: q('.nade-foot'), tmr: NG.slots()[0], scroll: [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth] }); })()"""
@@ -156,10 +157,15 @@ def test_the_tray_fits_every_size(b):
             for k in ('title', 'bond', 'book', 'stage', 'tray', 'zh', 'hearts', 'ok'):
                 assert inside(x, x[k]), (w, h, k, 'in view', x)
             assert len(x['slots']) == 6 and all(inside(x, s) and s[2] - s[0] >= 44 and s[3] - s[1] >= 44 for s in x['slots']), (w, h, x['slots'])
-            if (w, h) == (844, 390):
+            if w > h and h < 500:
                 assert x['tray'][0] >= x['stage'][2] - 0.5 and x['tray'][1] >= x['title'][3] - 0.5 and x['tray'][3] <= x['foot'][1] + 0.5, (w, h, 'the right column\'s middle', x)
             else:
                 assert x['tray'][1] >= x['stage'][3] - 0.5 and x['tray'][3] <= x['foot'][1] + 0.5, (w, h, 'between the stage and the foot', x)
+            zb, ok = x['zh'], x['ok']
+            if (w, h) == (568, 320):
+                assert abs(zb[1] - ok[1]) <= 1 and zb[2] <= ok[0] + 0.5 and zb[3] - zb[1] >= 44 and ok[3] - ok[1] >= 44, (w, h, '中文 and またね side by side, 44 px tall', zb, ok)
+            if (w, h) == (844, 390):
+                assert ok[1] >= zb[3] - 0.5, (w, h, 'one over the other, as before', zb, ok)
 
 def test_a_treat(b):
     # spec §6.1, §4.3: the stick held still by the mouth — くんくん, then ペロペロ (its tongue out), and about 3 s of licking on ペロリ: one
@@ -224,7 +230,7 @@ def test_the_box(b):
       await go('nekojima', 16); await fresh('ko3'); NADE.setPace(K); L = clock(); take('hako'); await until(() => at(L, 'suppori') !== null, 8000); NADE.run('mood', 70); await wait(400);
       const boxed = NADE.now(); take('hako'); await until(() => at(L, 'goron') !== null, 4000); await wait(30);
       out.buchi = { boxed, out: NADE.now(), goron: L.find((e) => e.key === 'goron') };
-      await go('nekojima', 16); await fresh('ko2'); NADE.setPace(0.5); L = clock(); const a0 = NADE.now().mood; take('hako'); await until(() => at(L, 'pyon') !== null, 8000); await wait(20); const hid = NADE.now();
+      await go('nekojima', 16); await fresh('ko2'); NADE.setPace(0.5); L = clock(); const a0 = NADE.now().mood; take('hako'); await until(() => at(L, 'pyon') !== null, 8000); await until(() => NADE.now().pose !== 'loaf', 2000); await wait(20); const hid = NADE.now();
       await until(() => NADE.now().peek, 6000); const head = NADE.spot('head'); PT.touch('head'); const p1 = Object.assign(sess(), { mood: NADE.now().mood }); PT.touch('head'); const p2 = sess();
       await until(() => !NADE.now().peek, 6000); const down = { spot: NADE.spot('head'), zone: NADE.run('zoneAt', NADE.run('stageXY', ...head)) }; PT.P('pointerdown', ...head); PT.P('pointerup', ...head); const p3 = sess();
       await until(() => NADE.now().peek, 6000); PT.touch('head'); const p4 = sess(); await wait(2600);
@@ -235,7 +241,7 @@ def test_the_box(b):
       NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""))
     k = r['kuro']
     assert k['beside'] == 1 and k['besideIn'] and k['propsIn'] == 0 and k['keys'].index('jiito') < k['keys'].index('pyon') < k['keys'].index('suppori'), k   # set down beside it; then in it
-    assert k['jiito']['eyes'] == 'wide' and k['jiito']['pose'] == 'loaf' and k['pyon']['pose'] == 'box' and any('nadeHop' in h for h in k['hops']), k   # looks, hops in (with motion: a hop)
+    assert k['jiito']['eyes'] == 'wide' and k['jiito']['pose'] == 'loaf' and k['pyon']['pose'] == 'loaf' and any('nadeHop' in h for h in k['hops']), k   # looks, hops (with motion: the box slides under it first — then in it)
     assert k['inBox']['pose'] == 'box' and k['inBox']['mood'] == 30 and k['s1']['plays'] == {'hako': 1}, k   # すっぽり: a play, +10
     assert k['zs'] == {'head': True, 'ear': True, 'cheek': True, 'chin': True, 'nose': True, 'chest': False, 'back': False, 'paw': False, 'tail': False, 'belly': False, 'pads': False}, k['zs']
     assert k['stroked']['strokes'] == k['inBox']['strokes'] + 1 and k['stroked']['mood'] == 42, k['stroked']   # a head stroke counts in the box (+12)
@@ -259,6 +265,41 @@ def test_the_box(b):
     assert m['after']['pose'] == 'loaf' and m['after']['mood'] == m['m0'] - 10 and m['held'] is None and m['on'] == 0 and m['props'] == 0, m   # climbs out: −10, back in the tray
     assert m['hate'] is True and m['tried'] == ['hako'] and m['sess']['plays'] == {}, m
     assert r['errs'] == [], r['errs']
+
+def test_the_box_grows_into_place(b):
+    # the screen review (2026-12-04): the box set down small at the stage's lower left was suddenly a much bigger box under the cat as it
+    # hopped in. Now as it hops (ぴょん) the box slides over to the cat's place and grows to the size it is in under the cat, over about 0.3 s,
+    # and then the cat is in it — its size as the slide ends the size it has in the cat's pose (no jump) and the box set down gone. The box
+    # scales, never the cat: its hop a lift with no stretch. クロ (a grown cat's box), ぶち (a kitten's, drawn smaller about its feet), みかん
+    # (stuck in one too small for her: the same size give or take its bulge). With motion reduced it is in at once: nothing slides
+    U = """const U = (sel) => { const es = [...document.querySelectorAll(sel)]; if (!es.length) return null; const rs = es.map((e) => e.getBoundingClientRect());
+        return [Math.min(...rs.map((q) => q.left)), Math.min(...rs.map((q) => q.top)), Math.max(...rs.map((q) => q.right)), Math.max(...rs.map((q) => q.bottom))].map((v) => Math.round(v * 10) / 10); };
+      const PROP = '.nade-stage .nade-goods .nade-box', IN = '.nade-stage .nade-cat .nade-box';"""
+    r = json.loads(ev(b, "(async () => { " + MOVING + U + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const run = async (h, id) => { await go('nekojima', h); own(['hako']); await fresh(id); NADE.setPace(1); const o = {}, cat = document.querySelector('.nade-cat');
+        new MutationObserver(() => { if (o.at0 && !o.inAt && cat.dataset.pose !== 'loaf') o.inAt = performance.now(); }).observe(cat, { attributes: true, attributeFilter: ['data-pose'] });
+        NG.onPop('pyon', () => { o.at0 = performance.now(); o.pose = NADE.now().pose; o.stage = U('.nade-stage'); const g = document.querySelector('.nade-stage .nade-goods .nade-prop > g'), a = g && g.getAnimations()[0];
+          o.cat = cat.getAnimations().map((x) => ({ name: x.animationName, scale: x.effect.getKeyframes().some((k) => 'scale' in k) })); o.catScale = getComputedStyle(cat).scale;
+          if (a) { const d = a.effect.getComputedTiming().duration, t = a.currentTime; o.dur = d; a.pause(); o.boxes = [0, 0.5, 1].map((u) => { a.currentTime = d * u; return U(PROP); }); a.currentTime = t; a.play(); } });
+        take('hako'); await until(() => o.inAt, 8000); await wait(60);
+        return Object.assign(o, { gap: o.inAt - o.at0, now: NADE.now().pose, inBox: U(IN), props: props() }); };
+      const out = { kuro: await run(16, 'kuro'), buchi: await run(16, 'ko3'), mikan: await run(20, 'chatora') };
+      NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""))
+    w_, cx = (lambda q: q[2] - q[0]), (lambda q: (q[0] + q[2]) / 2)
+    for k, tol in (('kuro', 2), ('buchi', 2), ('mikan', 12)):
+        o = r[k]
+        assert o['pose'] == 'loaf' and o.get('dur') and 270 <= o['dur'] <= 330 and len(o.get('boxes') or []) == 3, (k, 'ぴょん as it hops: the box sliding 0.3 s', o)
+        b0, b1, b2 = o['boxes']
+        assert w_(b0) < w_(b1) < w_(b2) and cx(b0) < cx(b1) < cx(b2) and cx(b0) < cx(o['stage']) - 0.2 * w_(o['stage']), (k, 'from the lower left over to the cat, growing', o['boxes'], o['stage'])
+        assert all(abs(p - q) <= tol for p, q in zip(b2, o['inBox'])), (k, 'as it ends, the size it has under the cat: no jump', b2, o['inBox'])
+        assert 250 <= o['gap'] <= 1000 and o['now'] in ('box', 'stuck') and o['props'] == 0, (k, 'then the cat in it, the box set down gone', o)
+        assert o['cat'] and all(c['name'] == 'nadeHop' and not c['scale'] for c in o['cat']) and o['catScale'] == 'none', (k, 'the cat lifted, never stretched', o['cat'], o['catScale'])
+    assert r['errs'] == [], r['errs']
+    # motion reduced: in it as ぴょん pops, nothing left set down, nothing moving
+    q = json.loads(ev(b, "(async () => { " + KITTED + U + """ await go('nekojima', 16); own(['hako']); await fresh('kuro'); NADE.setPace(1); let p = null;
+      NG.onPop('pyon', () => { p = { pose: NADE.now().pose, props: props(), moving: document.querySelector('.nade-stage').getAnimations({ subtree: true }).length }; });
+      take('hako'); await until(() => p, 8000); NADE.close('route'); return JSON.stringify(p); })()"""))
+    assert q == {'pose': 'box', 'props': 0, 'moving': 0}, q
 
 def test_the_zabuton(b):
     # spec §6.1, §4.3: the cushion set down in front of the cat — it steps on (pose zabuton), kneads (ふみふみ) and lies down asleep (すやすや
@@ -653,17 +694,19 @@ def test_the_title_row(b):
     assert gone['card'] is False and gone['modal'] is False and gone['errs'] == [], gone   # a second Escape: the card's
     # the title row on an SE, a phone held sideways, a phone and a laptop, 中文 off and on — だいきち (the longest name) and ぎん (the longest
     # kind): its prints, its name, 手帳 and its kind each in view and clear of one another, nothing scrolling, 手帳 found by a finger at its
-    # middle. Then a paw (its mood set to 70), 中文 on: なかよし and its Chinese up by the prints, wholly on the screen and inside the card,
-    # nothing moved for it and nothing scrolling (R17)
+    # middle. Then a paw (its mood set to 70), 中文 on: なかよし and its Chinese up, wholly on the screen and inside the card, nothing moved
+    # for it and nothing scrolling (R17) — upright inside the stage's top-left corner (8 px in from its left and top edges), clear of the
+    # title row and its kind line (the screen review, 2026-12-04: under the prints it hid the kind's start — しお's サバ白 at 320 with 中文
+    # on); a phone held sideways under the prints in the right column, as before
     fit = """window.__fit = async () => { await new Promise((q) => setTimeout(q, 80)); const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); };
       const t = document.querySelector('.nade-title'), c = document.querySelector('.nade-card');
-      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, name: R('.nade-name'), kind: R('.nade-kind'), bond: R('.nade-bond'), book: R('.nade-book'), stage: R('.nade-stage'), tray: R('.nade-tray'),
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, title: R('.nade-title'), name: R('.nade-name'), kind: R('.nade-kind'), bond: R('.nade-bond'), book: R('.nade-book'), stage: R('.nade-stage'), tray: R('.nade-tray'),
         zh: R('.nade-zh-btn'), hearts: R('.nade-hearts'), ok: R('.nade-ok'), prints: [...document.querySelectorAll('.nade-title .nade-print')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }),
         spill: t.scrollWidth - t.clientWidth, scroll: [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth], tappable: mid('.nade-book') !== null, zhOn: document.querySelector('.nade-zh-btn').getAttribute('aria-pressed') }; };"""
     opened_ = "(async () => { NADE.close('route'); NB.bond('%s', 3, '" + D_OLD + "'); NADE.open(document.querySelector('#view .yard'), '%s'); NADE.setPace(1); window.__T = NB.tags(); await new Promise((q) => setTimeout(q, 200)); return 1; })()"
     moment = "(async () => { NADE.run('mood', 70); await new Promise((q) => setTimeout(q, 100)); return JSON.stringify(Object.assign(await __fit(), { tag: NB.tag(), tags: window.__T.slice() })); })()"
     steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + KITTED + MID + fit + " await go('nekojima', 12); own(" + json.dumps(ALL) + ", 4); NB.meet(); return 1; })()")]
-    cases = [(w, h, mobile, cat) for (w, h, mobile) in ((320, 568, True), (844, 390, True), (390, 844, True), (1280, 800, False)) for cat in ('tora', 'hai')]
+    cases = [(w, h, mobile, cat) for (w, h, mobile) in ((320, 568, True), (844, 390, True), (390, 844, True), (1280, 800, False)) for cat in ('tora', 'hai')] + [(320, 568, True, 'minato')]
     for w, h, mobile, cat in cases:
         steps += [("metrics", (w, h, mobile)), ("eval", opened_ % (cat, cat)), ("eval", "(async () => JSON.stringify(await __fit()))()"), ("tap", "mid('.nade-zh-btn')"), ("eval", "(async () => JSON.stringify(await __fit()))()"), ("eval", moment)]
     out = b.run(steps, timeout=180)
@@ -683,6 +726,12 @@ def test_the_title_row(b):
         assert t and t['ja'] == 'なかよし' and t['shown'] and t['inCard'] and t['inView'] and t['zhShown'] and t['zh'] == '感情變好了', (w, h, cat, 'its word up, whole', m)
         assert [x['up'] for x in m['tags']] == [True], (w, h, cat, 'none taken down at once', m['tags'])
         assert all(m[k] == on[k] for k in ('name', 'kind', 'bond', 'book', 'stage', 'tray', 'ok')), (w, h, cat, 'nothing moved for it', on, m)
+        tb, st = t['box'], m['stage']
+        if w > h and h < 500:   # held sideways: under the prints, in the right column
+            assert tb[1] >= m['bond'][3] - 0.5 and tb[0] >= st[2] - 0.5, (w, h, cat, 'under the prints in the right column', tb, m)
+        else:   # upright: in the stage's top-left corner, clear of the title row and its kind line
+            assert not meets(tb, m['title']) and not meets(tb, m['kind']), (w, h, cat, 'clear of the title row and its kind', tb, m['title'], m['kind'])
+            assert abs(tb[0] - (st[0] + 8)) <= 1.5 and abs(tb[1] - (st[1] + 8)) <= 1.5, (w, h, cat, '8 px in from the stage\'s left and top', tb, st)
 
 def test_one_paw_a_day_at_the_third_heart(b):
     # spec §4.2 (decision 6, R17): クロ petted till its mood reaches 70 (its third heart) — a paw: the first print filled with a bounce (with

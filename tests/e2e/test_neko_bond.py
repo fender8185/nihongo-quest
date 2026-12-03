@@ -423,6 +423,38 @@ def test_the_watch_on_the_hero_ends_with_the_island(b):
       window.MutationObserver = MO; return JSON.stringify({ there, gone, again, errs }); })()"""))
     assert r == {'there': 1, 'gone': 0, 'again': 1, 'errs': []}, r   # one watch on the island, none once it is gone, one again back there
 
+def test_the_rides_picture_is_lit_as_the_hour(b):
+    # the screen review (2026-12-04): the picture in the ride's fade with a cat aboard (NEKO's aboardArt) was day blue by night — a day's
+    # photo in a night's fade. It is lit as the page's hour (--day), as the scenes are: by day as drawn (its sea #4f86b8, its sky #a9d4ee to
+    # #e4f2fa); by night in the island's night sea colours at that hour (a fifth of each day colour in its night one: its sea about the
+    # island's sea, its sky about the island's far sea) and its waves dimmed as the island's glints; the boat in its own colours either way
+    # (as the hero and the cat: as they are drawn)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ clean(); const out = {};
+      for (const [light, h] of [['day', 12], ['night', 22]]) {
+        await go('nekojima', h, light); const isle = { sea: getComputedStyle(y().querySelector('.land .sea')).fill, far: getComputedStyle(y().querySelector('.land .sea-far')).fill };
+        NEKO.ride('harbor', 'kuro'); const v = document.querySelector('.cruise-travel .nj-aboard'), sv = v && v.querySelector(':scope > svg');
+        const sea = sv && sv.firstElementChild, wave = sea && sea.nextElementSibling;   // the picture's sea (the first thing drawn in it) and its waves (the next)
+        const hull = v && [...v.querySelectorAll('.hc')].find((e) => e.style.getPropertyValue('--c').trim() === '#d0574b');
+        out[light] = v ? { day: getComputedStyle(document.body).getPropertyValue('--day').trim(), sea: getComputedStyle(sea).fill, bg: getComputedStyle(sv).backgroundImage,
+          wave: getComputedStyle(wave).strokeOpacity, hull: hull ? getComputedStyle(hull).fill : null, cat: Boolean(v.querySelector('[data-cat="kuro"]')), isle } : null;
+        await until(() => y() && y().dataset.place === 'harbor', 8000); await until(() => !document.querySelector('.cruise-travel'), 6000); document.querySelectorAll('.got').forEach((g) => g.remove());
+      }
+      return JSON.stringify(out); })()"""))
+    def rgbs(s):   # every colour in a computed value, as 0–255 channels (rgb() or color(srgb …))
+        out = [tuple(float(v) for v in m) for m in re.findall(r'rgba?\(([\d.]+), ([\d.]+), ([\d.]+)', s or '')]
+        out += [tuple(float(v) * 255 for v in m) for m in re.findall(r'color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)', s or '')]
+        return out
+    near = lambda a, c, d: all(abs(p - q) <= d for p, q in zip(a, c))
+    dy, nt = r['day'], r['night']
+    assert dy and nt and dy['day'] == '1.000' and nt['day'] == '0.000' and dy['cat'] and nt['cat'], r
+    assert near(rgbs(dy['sea'])[0], (79, 134, 184), 1.5) and [tuple(round(v) for v in c) for c in rgbs(dy['bg'])] == [(169, 212, 238), (228, 242, 250)] and float(dy['wave']) == 0.7, dy   # by day as drawn
+    sea, isle, far = rgbs(nt['sea'])[0], rgbs(nt['isle']['sea'])[0], rgbs(nt['isle']['far'])[0]
+    assert near(sea, isle, 8), (sea, isle, 'by night about the island\'s sea at that hour')
+    top, low = rgbs(nt['bg'])
+    assert max(top) < 100 and near(low, far, 16) and sum(top) < sum(low), (top, low, far, 'its sky by night: dark at the top, about the island\'s far sea low down')
+    assert abs(float(nt['wave']) - 0.25) < 0.01, nt['wave']   # its waves dimmed as the island's glints
+    assert rgbs(dy['hull'])[0] == rgbs(nt['hull'])[0] == (208.0, 87.0, 75.0), (dy['hull'], nt['hull'])   # the boat as drawn, by night too
+
 def test_the_bond_lines_reach_talkLines(b):
     # every new voiced line for the generator, in its speaker's voice: the hero's 「また 来るね。」 (R14) with his own word to each cat
     r = json.loads(ev(b, "(async () => { " + FRESH + """ const all = talkLines(), A = TOWN.NK.adopt;

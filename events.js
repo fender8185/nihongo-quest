@@ -2450,7 +2450,10 @@ const TOWN = {
       full: [['この{子|こ}、ついて きちゃいましたね。', '這孩子跟過來了呢。'], ['でも、ねこの{会|かい}の きまりで、ひとり {二|ふた}ひきまで なんです。', '可是貓之會的規定，一個人最多兩隻。'], ['ごめんなさい。また {会|あ}いに {来|き|來}て あげて くださいね。', '對不起，請再來看看牠喔。']],
       hero: { tora: ['だいきち、いっしょに {帰|かえ}ろう。', '大吉，一起回家吧。'], mike: ['ミケ、いっしょに {帰|かえ}ろう。', '小三花，一起回家吧。'], kuro: ['クロ、いっしょに {帰|かえ}ろう。', '小黑，一起回家吧。'], shiro: ['おもち、いっしょに {帰|かえ}ろう。', '麻糬，一起回家吧。'], chatora: ['みかん、いっしょに {帰|かえ}ろう。', '橘子，一起回家吧。'], hai: ['ぎん、いっしょに {帰|かえ}ろう。', '小銀，一起回家吧。'], ko1: ['こてつ、いっしょに {帰|かえ}ろう。', '虎鐵，一起回家吧。'], ko2: ['あずき、いっしょに {帰|かえ}ろう。', '紅豆，一起回家吧。'], ko3: ['ぶち、いっしょに {帰|かえ}ろう。', '小斑，一起回家吧。'] },
       family: ['{N}が {家族|かぞく}に なりました！', '{N}成為家人了！'] },
-    label: { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] }
+    label: { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] },
+    // ねこ手帳's place for a cat come home (not said aloud): the yard named as a Japanese page names it, its Chinese with 中文 on (the screen
+    // review, 2026-12-04: the map's 院子 read wrong among the page's Japanese places)
+    yard: ['うちの {庭|にわ}', '我家院子']
   },
   // 嚕貓 (なでなで, 2026-12-02; v2 the same day, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.6, §5): a cat within
   // reach tapped opens a close-up of it alone (NADE, js/71z_nade.js) — nothing in it is said aloud. [Japanese, 中文], never voiced: name —
