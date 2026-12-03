@@ -491,7 +491,7 @@ function check(T, D, opts = {}) {
     line((nk.order || {}).oyatsu, 'nk order oyatsu'); line((nk.order || {}).any, 'nk order any', [{ ja: '{N}', zh: '{N}' }]);
     line(nk.price, 'nk price', [{ ja: '{P}' }, { zh: '{Z}' }]);
     const ad = nk.adopt || {};
-    ['kenji', 'ask', 'yes', 'wait', 'waitAns'].forEach((k) => line(ad[k], `nk adopt ${k}`));
+    ['kenji', 'ask', 'yes', 'wait', 'waitAns', 'later'].forEach((k) => line(ad[k], `nk adopt ${k}`));   // later: the hero's 「また 来るね。」 after みお's hours (ruling R14)
     line(ad.family, 'nk adopt family', [{ ja: '{N}', zh: '{N}' }]);
     if (!Array.isArray(ad.full) || ad.full.length !== 3) bad('nk', 'nk adopt full', 'three lines'); (ad.full || []).forEach((l, i) => line(l, `nk adopt full#${i}`));
     const own = Object.keys(ad.leave || {});

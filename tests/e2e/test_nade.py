@@ -1280,9 +1280,11 @@ def test_a_kitten_strolls_and_the_next_follows(b):
       const send = (k) => { const r0 = Math.random; Math.random = () => k; try { return NEKO.strollNow('ko1'); } finally { Math.random = r0; } };
       await go('nekojima', 16); const at0 = { ko1: NEKO.where('ko1'), ko2: NEKO.where('ko2') }, t0 = Date.now(), began = send(0.999), track = [];
       while (Date.now() - t0 < 30000) { const t = Date.now() - t0; track.push({ t, a: NEKO.where('ko1'), b: NEKO.where('ko2'), pa: pose('ko1'), pb: pose('ko2') }); if (t > 1500 && pose('ko1') !== 'walk' && pose('ko2') !== 'walk') break; await wait(40); }
+      // ko1's own way as it walked it (strollNow: NEKO.route from where it was to its spot); ko2's over to where ko1 set off (follow: from where it sat)
+      const way = NEKO.route(at0.ko1, NEKO.where('ko1')), near = NEKO.route(at0.ko2, at0.ko1);
       const stays = async (h, k) => { await go('nekojima', h); const p = NEKO.where('ko2'), s = send(k); await wait(2000); const q = NEKO.where('ko2'); return { s, moved: Math.hypot(q[0] - p[0], q[1] - p[1]), apart: Math.hypot(p[0] - NEKO.SPOTS.ko1[1][0], p[1] - NEKO.SPOTS.ko1[1][1]) }; };
       const toward = await stays(16, 0), far = await stays(12, 0.999);
-      return JSON.stringify({ at0, began, track, toward, far, errs }); })()"""))
+      return JSON.stringify({ at0, began, track, way, near, toward, far, errs }); })()"""))
     dist = lambda p, q: ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
     tr, at0 = r['track'], r['at0']
     assert r['began'] is True and dist(at0['ko1'], at0['ko2']) <= 70, r
@@ -1291,26 +1293,38 @@ def test_a_kitten_strolls_and_the_next_follows(b):
     assert off is not None and 400 <= off <= 1500, off   # off half a second after it
     there_a = next(x['t'] for x in tr if x['pa'] != 'walk'); there_b = next((x['t'] for x in tr if x['t'] > off and x['pb'] != 'walk'), None)
     assert there_b is not None and there_b > there_a and tr[-1]['pb'] in ('sit', 'curl'), (there_a, there_b, tr[-1])   # there after it
-    # ko1's way as sampled (its points, how far along each is); where a point lies along it (how far along, how far off it)
-    way, S = [x['a'] for x in tr], [0.0]
-    for u, v in zip(way, way[1:]): S.append(S[-1] + dist(u, v))
-    def along(p):
-        best = (1e9, 0.0)
-        for i, (u, v) in enumerate(zip(way, way[1:])):
-            dx, dy = v[0] - u[0], v[1] - u[1]; L2 = dx * dx + dy * dy
-            k = 0 if not L2 else max(0, min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)); e = dist(p, [u[0] + dx * k, u[1] + dy * k])
-            if e < best[0] - 1e-9: best = (e, S[i] + L2 ** 0.5 * k)
-        return best
-    joined = next((i for i, x in enumerate(tr) if dist(x['b'], at0['ko1']) < 3), None)
-    assert joined is not None, [x['b'] for x in tr][:40]   # to where ko1 set off …
+    # the ways as they were walked (the points of each walk: NEKO.route, as strollNow and follow gave them) — ko1's, and ko2's over to where
+    # ko1 set off and on along ko1's (2026-12-03: it joined ko1's way at the first sample within 3 px of where ko1 set off, which could still
+    # be on its way over, up to 3 px off ko1's: 2.7–2.9 px now and then; ko2 itself never off its way); where a point lies along a way
+    # (how far off it, how far along); how far along its way ko1 was at each sample
+    def cum(w):
+        s = [0.0]
+        for u, v in zip(w, w[1:]): s.append(s[-1] + dist(u, v))
+        return s
+    def on(w, S):
+        def along(p):
+            best = (1e9, 0.0)
+            for i, (u, v) in enumerate(zip(w, w[1:])):
+                dx, dy = v[0] - u[0], v[1] - u[1]; L2 = dx * dx + dy * dy
+                k = 0 if not L2 else max(0, min(1, ((p[0] - u[0]) * dx + (p[1] - u[1]) * dy) / L2)); e = dist(p, [u[0] + dx * k, u[1] + dy * k])
+                if e < best[0] - 1e-9: best = (e, S[i] + L2 ** 0.5 * k)
+            return best
+        return along
+    way, near = r['way'], r['near']
+    S = cum(way); along = on(way, S); whole = near + way[1:]; ko2 = on(whole, cum(whole)); over = cum(near)[-1]
+    assert way[0] == at0['ko1'] and way[-1] == end_a and max(along(x['a'])[0] for x in tr) <= 0.5, (way, end_a)   # ko1 went that way, there
+    assert near[0] == at0['ko2'] and near[-1] == at0['ko1'] and max(ko2(x['b'])[0] for x in tr) <= 0.5, max(ko2(x['b'])[0] for x in tr)   # ko2 only ever on its own way
+    A = [along(x['a'])[1] for x in tr]
+    joined = next((i for i, x in enumerate(tr) if ko2(x['b'])[1] >= over - 0.01), None)
+    assert joined is not None, [x['b'] for x in tr][:40]   # to where ko1 set off (its way over ends there) …
     assert max(along(x['b'])[0] for x in tr[joined:]) <= 2.5, max(along(x['b'])[0] for x in tr[joined:])   # … and on along its own way
     s_end = along(end_b)[1]
     for i, x in enumerate(tr):
         if x['pa'] != 'walk': continue
         mine = (dist(x['b'], at0['ko1']) + s_end) if i < joined else s_end - along(x['b'])[1]   # ko2's way left (to where ko1 set off, at the least)
-        assert mine > S[-1] - S[i], (i, x, mine, S[-1] - S[i])   # farther from its end than ko1 from its own
+        assert mine > S[-1] - A[i], (i, x, mine, S[-1] - A[i])   # farther from its end than ko1 from its own
         assert dist(x['b'], end_a) > dist(x['a'], end_a), (i, x)   # farther from ko1's end than ko1 …
-        if i >= joined: assert S[i] - along(x['b'])[1] >= 35, (i, x, S[i] - along(x['b'])[1])   # … never nearer it along its way than 35 px
+        if i >= joined: assert A[i] - along(x['b'])[1] >= 35, (i, x, A[i] - along(x['b'])[1])   # … never nearer it along its way than 35 px
     gaps = [dist(x['a'], x['b']) for x in tr if x['pa'] == 'walk' and x['t'] > off]
     assert min(gaps) >= 25 and min(gaps) <= 45, (min(gaps), gaps)   # kept up, never on it
     assert 25 <= dist(end_a, end_b) <= 35, (end_a, end_b)   # settled about 30 px behind it

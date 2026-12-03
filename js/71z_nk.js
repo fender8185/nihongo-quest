@@ -166,18 +166,38 @@ const NK = (() => {
     const [p, pz] = priceLine(id); ls.push(['mio', p, pz, { snd: 'coins' }]);
     say(yardNow(), ls, () => (g.kind === 'kept' ? got(id) : toast(`おやつ ×${treats()}`, 2600)));
   }
-  // a good had, or the notebook given: gotItem's look (a WARE's only), its own — the burst, the sparkles, its picture, 獲得 and its name
+  // a good had, or the notebook given: gotItem's look (a WARE's only), its own — the burst, the sparkles, its picture, 獲得 and its name;
+  // a cat come home (2026-12-03, spec §8.2: at the harbour off 健二's boat): its face, 「(name)が 家族に なりました！」 and its Chinese. A tap
+  // or 3.2 s shuts it
   const SPARKS = [[-120, -90, 0], [130, -70, 0.3], [-90, 80, 0.6], [110, 100, 0.15], [0, -150, 0.45], [-160, 10, 0.75], [160, 20, 0.9]];
   const BOOK = ['ねこ{手帳|てちょう}', '貓手帳'];
-  function got(id) {
-    const g = good(id), [ja, zh2] = g ? [g.ja, g.zh] : BOOK;
+  function popup(cls, label, art, words) {
     document.querySelectorAll('.got').forEach((x) => x.remove());
-    const el = document.createElement('div'); el.className = 'got nk-got'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `獲得${zh2}`);
-    el.innerHTML = `<div class="got-burst" aria-hidden="true"></div><div class="got-art">${pic(id)}</div>${SPARKS.map(([x, y, d]) => `<i class="got-spark" style="--x:${x}px;--y:${y}px;--w:${d}s"></i>`).join('')}
-      <div class="got-text"><span>獲得</span><b lang="ja">${ruby(ja)}</b><small>${esc(zh2)}</small></div>`;
+    const el = document.createElement('div'); el.className = `got ${cls}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', label);
+    el.innerHTML = `<div class="got-burst" aria-hidden="true"></div><div class="got-art">${art}</div>${SPARKS.map(([x, y, d]) => `<i class="got-spark" style="--x:${x}px;--y:${y}px;--w:${d}s"></i>`).join('')}
+      <div class="got-text">${words}</div>`;
     document.body.appendChild(el); playSfx('up');
     let gone = false; const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 260); };
     el.addEventListener('click', close); setTimeout(close, 3200);
+  }
+  function got(id) { const g = good(id), [ja, zh2] = g ? [g.ja, g.zh] : BOOK; popup('nk-got', `獲得${zh2}`, pic(id), `<span>獲得</span><b lang="ja">${ruby(ja)}</b><small>${esc(zh2)}</small>`); }
+  function familyCard(cat) {
+    const [ja, zh2] = K().adopt.family, [nj, nz] = name(cat), line = [ja.replace('{N}', nj), zh2.replace('{N}', nz)];
+    popup('nk-family', line[1], face(cat), `<b lang="ja">${ruby(line[0])}</b><small>${esc(line[1])}</small>`);
+  }
+
+  // ---- a cat come along as the hero leaves by boat (2026-12-03, Task 6: spec §8.2; NEKOBOND's leave, before 健二's 乗れ): 健二 sees it;
+  // みお, at her stall (10–21, she speaks from it), says it won't leave him and asks — the hero's yes: her goodbye to it, it comes home;
+  // wait: hers, it stays. Two home already: her three lines (the club's rule), it stays. After her hours (ruling R14): 健二's line and the
+  // hero's own word to it, 「(name)、いっしょに 帰ろう。」 (it comes home) or 「また 来るね。」 (it stays) — two home already, that one only.
+  // done(adopted) ----
+  function adoptTalk(yard, cat, done) {
+    const A = K().adopt, L = (who, l) => [who, l[0], l[1]], ken = L('kenji', A.kenji), end = (ok) => () => done(Boolean(ok));
+    const talk = (ls, then) => TALK.open(yard || document.body, 'kenji', ls, then || null, null, { ev: true });
+    const take = () => { const ok = adopt(cat); say(yard, [L('mio', A.take[cat])], end(ok)); };
+    if (home().length >= HOME_MAX) { if (stallOpen()) say(yard, A.full.map((l) => L('mio', l)), end(false)); else talk([ken, L('hero', A.later)], end(false)); return; }
+    if (stallOpen()) talk([ken, L('mio', A.leave[cat]), [...L('mio', A.ask), { pick: [[...A.yes, take, 'adopt'], [...A.wait, () => say(yard, [L('mio', A.waitAns)], end(false)), 'wait']] }]]);
+    else talk([[...ken, { pick: [[...A.hero[cat], () => done(adopt(cat)), 'adopt'], [...A.later, end(false), 'later']] }]]);
   }
 
   // ---- the ねこ手帳 (spec §5): a page a cat in CATS' order (the island's nine, then the town's four), its name on a tab along the top (a
@@ -275,7 +295,7 @@ const NK = (() => {
 
   // every line said aloud at the stall, as said, in its speaker's voice (talkLines → the generator): みお's — her nine, her greeting and
   // goodbye, a price for each good, ten treats held, the hints, all told, her lines at the boat (§8.2) —, the hero's — his four replies, an
-  // order for each good, his replies at the boat and his own word to each cat —, 健二's at the boat
+  // order for each good, his replies at the boat, his own word to each cat and his 「また 来るね。」 (R14) —, 健二's at the boat
   function lines(add) {
     const L = K(), A = L.adopt || {};
     L.intro.forEach((l) => add('mio', l[0]));
@@ -284,11 +304,12 @@ const NK = (() => {
     GOODS.forEach((g) => { add('hero', orderLine(g.id)[0]); add('mio', priceLine(g.id)[0]); });
     Object.values(L.hints).forEach((hs) => hs.forEach((l) => add('mio', l[0])));
     ['leave', 'take'].forEach((k) => Object.values(A[k] || {}).forEach((l) => add('mio', l[0])));
-    [A.yes, A.wait, ...Object.values(A.hero || {})].forEach((l) => l && add('hero', l[0]));
+    [A.yes, A.wait, A.later, ...Object.values(A.hero || {})].forEach((l) => l && add('hero', l[0]));
     if (A.kenji) add('kenji', A.kenji[0]);
   }
   return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
-    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, PAW, lines };
+    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, PAW, lines,
+    adoptTalk, familyCard };   // a cat come along as the hero leaves by boat; one come home, its card (2026-12-03, spec §8.2)
 })();
 // the stall's modals' buttons (data-act): a good bought, the 中文 toggle, the notebook's tabs and ‹ ›
 Object.assign(ACTIONS, { 'nk-buy': (el) => NK.buyTap(el.dataset.good), 'nk-zh': () => NK.toggleZh(), 'nk-page': (el) => NK.toPage(el.dataset.cat), 'nk-turn': (el) => NK.turn(Number(el.dataset.d)) });

@@ -53,6 +53,10 @@ const NEKO = (() => {
   const SPOTS = { kuro: [home('kuro'), [880, 296, 'sit', -1], [1040, 334, 'curl', -1]], shiro: [home('shiro'), [1130, 290, 'sit', -1], [930, 346, 'curl', 1]],
     chatora: [home('chatora'), [60, 338, 'curl', 1], [150, 356, 'sit', 1]], ko1: [home('ko1'), [600, 336, 'sit', 1], [324, 266, 'curl', 1]],
     ko2: [home('ko2'), [668, 334, 'curl', -1], [420, 352, 'sit', -1]], ko3: [home('ko3'), [740, 268, 'sit', 1], [512, 330, 'curl', -1]] };
+  // the three up on a thing at home (2026-12-03: by their bond they come down to the hero, spec §8): their way down onto the quay from home
+  // (the tabby off the crates' front, the calico off the stone wall, the grey one along the shrine's landing and down its steps; up the
+  // same way back) and their size down there, as near as the others are (at home they are seen further off: smaller)
+  const UP = { tora: { way: [[470, 252]], k: 1 }, mike: { way: [[704, 248]], k: 0.9 }, hai: { way: [[STEPS.x, STEPS.top], [STEPS.x, F + 10]], k: 0.88 } };
   const ARRIVE = [[BOAT.x - 604, 126], [BOAT.x - 584, 96]];   // off the boat onto the quay's edge, a few steps up it
   // ねこの会's stall (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §2): its folding table down at the front
   // of the quay by the landing, right of where the hero comes up off the boat — on a 390 phone in sight as he steps off it, under 健二 and
@@ -96,8 +100,10 @@ const NEKO = (() => {
   }
 
   // ---- 健二's boat, as the harbour draws it (x 470, red): its hull with a white rail, its cabin with two windows (lit by night), the
-  // mast with its light and derrick; it bobs at its moorings, two ropes to the quay's bollards ----
-  function boat() {
+  // mast with its light and derrick; it bobs at its moorings, two ropes to the quay's bollards (vessel: the boat alone, its ropes not; the
+  // ride home with a cat aboard draws it so, 2026-12-03) ----
+  const boat = () => `${vessel()}<path d="M${BOAT.x - 52} ${BOAT.y + 4} Q${BOAT.x - 80} ${BOAT.y + 14} ${BOLLARDS[0] + 2} ${F + 3} M${BOAT.x + 54} ${BOAT.y - 2} Q${BOAT.x + 74} ${BOAT.y + 12} ${BOLLARDS[1] - 2} ${F + 3}" fill="none" ${S('#c9b48a')} stroke-width="1.4"/>`;
+  function vessel() {
     const { x, y } = BOAT, c = '#d0574b';
     return `<path d="M${x - 44} ${y + 23} h28 M${x - 8} ${y + 25.4} h22 M${x + 22} ${y + 22.6} h16" fill="none" ${S(c)} stroke-width="1.6" stroke-opacity=".22"/>
       <g class="fx-bob" style="animation-duration:3s"><path d="M${x + 30} ${y - 50} L${x + 57} ${y - 5}" ${S('#6e4f3a')} stroke-width=".8"/>
@@ -107,8 +113,7 @@ const NEKO = (() => {
       <rect x="${x - 9}" y="${y - 20}" width="10" height="8.6" rx="1" ${hc('#9fc6d6', '#ffe2a0')}/><rect x="${x + 4.6}" y="${y - 20}" width="9" height="8.6" rx="1" ${hc('#9fc6d6', '#ffe2a0')}/><path d="M${x - 7.6} ${y - 18.2} l3 -1 M${x + 6} ${y - 18.2} l3 -1" stroke="#fff" stroke-opacity=".6" stroke-width="1" stroke-linecap="round"/><circle class="glow" cx="${x + 3}" cy="${y - 15}" r="16" fill="url(#glw)"/>
       <path d="M${x - 60} ${y - 1} Q${x + 10} ${y + 2} ${x + 60} ${y - 6} L${x + 46} ${y + 20} H${x - 46} Z" ${C(c)}/><path d="M${x - 50} ${y + 13} H${x + 50} L${x + 46} ${y + 20} H${x - 46} Z" ${shade('.22')}/>
       <path d="M${x - 56} ${y + 4} Q${x + 10} ${y + 7} ${x + 55} ${y}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/><path d="M${x - 59.4} ${y - 1} Q${x + 10} ${y + 2} ${x + 59.4} ${y - 6}" fill="none" ${S('#f4f3ee')} stroke-width="2.2"/>
-      ${[-30, 0].map((d) => `<circle cx="${x + d}" cy="${y + 6.4}" r="2.8" fill="none" ${S('#2b2b33')} stroke-width="1.8"/>`).join('')}</g>
-      <path d="M${x - 52} ${y + 4} Q${x - 80} ${y + 14} ${BOLLARDS[0] + 2} ${F + 3} M${x + 54} ${y - 2} Q${x + 74} ${y + 12} ${BOLLARDS[1] - 2} ${F + 3}" fill="none" ${S('#c9b48a')} stroke-width="1.4"/>`;
+      ${[-30, 0].map((d) => `<circle cx="${x + d}" cy="${y + 6.4}" r="2.8" fill="none" ${S('#2b2b33')} stroke-width="1.8"/>`).join('')}</g>`;
   }
   // a bollard on the quay (as the harbour's: a waist and a cap)
   const bollard = (x) => `<rect x="${x - 9}" y="${F + 11}" width="18" height="3" rx="1" ${C('#3a3a44')}/><path d="M${x - 6} ${F + 11.4} Q${x - 4.6} ${F + 7} ${x - 5.6} ${F + 3.4} H${x + 5.6} Q${x + 4.6} ${F + 7} ${x + 6} ${F + 11.4} Z" ${C('#4a4a55')}/><path d="M${x - 8.6} ${F + 4} Q${x - 8.6} ${F - 0.2} ${x} ${F - 0.2} Q${x + 8.6} ${F - 0.2} ${x + 8.6} ${F + 4} Z" ${C('#4a4a55')}/><path d="M${x - 3.4} ${F + 10.4} Q${x - 2.8} ${F + 7.4} ${x - 3.6} ${F + 5}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/>`;
@@ -383,32 +388,35 @@ const NEKO = (() => {
   const POSE = { tora: catCurl, mike: catSit, kuro: catStretch, shiro: (co) => catSit(co, { groom: 1 }), chatora: catBelly, hai: catSit, hachi: catCurl, ko1: catBat, ko2: catCrouch, ko3: catRoll };
   const PLAIN = { sit: catSit, curl: catCurl, walk: catWalk };   // away from home (spec §4): sat, curled up asleep, on its way
   const FX = (id) => 'nj' + id[0].toUpperCase() + id.slice(1);   // its moving part's name (PLACE_USE fx)
-  // the cats on the ground before the walk's top, each a layer of its own (drawn over whoever stands behind them)
-  const GROUND_CATS = ['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3'];
+  // the cats on the ground before the walk's top (they stroll about); the island's nine one can stroke, each a layer of its own (drawn over
+  // whoever stands behind them) — the six and the three up on a thing, who come down to the hero by their bond (2026-12-03, spec §8) — one
+  // adopted gone from the island (§8.2); the tuxedo on the roof in the island's own drawing
+  const GROUND_CATS = ['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3'], ISLE = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3'];
+  const here = () => ISLE.filter((id) => !NK.adopted(id));
   // where each of them is now and how: { x, y, pose (home: its own; sit, curl, walk), face, walk (on its way: its path) } — put at a spot
-  // of its own as the island is drawn (settle), moved by its strolls (mount); the others always at home
+  // of its own as the island is drawn (settle), moved by its strolls (mount); the others at home till they come down to the hero (NEKOBOND)
   let at = {}, seeded = '';   // seeded: the band, the day and the tour the cats were last put at their spots for
+  const busy = new Set();   // with the hero (NEKOBOND: greeting him, following him): out of the strolls and doings, kept where it is as the island is drawn anew
   const where = (id) => (at[id] ? [at[id].x, at[id].y] : CAT_AT[id].slice(0, 2));
   // the spot each on the ground has as the island is drawn: home while a tour is there (its lines name them where they are drawn: the one
   // asleep on the blue crate, the black one stretching); else picked by the hour's band (6–10, 10–14, 14–18, 18–6) and the day (a night's,
   // the day it began), seeded. Drawn anew in the band, the day and the tour it was last put for (2026-12-03, R12: みお's 10:00 and 21:00
-  // redraws teleported the cats that had strolled), each stays where it is — one on its way at its way's end, sat down
+  // redraws teleported the cats that had strolled), each stays where it is — one on its way at its way's end, sat down; in another band one
+  // with the hero (busy) stays all the same (2026-12-03)
+  const halted = (a) => { if (a.walk) { [a.x, a.y] = a.walk.end; a.walk = null; } if (a.pose === 'walk') a.pose = 'sit'; return a; };   // (left on its way: halt)
+  const when = () => { const h = TOWNEV.now(), d = new Date(TOWNEV.today()); if (h < 6) d.setDate(d.getDate() - 1);
+    return { band: h >= 6 && h < 10 ? 0 : h >= 10 && h < 14 ? 1 : h >= 14 && h < 18 ? 2 : 3, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }; };
+  const spotOf = (id, { band, day }) => { let s = 2166136261; for (const ch of `${id} ${band} ${day}`) s = Math.imul(s ^ ch.charCodeAt(0), 16777619); return SPOTS[id][(s >>> 0) % 3]; };   // FNV-1a
   function settle() {
-    const h = TOWNEV.now(), band = h >= 6 && h < 10 ? 0 : h >= 10 && h < 14 ? 1 : h >= 14 && h < 18 ? 2 : 3, d = new Date(TOWNEV.today()), toured = CRUISE.bound('nekojima');
-    if (h < 6) d.setDate(d.getDate() - 1);
-    const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, key = `${band} ${day} ${toured ? 'tour' : ''}`;
-    if (key === seeded && GROUND_CATS.every((id) => at[id])) {
-      GROUND_CATS.forEach((id) => { const a = at[id]; if (a.walk) { [a.x, a.y] = a.walk.end; a.walk = null; } if (a.pose === 'walk') a.pose = 'sit'; });   // (left on its way: halt)
-      return;
-    }
-    seeded = key; at = {};
-    GROUND_CATS.forEach((id) => {
-      let s = 2166136261; for (const ch of `${id} ${band} ${day}`) s = Math.imul(s ^ ch.charCodeAt(0), 16777619);   // FNV-1a
-      const [x, y, pose, face] = SPOTS[id][toured ? 0 : (s >>> 0) % 3]; at[id] = { x, y, pose, face, walk: null };
-    });
+    const w = when(), toured = CRUISE.bound('nekojima'), key = `${w.band} ${w.day} ${toured ? 'tour' : ''}`;
+    if (key === seeded && GROUND_CATS.every((id) => at[id])) { Object.values(at).forEach(halted); return; }
+    seeded = key; at = toured ? {} : Object.fromEntries([...busy].filter((id) => at[id]).map((id) => [id, halted(at[id])]));
+    GROUND_CATS.forEach((id) => { if (at[id]) return; const [x, y, pose, face] = toured ? SPOTS[id][0] : spotOf(id, w); at[id] = { x, y, pose, face, walk: null }; });
   }
   const look = (id) => at[id] || { x: CAT_AT[id][0], y: CAT_AT[id][1], pose: 'home', face: CAT_AT[id][3] };
-  const placed = (id, a) => `translate(${f(a.x)} ${f(a.y)}) scale(${f(CAT_AT[id][2] * a.face)} ${f(CAT_AT[id][2])})`;
+  // how big it is drawn: its own size; one of the three come down off its thing, as big as on the quay by the time it is down (UP)
+  const size = (id, a = look(id)) => { const u = UP[id], k = CAT_AT[id][2]; if (!u || a.pose === 'home') return k; const y0 = CAT_AT[id][1], y1 = u.way[u.way.length - 1][1]; return k + (u.k - k) * Math.max(0, Math.min(1, (a.y - y0) / (y1 - y0))); };
+  const placed = (id, a) => `translate(${f(a.x)} ${f(a.y)}) scale(${f(size(id, a) * a.face)} ${f(size(id, a))})`;
   const art = (id, pose, face = CAT_AT[id][3]) => (pose === 'home' ? POSE[id] : PLAIN[pose])(Object.assign({ face }, COAT[id]));   // facing left: its head turned back (head)
   // a cat where it is: its [data-fx] (what a tap sets moving), inside it the cat placed (nj-cat: moved whole — rolled over, walked off;
   // with its pose: nj-home in its own, nj-sit, nj-curl, nj-walk away from it, nj-asleep too where its own is curled up asleep (the tabby
@@ -418,7 +426,7 @@ const NEKO = (() => {
     const a = look(id);
     return `<g data-fx="${FX(id)}"><g transform="${placed(id, a)}"><g class="${catCls(id, a.pose)}">${art(id, a.pose, a.face)}</g></g></g>`;
   }
-  const catBox = (id) => { const [x, y] = where(id), k = CAT_AT[id][2], w = 26 * k, h = 40 * k; return [x - w, y - h, x + w, y + 4]; };   // where it is now
+  const catBox = (id) => { const [x, y] = where(id), k = size(id), w = 26 * k, h = 40 * k; return [x - w, y - h, x + w, y + 4]; };   // where it is now
 
   // ---- the ground: old concrete all along — the quay's edge and its joints, cracks, weeds at the walls' feet ----
   function ground() {
@@ -434,8 +442,7 @@ const NEKO = (() => {
 
   function html() {
     settle();
-    const front = GROUND_CATS.map((id) => landProp(370 - where(id)[1], cat(id), null, catBox(id))).join('');
-    const back = Object.keys(CAT_AT).filter((id) => !GROUND_CATS.includes(id)).map(cat).join('');
+    const front = here().map((id) => landProp(370 - where(id)[1], cat(id), null, catBox(id))).join(''), back = cat('hachi');
     return `<svg class="land tall nj-land" viewBox="0 -400 1200 770" preserveAspectRatio="xMidYMax slice">${GLOW_DEFS}
         ${sea()}${hill()}${pine()}${boat()}${seawall()}${stack()}${netHeap()}${village()}${pole()}${shrine()}${ground()}
         ${BOLLARDS.map(bollard).join('')}${lightPool(POLE - 25, F + 30, 90)}${lightPool(LANTERN, F + 8, 40)}${float()}${back}
@@ -461,7 +468,9 @@ const NEKO = (() => {
   // reduced or a tour there: nothing moves. Every timer and frame stops as the island leaves the page, and while the page is hidden.
   // 2026-12-02 (the review, B10–B13): each doing by its pose (PLACE_USE: a curled one never meows nor tumbles), there sat first and curled
   // up later, home with its stretch or roll; their ways kept off the tops of the crates and the bench; the grey one off a while when it
-  // walks off its close-up; the kitten's float the island's
+  // walks off its close-up; the kitten's float the island's. 2026-12-03: one come to a new spot keeps it till it has curled up there (no
+  // stroll takes it off again first: it sat a moment and walked off again, now and then); one with the hero (NEKOBOND, its kit) is
+  // walked, stepped along his way and sat by it, and does nothing of its own meanwhile
   const KITTENS = ['ko1', 'ko2', 'ko3'], SPEED = 40, HOLD = 6000;   // land px a second; how long a tap keeps one the hero's
   const NEAR = 70, GAP = 40, BESIDE = 30;   // a kitten following: by where its sibling set off; held behind it, along its way; settled short of it
   let M = null, pace = 1;   // the island on the page: { yard, el: each cat's parts, t: timers by name, raf, held: when each was tapped, played }
@@ -474,8 +483,11 @@ const NEKO = (() => {
     m.t.set(name, setTimeout(() => { m.t.delete(name); if (M !== m) return; if (!alive()) { halt(); return; } fn(); }, ms));
   }
   const drop = (name) => { clearTimeout(M.t.get(name)); M.t.delete(name); };
-  const free = (id) => { const e = M.el[id], a = at[id]; return Boolean(e) && !offUntil[id] && !(a && a.walk) && performance.now() - (M.held[id] || -1e9) > HOLD && !e.fx.classList.length
-    && ((typeof NADE === 'object' && NADE.now()) || {}).id !== id && !(id === 'chatora' && a.pose === 'home'); };
+  // free of the island's own business: there (not walked off), not walking, not tapped a moment ago, not in a doing, not being petted (NADE);
+  // free for a stroll or a doing of its own: and not with the hero (busy), not the ginger one on her back in the sun
+  const loose = (id) => { const e = M.el[id], a = at[id]; return Boolean(e) && !offUntil[id] && !(a && a.walk) && performance.now() - (M.held[id] || -1e9) > HOLD && !e.fx.classList.length
+    && ((typeof NADE === 'object' && NADE.now()) || {}).id !== id; };
+  const free = (id) => loose(id) && !busy.has(id) && !(id === 'chatora' && look(id).pose === 'home');
   // what stands in the way on the quay (WALK_BLOCK.nekojima): the bench, its foot to a little behind it (as the park's), and the two low
   // crates — [X0, X1, Y0, Y1] in the hero's units; and the same for the cats' ways, the ground behind each kept clear up to a little past
   // where its top is seen (B11: one passing just behind them walked along their tops, its paws hidden behind them; the hero, a head
@@ -486,8 +498,8 @@ const NEKO = (() => {
   const blocks = () => (stallNow() ? BLOCKS.concat([STALL.block]) : BLOCKS);
   // on the island's open ground: where the hero may walk, not in (nor by: yRoute's margin round them) what stands there, off those tops
   const onGround = ([x, y]) => { const X = x - 600, Y = 370 - y; return Math.abs(X) <= ycam.YW / 2 - 20 && Y >= 12 && Y <= walkTop('nekojima', X) && !walkBlocks('nekojima').concat(TOPS).some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])); };
-  // 30 px and more from every other cat on the ground but those (where each is and where it is going)
-  const clearOf = (q, skip) => GROUND_CATS.filter((o) => !skip.includes(o)).every((o) => [[at[o].x, at[o].y]].concat(at[o].walk ? [at[o].walk.end] : []).every(([x, y]) => Math.hypot(x - q[0], y - q[1]) >= 30));
+  // 30 px and more from every other cat on the ground but those (where each is and where it is going; one adopted is not there)
+  const clearOf = (q, skip) => Object.keys(at).filter((o) => !skip.includes(o) && !NK.adopted(o)).every((o) => [[at[o].x, at[o].y]].concat(at[o].walk ? [at[o].walk.end] : []).every(([x, y]) => Math.hypot(x - q[0], y - q[1]) >= 30));
   const spotsFor = (id) => SPOTS[id].filter((s) => Math.hypot(s[0] - at[id].x, s[1] - at[id].y) > 4 && clearOf(s, [id]));
   // a cat's way from p to q round what stands there and off those tops (yRoute), in the land's units; a way (its points) cut d px along
   // it; how long one is
@@ -505,10 +517,10 @@ const NEKO = (() => {
   }
   const draw = (id) => { const e = M.el[id], a = at[id]; e.cat.setAttribute('class', catCls(id, a.pose)); e.cat.innerHTML = art(id, a.pose, a.face); e.face = a.face; };
   // one on the ground (id: that one; else any) that is free up and off to a free spot of its own, its kitten sibling after it — false if
-  // none can go
+  // none can go; not one just come to a spot, sat there till it curls up (its curl to come)
   function strollNow(id) {
     if (!alive() || still()) return false;
-    const can = (id ? [id] : GROUND_CATS).filter((c) => GROUND_CATS.includes(c) && free(c) && spotsFor(c).length); if (!can.length) return false;
+    const can = (id ? [id] : GROUND_CATS).filter((c) => GROUND_CATS.includes(c) && free(c) && !M.t.has('curl ' + c) && spotsFor(c).length); if (!can.length) return false;
     const c = can[Math.floor(Math.random() * can.length)], ss = spotsFor(c), s = ss[Math.floor(Math.random() * ss.length)];
     walk(c, route([at[c].x, at[c].y], s), () => arrive(c, s[2], s[3]));
     const n = KITTENS.includes(c) && KITTENS[(KITTENS.indexOf(c) + 1) % 3];
@@ -527,7 +539,7 @@ const NEKO = (() => {
   function frame(now) {
     const m = M; if (!m) return; m.raf = 0;
     if (!alive()) { halt(); return; }
-    GROUND_CATS.forEach((id) => {
+    Object.keys(at).forEach((id) => {
       const a = at[id], w = a.walk; if (!w) return;
       const most = w.lead && at[w.after].walk === w.lead ? w.ahead + w.lead.d - GAP : w.len;   // a follower: never nearer its sibling than GAP while it walks
       w.d = Math.max(w.d, Math.min(w.len, most, w.d + Math.max(0, now - w.t) / 1000 * w.v)); w.t = now;
@@ -536,7 +548,7 @@ const NEKO = (() => {
       a.x = q[0][0] + (q[1][0] - q[0][0]) * k; a.y = q[0][1] + (q[1][1] - q[0][1]) * k;
       if (w.d >= w.len) { a.walk = null; [a.x, a.y] = w.end; put(id); w.then(); } else put(id);
     });
-    if (M === m && GROUND_CATS.some((id) => at[id].walk)) m.raf = requestAnimationFrame(frame);
+    if (M === m && !m.raf && Object.values(at).some((a) => a.walk)) m.raf = requestAnimationFrame(frame);   // (one set off from a walk's end has asked already)
   }
   // there (B10, B14: it curled up the moment it got to a spot to sleep in; at home it was stretched or on its back at once): at home its
   // own pose, turned as it is drawn there — the black one's stretch and the ginger's roll played once as it settles into it (HOME_DO;
@@ -600,9 +612,12 @@ const NEKO = (() => {
     later('gone ' + id, OUT_MS, () => stray(id, 'gone')); awaitBack(id);
   }
   function awaitBack(id) { later('back ' + id, Math.max(0, offUntil[id] - performance.now()), () => { stray(id, 'on'); later('home ' + id, OUT_MS, () => { delete offUntil[id]; stray(id, 'home'); }); }); }
+  // (2026-12-03: off from where it is — come down to the hero, from there; back home again, its layer with it)
   function stray(id, how) {
-    const e = M.el[id], home = how === 'home', face = how === 'off' || how === 'gone' ? 1 : CAT_AT[id][3], [x, y] = CAT_AT[id];
-    e.g.setAttribute('transform', placed(id, { x, y, face })); e.cat.setAttribute('class', home ? catCls(id, 'home') : `nj-cat nj-walk nj-${how}`); e.cat.innerHTML = art(id, home ? 'home' : 'walk', face);
+    const e = M.el[id], home = how === 'home', off = how === 'off' || how === 'gone', face = off ? 1 : CAT_AT[id][3];
+    if (how === 'on' && at[id]) { at[id] = { x: CAT_AT[id][0], y: CAT_AT[id][1], pose: 'home', face, walk: null }; put(id); }
+    const [x, y] = off ? where(id) : CAT_AT[id];
+    e.g.setAttribute('transform', placed(id, { x, y, face, pose: home ? 'home' : 'walk' })); e.cat.setAttribute('class', home ? catCls(id, 'home') : `nj-cat nj-walk nj-${how}`); e.cat.innerHTML = art(id, home ? 'home' : 'walk', face);
     if (e.btn) e.btn.hidden = !home;
   }
   // the kitten's float swung as it bats it at home (B13: the float the island's now, out of its drawing)
@@ -615,23 +630,25 @@ const NEKO = (() => {
     if (h < 18) later('lamp', T(Math.max(1000, (18 - h) * 3600000)), lampAt);
   }
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
-  function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); m.raf = 0; GROUND_CATS.forEach((id) => stop(id)); }
-  function wake() { if (alive() && !document.hidden) { strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); } }
+  function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); cancelAnimationFrame(m.braf); m.raf = m.braf = 0; Object.keys(at).forEach(stop); }
+  function wake() { if (alive() && !document.hidden) { strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); if (typeof NEKOBOND === 'object') NEKOBOND.wake(); } }
   // the island off the page: everything stopped, and the doings it played let be
   function halt() {
     const m = M; if (!m) return; M = null;
-    m.t.forEach(clearTimeout); cancelAnimationFrame(m.raf); m.played.forEach((p) => clearTimeout(p._fxT));
+    m.t.forEach(clearTimeout); cancelAnimationFrame(m.raf); cancelAnimationFrame(m.braf); m.played.forEach((p) => clearTimeout(p._fxT));
     m.gone.disconnect(); m.fxs.disconnect(); document.removeEventListener('visibilitychange', m.vis);
-    GROUND_CATS.forEach((id) => { if (at[id]) at[id].walk = null; });
+    Object.values(at).forEach((a) => { a.walk = null; });
   }
   // the island drawn (renderOutside, every place: any other stops the one before): its cats' parts, the taps on them, the page hidden or
-  // the island gone, and the strolls and doings begun
+  // the island gone, the strolls and doings begun, and what its cats do by their bond (NEKOBOND: landed, off 健二's boat just now). Back at
+  // the harbour off his boat: 健二 off it with the hero, and a cat come home with them its card (2026-12-03, spec §8.2: NK's, the ride's
+  // fade gone first)
   function mount(yard, place) {
     halt();
-    if (place === 'harbor' && landing === 'harbor') ashore();
-    landing = '';
+    const landed = landing === place, came = aboard; landing = ''; aboard = '';
+    if (place === 'harbor' && landed) { ashore(); if (came) setTimeout(() => { const y = document.querySelector('#view .yard'); if (y && y.dataset.place === 'harbor') NK.familyCard(came); }, T(1200)); }   // (still there: drawn anew meanwhile or not)
     if (place !== 'nekojima') return;
-    const m = M = { yard, el: {}, t: new Map(), raf: 0, held: {}, played: new Set() };
+    const m = M = { yard, el: {}, t: new Map(), raf: 0, braf: 0, held: {}, played: new Set() };
     Object.keys(CAT_AT).forEach((id) => { const fx = yard.querySelector(`.land [data-fx="${FX(id)}"]`); if (fx) m.el[id] = { fx, g: fx.firstElementChild, cat: fx.querySelector('.nj-cat'), svg: fx.ownerSVGElement, btn: yard.querySelector(`.use-btn[data-use="${id}"]`), t: PLACE_USE.nekojima.find((q) => q.id === id && q.fxc), face: look(id).face }; });
     const touch = (e) => { if (M === m) touched(e); };
     yard.addEventListener('pointerdown', touch, true); yard.addEventListener('click', touch, true);
@@ -644,6 +661,52 @@ const NEKO = (() => {
     ['hai', 'ko1'].forEach((id) => { if (m.el[id]) m.fxs.observe(m.el[id].fx, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); });
     Object.keys(offUntil).forEach((id) => { if (!m.el[id] || offUntil[id] <= performance.now()) delete offUntil[id]; else stray(id, 'gone'); });   // still off: drawn anew without it
     wake();
+    if (typeof NEKOBOND === 'object') NEKOBOND.mount(yard, landed);
+  }
+  // ---- NEKOBOND's kit (2026-12-03, js/71z_neko_bond.js; spec §8): the island's cats as the bond moves them, in the land's units — those
+  // drawn now (ids), where each is, free of the island's own business (free: there, not walking, not tapped a moment ago, not in a doing,
+  // not being petted), held out of the strolls and doings (busy), its way somewhere (a raised one down off its thing first, up onto it
+  // last), walked there (v px a second; quicker than a stroll, trotting), stepped along the hero's way in its walking drawing, sat facing a
+  // way (aside: its head turned away), back to its round, into the boat; a spot clear for it; NEKO's timers and one frame, paced by
+  // setPace and gone with the island (alive) ----
+  const roundOf = (id) => { if (!SPOTS[id]) return home(id); const s = spotOf(id, when()); return clearOf(s, [id]) ? s : SPOTS[id].find((q) => clearOf(q, [id])) || s; };   // its spot for the hour (a raised one's: home)
+  function wayOf(id, p, q) {
+    const u = UP[id], foot = u && u.way[u.way.length - 1], isHome = (r) => Math.hypot(r[0] - CAT_AT[id][0], r[1] - CAT_AT[id][1]) < 1;
+    if (!u || (isHome(p) && isHome(q))) return u ? [p, q] : route(p, q);
+    if (isHome(p)) return [p, ...u.way, ...route(foot, q).slice(1)];
+    if (isHome(q)) return [...route(p, foot), ...u.way.slice(0, -1).reverse(), q];
+    return route(p, q);
+  }
+  function kit() {
+    const m = M, ok = () => Boolean(m) && M === m && alive(), there = (id) => ok() && Boolean(m.el[id]);
+    const own = (id) => at[id] || (at[id] = Object.assign({ walk: null }, look(id)));
+    const trot = (id, v) => m.el[id].cat.classList.toggle('nj-trot', v > SPEED);
+    return {
+      ids: () => (ok() ? here().filter((id) => m.el[id]) : []), where, free: (id) => ok() && loose(id), gone: (id) => Boolean(offUntil[id]), still, alive: ok,
+      busy: (id, on) => { if (on) busy.add(id); else busy.delete(id); },
+      clear: (id, q) => onGround(q) && clearOf(q, [id]), way: wayOf,
+      walkTo: (id, q, then, v = SPEED) => { if (!there(id)) return; own(id); stop(id); walk(id, wayOf(id, where(id), q), then || (() => {}), { v }); trot(id, v); },
+      step: (id, q, face, v) => { if (!there(id)) return; const a = own(id), was = a.pose; a.walk = null; [a.x, a.y] = q; a.pose = 'walk'; if (face) a.face = face; if (was !== 'walk') draw(id); put(id); trot(id, v); },
+      sit: (id, face, aside) => {
+        if (!there(id)) return; const a = own(id); a.walk = null;
+        if (a.pose !== 'sit' || (face && face !== a.face)) { a.pose = 'sit'; if (face) a.face = face; draw(id); put(id); }
+        m.el[id].cat.classList.toggle('nj-aside', Boolean(aside));
+      },
+      back: (id) => { if (!there(id)) return; busy.delete(id); const s = roundOf(id); own(id); stop(id); walk(id, wayOf(id, where(id), s), () => arrive(id, s[2], s[3])); },
+      // adopted (spec §8.2): over to the quay's edge under the boat's deck and up into it, sat there — at once with motion reduced; no
+      // button on it now
+      aboard: (id) => {
+        if (!there(id)) return; const a = own(id), e = m.el[id], deck = [BOAT.x - 24, BOAT.y + 2];
+        const hop = () => { a.walk = null; [a.x, a.y] = deck; a.pose = 'sit'; a.face = 1; draw(id); put(id); if (!still()) yReplay(e.cat, 'nj-hop', 600); };
+        if (e.btn) e.btn.hidden = true;
+        if (still()) { hop(); return; }
+        stop(id); walk(id, wayOf(id, where(id), [deck[0], F + 8]), hop, { v: SPEED * 3 }); trot(id, SPEED * 3);
+      },
+      later: (name, ms, fn) => { if (ok()) later('bond ' + name, T(ms), fn); },
+      drop: (name) => { if (ok()) drop('bond ' + name); },
+      // (one waiting stands: asked again meanwhile — as the hero's own frame moves him — it was put off frame after frame, never run)
+      frame: (fn) => { if (!ok() || m.braf) return; m.braf = requestAnimationFrame((t) => { m.braf = 0; if (ok()) fn(t); }); }
+    };
   }
 
   // ---- by boat: 健二's off a tour (the fade, then there off his boat) — over to the island (nq_neko: here, brought by him) and back.
@@ -660,22 +723,34 @@ const NEKO = (() => {
   const met = (id, place) => place === 'harbor' && sailed() && id === (TOWN.FERRY || {}).who;
   // (nq_neko changed as the screen has faded out, not before: a redraw of the island meanwhile — the talk closing draws the hour's changes —
   // would find it shut and land him on the harbour, his way off the boat lost)
-  let landing = '';   // where his boat has just brought the hero (ride → mount)
-  function ride(to) {
-    CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; landing = to; go(PLACE_ROUTE[to]); });
+  // (2026-12-03, spec §8.2: a cat come home with him — adopted at the boat — in the boat with him in the fade, its card at the harbour)
+  let landing = '', aboard = '';   // where his boat has just brought the hero (ride → mount); the cat come home with him then
+  function ride(to, cat) {
+    const faded = CRUISE.fade(`⛵ 搭健二的船${to === 'nekojima' ? '去' : '回'}${TOWNEV.PLACE_NAME[to]}`, () => { setLocal(to === 'nekojima' ? '1' : ''); yh.arrive = { from: 'boat', to }; landing = to; aboard = cat || ''; go(PLACE_ROUTE[to]); });
+    const v = faded && cat && [...document.querySelectorAll('.cruise-travel')].pop(); if (v) v.insertAdjacentHTML('beforeend', aboardArt(cat));
+  }
+  // under the fade's line: 健二's boat at sea in the day's colours, the hero on its deck and the cat sat at his feet beside him, both in the
+  // boat behind its side (a chibi's limbs never stretched: no arms round it)
+  function aboardArt(id) {
+    const { x, y } = BOAT, s = 0.36, hx = x - 46, k = (UP[id] ? UP[id].k : CAT_AT[id][2]) * 0.92;
+    const hero = HERO.svg({ wear: state.wear, look: state.look, front: true }).replace('<svg ', `<svg x="${f(hx - 60 * s)}" y="${f(y + 8 - 200 * s)}" width="${f(120 * s)}" height="${f(210 * s)}" `);
+    const sea = `<path d="M${x - 80} ${y + 6} H${x + 80} V${y + 40} H${x - 80} Z" fill="#4f86b8"/><path d="M${x - 66} ${y + 28} h18 M${x - 20} ${y + 33} h26 M${x + 30} ${y + 27} h20" stroke="#dff0fa" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`;
+    return `<div class="nj-aboard" aria-hidden="true"><svg viewBox="${x - 74} ${y - 84} 148 120">${sea}${hero}<g data-cat="${id}" transform="translate(${x - 26} ${y + 6}) scale(${f(k)})">${art(id, 'sit', 1)}</g>${vessel()}</svg></div>`;
   }
   // back at the harbour in his boat: 健二 comes off it with the hero, a step behind him by the boat, then over to his net in his hours there
   // or off along the quay out of them (TOWNLIFE.land; 2026-12-02, A12: he stood at his net off the screen already, or was gone after 14:00)
   function ashore() { const F2 = TOWN.FERRY, way = WAYS['boat>harbor']; if (!F2 || !way || touring()) return; const [X, Y] = way.in()[0]; TOWNLIFE.land(F2.who, [X - 30, Y - 6]); }
   // 健二's question, when he has one (TOWNEV.talk): at the harbour in his hours there (10–21 by CAST.kenji.hours, asked of now — not
   // merely that he is drawn there) once that trip is done, to sail over; on the island he brought the hero to, to sail back; none on a
-  // tour — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
+  // tour — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY). Back from the island (the boat
+  // tapped or he, then yes): a cat at five paws come along is talked of first (2026-12-03, spec §8.2: NEKOBOND.leave), then his 乗れ
   function ask(id, place) {
     const F2 = TOWN.FERRY; if (!F2 || id !== F2.who || touring()) return null;
     const yard = () => document.querySelector('#view .yard'), said = (l, then) => TALK.open(yard(), F2.who, [[F2.who, l[0], l[1]]], then || null, null, { ev: true });
-    const sail = (to) => () => said(F2.go, () => ride(to)), inPort = () => (TOWNEV.whereIs(F2.who, TOWNEV.now(), TOWNEV.today()) || {}).place === 'harbor';
+    const sail = (to) => (cat) => said(F2.go, () => ride(to, cat)), inPort = () => (TOWNEV.whereIs(F2.who, TOWNEV.now(), TOWNEV.today()) || {}).place === 'harbor';
+    const back = () => { const go = sail('harbor'); if (!(typeof NEKOBOND === 'object' && NEKOBOND.leave(yard(), go))) go(); };
     if (place === 'harbor' && sailed() && inPort()) return { ask: F2.ask, pick: [[...F2.yes, sail('nekojima'), 'boat'], [...F2.no, () => said(F2.fine), 'later']] };
-    if (place === 'nekojima' && away()) return { ask: F2.back, pick: [[...F2.yes, sail('harbor'), 'boat'], [...F2.notYet, () => said(F2.waits), 'stay']] };
+    if (place === 'nekojima' && away()) return { ask: F2.back, pick: [[...F2.yes, back, 'boat'], [...F2.notYet, () => said(F2.waits), 'stay']] };
     return null;
   }
   // his boat tapped (PLACE_USE fune): off a tour, over to him for his question; a tour's (its group here), they go back together
@@ -695,6 +770,7 @@ const NEKO = (() => {
     poseOf: (id) => (CAT_AT[id] ? look(id).pose : null),   // an island cat's pose now (home, sit, curl, walk; NADE: a sleeper opens asleep), else null
     BLOCKS, blocks, route,   // what stands in the way on the quay (blocks: now, the stall's table with them off a tour); a cat's way between two spots, round it and off the crates' and the bench's tops (tests)
     STALL, stallNow, stallTap,   // ねこの会's stall (2026-12-03): where it stands, how it is now ('' on a tour, packed, open, lamp), tapped
+    ISLE, kit,   // the island's nine one can stroke; NEKOBOND's kit for the island on the page (2026-12-03, spec §8)
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
@@ -719,7 +795,7 @@ PLACE_USE.nekojima = (() => {
   const beside = (id, home) => {
     const [x, y] = NEKO.where(id); if (x === CAT_AT[id][0] && y === CAT_AT[id][1]) return home.slice();
     const d = home[0] - (CAT_AT[id][0] - 600), Y = Math.max(16, 370 - y), lim = ycam.YW / 2 - 20;
-    const room = (X) => Math.min(...GROUND_CATS.filter((o) => o !== id).map((o) => { const [ox, oy] = NEKO.where(o); return Math.hypot(ox - 600 - X, 370 - oy - Y); }));
+    const room = (X) => Math.min(...NEKO.ISLE.filter((o) => o !== id).map((o) => { const [ox, oy] = NEKO.where(o); return Math.hypot(ox - 600 - X, 370 - oy - Y); }));
     const sides = [d, -d].map((dx) => x - 600 + dx).filter((X) => Math.abs(X) <= lim && !walkBlocks('nekojima').some((b) => yIn(b, [X, Y])));
     return [sides.find((X) => room(X) >= 40) ?? sides.sort((a, b) => room(b) - room(a))[0] ?? x - 600 + d, Y];
   };
@@ -734,10 +810,14 @@ PLACE_USE.nekojima = (() => {
     const now = () => { const p = NEKO.poseOf(id); return p === 'home' ? own : p === 'curl' ? { fxc: CURLED[Math.floor(Math.random() * CURLED.length)], ms: 1600, snd: 'purr' } : { fxc, ms, snd }; };
     ['fxc', 'ms', 'snd'].forEach((k) => Object.defineProperty(t, k, { get: () => now()[k], enumerable: true })); };
   // the six on the ground walk about (NEKO.mount): their box and the hero's way to them read at the tap, from where they are then; what
-  // they do by their pose then
+  // they do by their pose then. The three up on a thing come down to the hero by their bond (2026-12-03, NEKOBOND): theirs read so too —
+  // down off it, beside them, crouched to them (at home a step to the side, looking up). One adopted is gone from the island (§8.2)
   const cat = (id, name, more) => {
     const t = Object.assign({ id, name, box: box(id), kind: 'do', go: near(id), back: GROUND_CATS.includes(id) ? 0 : 1, pose: GROUND_CATS.includes(id) ? 'crouch' : 'look', fx: FX(id), over: 1 }, more);
-    if (GROUND_CATS.includes(id)) { const home = t.go; Object.defineProperties(t, { box: { get: () => box(id), enumerable: true }, go: { get: () => beside(id, home), enumerable: true } }); byPose(t, id); }
+    if (NEKO.ISLE.includes(id)) t.when = () => !NK.adopted(id);
+    const home = t.go, up = () => !GROUND_CATS.includes(id) && NEKO.poseOf(id) === 'home', get = (f) => ({ get: f, enumerable: true });
+    if (GROUND_CATS.includes(id)) { Object.defineProperties(t, { box: get(() => box(id)), go: get(() => beside(id, home)) }); byPose(t, id); }
+    else if (NEKO.ISLE.includes(id)) Object.defineProperties(t, { box: get(() => box(id)), go: get(() => beside(id, home)), back: get(() => (up() ? 1 : 0)), pose: get(() => (up() ? 'look' : 'crouch')) });
     return t;
   };
   const nade = (id) => ({ card: id });   // its close-up (yDo opens it on arrival)
