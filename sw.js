@@ -66,6 +66,7 @@ const PRECACHE = [
   './js/71z_soba.js',
   './js/71z_nade_art.js',
   './js/71z_nk.js',
+  './js/71z_nade_goods.js',
   './js/71z_nade.js',
   './js/72_course.js',
   './js/73_vocab.js',

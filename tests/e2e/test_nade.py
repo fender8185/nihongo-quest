@@ -994,19 +994,26 @@ def test_purr_vibrates_where_supported(b):
 
 # what each pop is for (spec §1.6): what the cat is at as it rises (NADE.now() then; cause: what the test did; kick, walk: the card's
 # kick and walk-off going on)
-# the pops the goods' plays will make (2026-12-03, spec §6.1; events.js has them, the card's goods and their causes come later): not yet in POP_CAUSE
-GOODS_POPS = {'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku'}
+# the pops the goods' plays will make that have no play yet (2026-12-03, spec §6.1; events.js has them; the teaser's, the brush's and the
+# ball's come in Task 4): not yet in POP_CAUSE
+GOODS_POPS = {'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'korokoro', 'paku', 'poto', 'biku'}
 POP_CAUSE = {
     'goro': lambda e: e['mood'] >= 30, 'uttori': lambda e: e['chin'] and e['cause'] == 'chin', 'fumi': lambda e: e['paws'] == 'knead',
     'suri': lambda e: e['mood'] >= 85 or e['id'] == 'hai', 'goron': lambda e: e['pose'] == 'belly',
-    'kunkun': lambda e: e['cause'] == 'nose', 'kushun': lambda e: e['cause'] == 'nose', 'pero': lambda e: e['mouth'] == 'lick' and e['mood'] >= 85 and e['cause'] == 'rest',
+    'kunkun': lambda e: e['cause'] in ('nose', 'treat'), 'kushun': lambda e: e['cause'] == 'nose', 'pero': lambda e: e['mouth'] == 'lick' and e['mood'] >= 85 and e['cause'] == 'rest',
     'piku': lambda e: e['ears'] in ('flickL', 'flickR') or (e['cause'] == 'wake' and e['eyes'] == 'half'), 'puni': lambda e: e['press'] and e['cause'] == 'pads',
     'sa': lambda e: e['cause'] == 'paw' and e['paws'] == 'rest' and e['mood'] < 50, 'peshi': lambda e: e['paws'] == 'swat', 'kapu': lambda e: e['paws'] == 'grab' or e['mouth'] == 'bite',
     'keri': lambda e: e['kick'], 'patan': lambda e: e['tail'] == 'thump', 'fuwaa': lambda e: e['mouth'] == 'yawn', 'suya': lambda e: e['eyes'] == 'shut' and e['asleep'],
     'tsun': lambda e: e['id'] == 'hai' and e['eyes'] == 'shut', 'pui': lambda e: e['leaving'] and not e['walk'], 'suta': lambda e: e['leaving'] and e['walk'],
     'nya': lambda e: e['id'] in ('mike', 'minato') and e['mouth'] == 'meow', 'mya': lambda e: e['id'] in ('ko1', 'ko2', 'ko3') and e['mouth'] == 'meow',
     'koten': lambda e: e['id'] == 'ko3' and e['cause'] == 'touch', 'chirin': lambda e: e['id'] == 'kominkan' and e['cause'] == 'strokes',
-    'nuku': lambda e: e['id'] == 'sento' and e['cause'] == 'open', 'fuwa': lambda e: e['id'] == 'shiro' and e['cause'] == 'strokes'}
+    'nuku': lambda e: e['id'] == 'sento' and e['cause'] == 'open', 'fuwa': lambda e: e['id'] == 'shiro' and e['cause'] == 'strokes',
+    # the goods' (2026-12-03, spec §6.1): the treat licked (its tongue out), licked up, the finger moved off mid-lick; the box looked at (its
+    # eyes wide), hopped into, sat in; あずき peeking up out of it; みかん stuck in it
+    'perope': lambda e: e['cause'] == 'treat' and e['mouth'] == 'lick', 'perori': lambda e: e['cause'] == 'treat' and e['mouth'] == 'lick',
+    'kyoton': lambda e: e['cause'] == 'treat' and e['mouth'] != 'lick', 'jiito': lambda e: e['cause'] == 'box' and e['eyes'] == 'wide',
+    'pyon': lambda e: e['cause'] == 'box' and e['pose'] in ('box', 'boxhide', 'stuck'), 'suppori': lambda e: e['cause'] == 'box' and e['pose'] == 'box',
+    'hyokko': lambda e: e['id'] == 'ko2' and e['pose'] == 'boxhide' and e['peek'], 'mugyu': lambda e: e['id'] == 'chatora' and e['pose'] == 'stuck'}
 
 def test_each_pop_fires_for_its_cause(b):
     # spec §1.6: every pop of the card's, each for its cause, as a learner brings it about (pointer events on the stage; NADE.run('mood') only
@@ -1017,7 +1024,9 @@ def test_each_pop_fires_for_its_cause(b):
     # ペシッ, the chatty one's swat; a kitten's nip, カプッ; ツーン and プイッ, ぎん turning away (from its paw touched; walking off); スタスタ,
     # walking off; すやすや, asleep; ふわぁ, a yawn on waking (Math.random held low); こてん, ぶち's head tilt, for a part it likes (its head —
     # not as its tail or its paw is touched: a thump or a nip then); チリン, ちゃちゃ's bell (with its sound); ぬくぬく, ゆず as it opens
-    # (beside its すやすや, not over it); ふわふわ, おもち's head and back
+    # (beside its すやすや, not over it); ふわふわ, おもち's head and back. The goods' (2026-12-03, Task 3): the treat by the mouth — くんくん,
+    # ペロペロ, きょとん (the finger moved mid-lick), ペロリ, and みかん's ゴロン after it —; the box — じーっ, ぴょん, すっぽり, あずき's ひょこっ,
+    # みかん's ムギュッ
     r = json.loads(ev(b, "(async () => { " + PETTING + """ const log = [], R0 = Math.random, snd = spy(); let cause = '';
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType !== 1 || !e.dataset || !e.dataset.pop) return; const g = document.querySelector('.nade-cat'), q = e.getBoundingClientRect();
         log.push(Object.assign({ key: e.dataset.pop, cause, kick: g.classList.contains('nade-kick'), walk: g.classList.contains('nade-leave'), box: [q.left, q.top, q.right, q.bottom] }, NADE.now())); }))).observe(document.body, { childList: true, subtree: true });
@@ -1038,6 +1047,13 @@ def test_each_pop_fires_for_its_cause(b):
       await open('kominkan', 'kominkan', 12); cause = 'strokes'; const heard = snd.played.length; stroke('head', 1); await wait(20); const bell = snd.played.slice(heard).map((p) => [p[0], p[1] && p[1].rate]);
       await open('sento', 'sento', 12);
       await open('shiro', 'nekojima', 16); cause = 'strokes'; stroke('head', 1); await wait(200); stroke('back', 1); await wait(20);
+      state.neko = defaultState().neko; state.neko.goods.hako = todayStr(); state.neko.treats.got[kotoDevice()] = 4; saveState();
+      const lick = async (id, place, h, k) => { await open(id, place, h); cause = 'treat'; NADE.run('goods', 'take', 'oyatsu'); const t = PT.toC(PT.spotXY('chin')); P('pointerdown', ...t);
+        if (k) { await until(() => log.some((x) => x.key === 'perope' && x.id === id), 3000); P('pointermove', t[0] + 26, t[1]); await until(() => log.some((x) => x.key === 'kyoton'), 2000); }
+        await until(() => log.some((x) => x.key === (id === 'chatora' ? 'goron' : 'perori') && x.id === id), 5000); await wait(20); P('pointerup', ...t); };
+      await lick('kuro', 'nekojima', 16, true); await lick('chatora', 'nekojima', 20);
+      const box = async (id, h, key) => { await open(id, 'nekojima', h); cause = 'box'; NADE.run('goods', 'take', 'hako'); await until(() => log.some((x) => x.key === key && x.id === id), 4000); await wait(20); };
+      await box('kuro', 16, 'suppori'); await box('ko2', 16, 'hyokko'); await box('chatora', 20, 'mugyu');
       NADE.close('route'); return JSON.stringify({ log, bell, keys: Object.keys(TOWN.NADE.pop) }); })()"""))
     assert sorted(POP_CAUSE) == sorted(set(r['keys']) - GOODS_POPS), sorted(set(r['keys']) - GOODS_POPS ^ set(POP_CAUSE))   # every pop of TOWN.NADE has its cause here, but the goods' (the plays of the goods in the card come in their own task)
     seen = {}
@@ -1048,7 +1064,8 @@ def test_each_pop_fires_for_its_cause(b):
         bad = [{x: e.get(x) for x in ('id', 'cause', 'mood', 'eyes', 'ears', 'mouth', 'paws', 'pose', 'chin', 'press', 'leaving', 'walk', 'kick')} for e in seen[k] if not ok(e)]
         assert not bad, (k, 'rose for something else', bad[:3])
     assert {e['cause'] for e in seen['piku']} >= {'ear', 'wake'} and len(seen['fuwa']) >= 2, (seen['piku'], seen['fuwa'])   # an ear and waking; おもち's head and its back
-    assert len(seen['kunkun']) == 1 and len(seen['kushun']) == 1, (seen['kunkun'], seen['kushun'])   # one sniff, one sneeze, by Math.random
+    nose = [e for e in seen['kunkun'] if e['cause'] == 'nose']
+    assert len(nose) == 1 and len(seen['kushun']) == 1, (seen['kunkun'], seen['kushun'])   # at its nose one sniff, one sneeze, by Math.random
     assert any(k == 'suzu' and abs(rate - 4 / 3) < 0.01 for k, rate in r['bell']), r['bell']   # ちゃちゃ's bell heard as well: the small bell, at its own pitch
     (zz,), (nk,) = [e['box'] for e in seen['suya'] if e['id'] == 'sento'], [e['box'] for e in seen['nuku']]
     assert not (zz[0] < nk[2] and nk[0] < zz[2] and zz[1] < nk[3] and nk[1] < zz[3]), (zz, nk)   # ぬくぬく beside すやすや, not over it

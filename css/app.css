@@ -631,6 +631,29 @@ body.scene-day .sky :is(.night, .flies), body.scene-night .sky :is(.dayset, .flo
 .nade-still, .nade-still * { animation: none !important; transition: none !important; }
 body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is open (CRUISE's word of the day) out of sight: at the foot it covers 「またね」 on a small phone, up top the title (2026-12-02, the final review: an SE's whole title for 3.5 s) — the last one up is shown again as the card shuts (NADE.close) */
 @media (prefers-reduced-motion: reduce) { .nade-scene, .nade-scene * { animation: none !important; transition: none !important; } }
+/* 嚕貓's goods (NADE_GOODS, 2026-12-03; docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §6.1): a tray of what the hero
+   has between the stage and the foot — a slot a good (44 px at least: its picture, the treats' count on it), lit while its good is out, the
+   treat greyed with あした (明天 under it with 中文 on) — the stage that much smaller so the whole card is still in sight; a phone held
+   sideways, the tray the middle of the right column, three slots a row. On the stage a good set down comes in, the kicked cushion flies
+   off, the cat hops into its box (none of it with motion reduced: nade-still) */
+.nade-tray { display: flex; justify-content: center; gap: 5px; margin: 8px 0 0; }
+.nade-card:has(.nade-tray) .nade-stage { width: min(100%, 396px, calc((100vh - 226px) * .818)); width: min(100%, 396px, calc((100dvh - 226px) * .818)); }
+.nade-slot { position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 48px; height: 48px; padding: 0; border: 1.5px solid #d6c4a8; border-radius: 12px; background: #fffaf2; cursor: pointer; -webkit-tap-highlight-color: transparent; --pic-shadow: rgba(90, 60, 30, .16); }
+.nade-slot .pic { width: 36px; height: 36px; }
+.nade-slot.nade-on { border-color: #e0866a; background: #ffe6d4; box-shadow: 0 0 0 3px rgba(224, 134, 106, .32); }   /* its good out: lit */
+.nade-slot:disabled { cursor: default; } .nade-slot.nade-done .pic { opacity: .32; filter: grayscale(1); }
+.nade-n { position: absolute; right: -6px; top: -6px; box-sizing: border-box; min-width: 18px; padding: 0 4px; border-radius: 999px; font: 800 11px/18px 'Noto Sans TC', system-ui, sans-serif; color: #fff; background: #5f9a8c; box-shadow: 0 0 0 2px #fffdf6; } .nade-done .nade-n { background: #b9ab98; }
+.nade-tmr { position: absolute; inset: auto 1px 3px; display: grid; justify-items: center; pointer-events: none; }
+.nade-tmr b { font: 800 11px/1.2 'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', sans-serif; color: #8a5a34; text-shadow: 0 0 2px #fffaf2, 0 0 2px #fffaf2, 0 0 3px #fffaf2; }
+.nade-tmr small { display: none; font: 700 10px/1.15 'Noto Sans TC', system-ui, sans-serif; color: #8a6a50; text-shadow: 0 0 2px #fffaf2; } .nade-zh-on .nade-tmr small { display: block; }
+@media (max-width: 359px) { .nade-tray { gap: 4px; margin-inline: -6px; } .nade-slot { width: 44px; height: 44px; } .nade-slot .pic { width: 32px; height: 32px; } }
+@media (orientation: landscape) and (max-height: 499px) {
+  .nade-tray { grid-column: 2; grid-row: 2; align-self: center; display: grid; grid-template-columns: repeat(3, 44px); justify-content: center; gap: 6px; margin: 0; }
+  .nade-slot { width: 44px; height: 44px; } .nade-slot .pic { width: 32px; height: 32px; } .nade-card:has(.nade-tray) .nade-stage { width: auto; }
+}
+.nade-goods .nade-prop { transform-box: fill-box; transform-origin: 50% 100%; animation: nadePropIn .3s ease-out; } @keyframes nadePropIn { from { scale: .6; opacity: 0; } }
+.nade-goods .nade-prop.nade-kicked { animation: nadeKicked .6s ease-in forwards; } @keyframes nadeKicked { to { translate: 240px -40px; rotate: 30deg; opacity: 0; } }
+.nade-cat.nade-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeHop .45s ease-out; } @keyframes nadeHop { from { translate: 0 -28px; scale: .94 1.06; } 55% { translate: 0 3px; scale: 1.05 .95; } }
 .mc-had { margin-left: 6px; padding: 0 4px; border: 1.5px solid #c8392f; border-radius: 50%; font-style: normal; font-size: 11px; color: #c8392f; vertical-align: 3px; }
 .mc-top { margin-left: auto; display: flex; align-items: center; gap: 10px; } .mc-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .mc-purse .yen-i { width: 20px; height: 20px; }
 .mc-none { margin: 0 0 8px; font-size: 13px; color: var(--fg-3); }
