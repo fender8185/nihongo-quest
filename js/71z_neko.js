@@ -222,7 +222,8 @@ const NEKO = (() => {
   // the little sign 「ねこの会」 on its stand (a cat's ears on it), a teaser in a cup, a jar of treat sticks, a cardboard box, a bell ball —
   // みお behind it (drawn as the town's people are: castHtml, her hours); by night (18–21) a paper lantern hung from a bamboo pole at its left
   // corner, lit; out of her hours the table packed under a blue sheet tied round, no one there; on a tour none of it (t9's island as it
-  // was). Its own layer, in front of her (by its feet), one with the hero and the cats. stallNow: '' (a tour), 'packed', 'open', 'lamp' ----
+  // was). Its own layer, in front of her (by its feet), one with the hero and the cats. stallNow: '' (a tour), 'packed', 'open', 'lamp'.
+  // 2026-12-03 (R12): the lantern drawn with the open stall, shown lit by nk-lit — at 18:00 in place (lampAt), the island not drawn anew ----
   const stallNow = () => (touring() ? '' : !NK.stallOpen() ? 'packed' : TOWNEV.now() >= 18 ? 'lamp' : 'open');
   function stall() {
     const st = stallNow(); if (!st) return '';
@@ -249,11 +250,11 @@ const NEKO = (() => {
     const box = `<g transform="${at(43, -2)}"><path d="M0 -9 L-2.6 -12.4 L1.4 -12 Z M13 -9 L15.8 -12 L11.8 -12.2 Z" ${C('#d8a86a')}/><rect x="0" y="-9.4" width="13" height="9.4" ${C('#c8955a')}/><path d="M0.6 -9.4 H12.4 L11.6 -7.6 H1.4 Z" ${C('#7a5232')}/>
         <path d="M6.5 -7.6 V0" stroke="#e8d3a8" stroke-width="1.4"/><rect x="0" y="-1.4" width="13" height="1.4" ${shade('.14')}/></g>`;
     const ball = `<g transform="${at(61, -5)}"><circle r="3.4" ${C('#e2574c')}/><path d="M-2.6 -1.6 A3 3 0 0 1 0.4 -3" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><circle cx="2.4" cy="-3.2" r="1.5" ${C('#e6c23a')}/></g>`;
-    const lamp = st === 'lamp' ? `<g class="nk-lamp"><path d="M${x0 + 1.5} ${top - 1} V${top - 40} H${x0 + 9} V${top - 37}" fill="none" ${S('#c9b07a')} stroke-width="1.4"/>
+    const lamp = `<g class="nk-lamp"><path d="M${x0 + 1.5} ${top - 1} V${top - 40} H${x0 + 9} V${top - 37}" fill="none" ${S('#c9b07a')} stroke-width="1.4"/>
         <circle class="glow" cx="${x0 + 9}" cy="${top - 29}" r="20" fill="url(#glw)"/><rect x="${x0 + 6.4}" y="${top - 37}" width="5.2" height="1.6" rx=".6" ${C('#2b2b33')}/>
         <g class="nk-lantern"><path d="M${x0 + 4.6} ${top - 35.4} Q${x0 + 3.4} ${top - 29} ${x0 + 4.6} ${top - 22.6} H${x0 + 13.4} Q${x0 + 14.6} ${top - 29} ${x0 + 13.4} ${top - 35.4} Z" ${hc('#d0453c', '#ff9466')}/>
-        <path d="M${x0 + 4.2} ${top - 31.4} H${x0 + 13.8} M${x0 + 4} ${top - 27} H${x0 + 14}" stroke="#7a2a20" stroke-opacity=".35" stroke-width=".7"/><rect x="${x0 + 6.4}" y="${top - 22.8}" width="5.2" height="1.6" rx=".6" ${C('#2b2b33')}/></g></g>` : '';
-    return landProp(370 - foot, `<g class="nk-stall nk-open">${shadow}${table}<g class="nk-goods">${sign}${teaser}${jar}${box}${ball}</g>${lamp}</g>`, null, [x0 - 6, top - 44, x1 + 6, foot + 5]);
+        <path d="M${x0 + 4.2} ${top - 31.4} H${x0 + 13.8} M${x0 + 4} ${top - 27} H${x0 + 14}" stroke="#7a2a20" stroke-opacity=".35" stroke-width=".7"/><rect x="${x0 + 6.4}" y="${top - 22.8}" width="5.2" height="1.6" rx=".6" ${C('#2b2b33')}/></g></g>`;
+    return landProp(370 - foot, `<g class="nk-stall nk-open${st === 'lamp' ? ' nk-lit' : ''}">${shadow}${table}<g class="nk-goods">${sign}${teaser}${jar}${box}${ball}</g>${lamp}</g>`, null, [x0 - 6, top - 44, x1 + 6, foot + 5]);
   }
 
   // ---- the cats (grown from 湯けむり通り's on ゆかた屋's step): a coat — { c: its colour, m: its stripes (a tabby's), w: its muzzle,
@@ -386,17 +387,23 @@ const NEKO = (() => {
   const GROUND_CATS = ['kuro', 'shiro', 'chatora', 'ko1', 'ko2', 'ko3'];
   // where each of them is now and how: { x, y, pose (home: its own; sit, curl, walk), face, walk (on its way: its path) } — put at a spot
   // of its own as the island is drawn (settle), moved by its strolls (mount); the others always at home
-  let at = {};
+  let at = {}, seeded = '';   // seeded: the band, the day and the tour the cats were last put at their spots for
   const where = (id) => (at[id] ? [at[id].x, at[id].y] : CAT_AT[id].slice(0, 2));
   // the spot each on the ground has as the island is drawn: home while a tour is there (its lines name them where they are drawn: the one
   // asleep on the blue crate, the black one stretching); else picked by the hour's band (6–10, 10–14, 14–18, 18–6) and the day (a night's,
-  // the day it began), seeded, so the island drawn anew within the band has them where they were
+  // the day it began), seeded. Drawn anew in the band, the day and the tour it was last put for (2026-12-03, R12: みお's 10:00 and 21:00
+  // redraws teleported the cats that had strolled), each stays where it is — one on its way at its way's end, sat down
   function settle() {
     const h = TOWNEV.now(), band = h >= 6 && h < 10 ? 0 : h >= 10 && h < 14 ? 1 : h >= 14 && h < 18 ? 2 : 3, d = new Date(TOWNEV.today()), toured = CRUISE.bound('nekojima');
     if (h < 6) d.setDate(d.getDate() - 1);
-    at = {};
+    const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, key = `${band} ${day} ${toured ? 'tour' : ''}`;
+    if (key === seeded && GROUND_CATS.every((id) => at[id])) {
+      GROUND_CATS.forEach((id) => { const a = at[id]; if (a.walk) { [a.x, a.y] = a.walk.end; a.walk = null; } if (a.pose === 'walk') a.pose = 'sit'; });   // (left on its way: halt)
+      return;
+    }
+    seeded = key; at = {};
     GROUND_CATS.forEach((id) => {
-      let s = 2166136261; for (const ch of `${id} ${band} ${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`) s = Math.imul(s ^ ch.charCodeAt(0), 16777619);   // FNV-1a
+      let s = 2166136261; for (const ch of `${id} ${band} ${day}`) s = Math.imul(s ^ ch.charCodeAt(0), 16777619);   // FNV-1a
       const [x, y, pose, face] = SPOTS[id][toured ? 0 : (s >>> 0) % 3]; at[id] = { x, y, pose, face, walk: null };
     });
   }
@@ -600,9 +607,16 @@ const NEKO = (() => {
   }
   // the kitten's float swung as it bats it at home (B13: the float the island's now, out of its drawing)
   function swing() { const fl = M.yard.querySelector('.nj-land .nj-float'); if (fl) { yReplay(fl, 'nj-swing', 1700); M.played.add(fl); } }
+  // ねこの会's lantern hung and lit at 18:00 where the stall stands (2026-12-03, R12: the island not drawn anew for it, its cats left where
+  // they are): lit as drawn after 18; else asked again at 18:00 (a second on at least), with the island's other timers — gone with it
+  function lampAt() {
+    const s = M.yard.querySelector('.land .nk-stall.nk-open'); if (!s) return;   // packed up, or none (a tour)
+    const h = TOWNEV.now(); s.classList.toggle('nk-lit', h >= 18);
+    if (h < 18) later('lamp', T(Math.max(1000, (18 - h) * 3600000)), lampAt);
+  }
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
   function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); m.raf = 0; GROUND_CATS.forEach((id) => stop(id)); }
-  function wake() { if (alive() && !document.hidden) { strolls(); idles(); Object.keys(offUntil).forEach(awaitBack); } }
+  function wake() { if (alive() && !document.hidden) { strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); } }
   // the island off the page: everything stopped, and the doings it played let be
   function halt() {
     const m = M; if (!m) return; M = null;

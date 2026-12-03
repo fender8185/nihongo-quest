@@ -649,6 +649,11 @@ body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is 
    yet found; her hint across the page's width), 中文 under each line on a tap; a phone held sideways: the face and name beside the rows */
 .modal-head:has(.nk-bar) { flex-wrap: wrap; row-gap: 8px; }
 .nk-bar { order: 5; flex: 1 0 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 6px; }
+/* one height whatever the page — as its fullest page asks, within the screen (the layouts' own max-height): the bar stays where it is as
+   the pages turn (2026-12-03, the review: in a phone's sheet it moved ~165 px between a page met and one not yet); a phone held sideways:
+   the bar in the title's row, the page the room under it */
+.modal:has(.nk-book) { height: 560px; } .modal:has(.nk-book.zh) { height: 680px; }   /* 中文 on: its lines' room as well */
+@media (max-height: 500px) { .modal-head:has(.nk-bar) { flex-wrap: nowrap; } .nk-bar { order: 0; flex: 1 1 auto; min-width: 0; } }
 .nk-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px; scrollbar-width: none; } .nk-tabs::-webkit-scrollbar { display: none; }
 .nk-tab { flex: none; min-width: 40px; min-height: 34px; padding: 4px 10px; border: 1px solid #e6dac4; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; color: #6a5a4e; background: #fffdf6; cursor: pointer; }
 .nk-tab.on { border-color: #5f9a8c; color: #fff; background: #5f9a8c; }
@@ -671,6 +676,7 @@ body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is 
 .nk-zh { display: none; font-size: 12px; font-weight: 500; color: #8a7a6e; } .nk-book.zh .nk-zh { display: block; }
 .nk-book.nk-wide .nk-sheet:not(.nk-unmet) { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; gap: 0 14px; } .nk-book.nk-wide .nk-who { flex-direction: column; align-items: flex-start; gap: 6px; } .nk-book.nk-wide .nk-rows { margin: 0; }
 .nk-got .got-text b rt { font-size: 11px; }
+.sky .land .nk-stall:not(.nk-lit) .nk-lamp { display: none; }   /* ねこの会's lantern: drawn with the open stall, hung and lit at 18:00 in place (NEKO lampAt) */
 .yen-stamp { position: fixed; z-index: 76; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 16px; border-radius: 14px; background: #fffaf0; color: #3a2c24; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); transform: translateX(-50%); transition: opacity .4s; }
 .yen-stamp b { font-size: 13px; color: #8a6a52; } .yen-stamp span { font-size: 16px; font-weight: 700; }
 .yen-stamp i { display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid #c8392f; border-radius: 50%; font: 900 17px/1 'Hiragino Mincho ProN', 'Noto Serif JP', serif; color: #c8392f; transform: rotate(-12deg); animation: crrStamp .34s cubic-bezier(.3, 1.6, .5, 1) .15s backwards; }

@@ -220,20 +220,25 @@ const NK = (() => {
       <dl class="nk-rows">${row('nk-fav', WORD.fav, fav)}${row('nk-hate', WORD.hate, hate)}${row('nk-tip', WORD.tip, tip)}${row('nk-fluff', WORD.fluff, fluff)}</dl></div>`;
   }
   // opened (catId: at its page; else the first met, else the first). The tabs and ‹ › up in its head with 中文 and the close button, in
-  // sight whatever the page below them (with 中文 on a page may scroll on a small phone)
+  // sight whatever the page below them (with 中文 on a page may scroll on a small phone); the modal one height whatever the page (css), so
+  // they stay where they are as the pages turn — on a phone held sideways in the title's row
   function book(cat) { zh = false; const i = ORDER.indexOf(cat); page = i >= 0 ? i : Math.max(0, ORDER.findIndex((id) => rec(id))); drawBook(); }
   function drawBook() {
     shown = 'book';
     const tabs = ORDER.map((id, k) => `<button type="button" class="nk-tab${k === page ? ' on' : ''}" role="tab" aria-selected="${k === page}" data-act="nk-page" data-cat="${id}">${rec(id) ? esc(name(id)[0]) : '？'}</button>`).join('');
     const arrow = (d, label, off) => `<button type="button" class="nk-turn" data-act="nk-turn" data-d="${d}" aria-label="${label}"${off ? ' disabled' : ''}>${d < 0 ? '‹' : '›'}</button>`;
     openModal(plain(BOOK[0]), `<div class="nk-book${zh ? ' zh' : ''}${wide() ? ' nk-wide' : ''}" lang="ja">${sheet(ORDER[page])}</div>`, { width: wide() ? 640 : 420, noFocus: true,
-      head: `<div class="mc-top nk-top">${zhBtn('nk-zh')}</div><div class="nk-bar">${arrow(-1, '上一頁', !page)}<div class="nk-tabs" role="tablist">${tabs}</div>${arrow(1, '下一頁', page >= ORDER.length - 1)}</div>` });
-    const row = document.querySelector('#modalRoot .nk-tabs'), on = row && row.querySelector('.nk-tab.on');   // its tab in sight
-    if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+      head: `<div class="nk-bar">${arrow(-1, '上一頁', !page)}<div class="nk-tabs" role="tablist">${tabs}</div>${arrow(1, '下一頁', page >= ORDER.length - 1)}</div><div class="mc-top nk-top">${zhBtn('nk-zh')}</div>` });
+    // its tab in the middle of the row, by where each is on the screen (2026-12-03, the review: offsetLeft is from the modal's backdrop —
+    // on a tablet, a laptop the row scrolled to its end, the tab out of sight)
+    const row = document.querySelector('#modalRoot .nk-tabs'), on = row && row.querySelector('.nk-tab.on');
+    if (on) { const r = row.getBoundingClientRect(), t = on.getBoundingClientRect(); row.scrollLeft += (t.left + t.right) / 2 - (r.left + r.right) / 2; }
   }
   const turn = (d) => { page = Math.max(0, Math.min(ORDER.length - 1, page + d)); SND.play('page', { vol: 0.7 }); drawBook(); };
   const toPage = (cat) => { const i = ORDER.indexOf(cat); if (i < 0) return; page = i; drawBook(); };
   const toggleZh = () => { zh = !zh; if (shown === 'shop' && modalOpen()) drawShop(); else if (shown === 'book' && modalOpen()) drawBook(); };
+  // the goods list or the notebook open: 猫島 not drawn anew under it meanwhile (sceneHeld; its redraw would shut it: route's closeModal)
+  const held = () => Boolean(document.querySelector('#modalRoot :is(.nk-shop, .nk-book)'));
 
   // ---- the goods' pictures (spec §3.1: the goods list, the card's tray, the notebook): flat, as the town's own (PICS_TOWN), in sight at 40
   // px — a shadow under each (.ps), on a disc for the list (.pd) ----
@@ -282,7 +287,7 @@ const NK = (() => {
     if (A.kenji) add('kenji', A.kenji[0]);
   }
   return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
-    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, got, pic, lines };
+    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, lines };
 })();
 // the stall's modals' buttons (data-act): a good bought, the 中文 toggle, the notebook's tabs and ‹ ›
 Object.assign(ACTIONS, { 'nk-buy': (el) => NK.buyTap(el.dataset.good), 'nk-zh': () => NK.toggleZh(), 'nk-page': (el) => NK.toPage(el.dataset.cat), 'nk-turn': (el) => NK.turn(Number(el.dataset.d)) });

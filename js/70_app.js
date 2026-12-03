@@ -215,8 +215,9 @@ function sceneTick() {
 // under a shift — 黄 gone, the customers with him — and it could not be finished; a shift begun before closing runs to its end)
 // — and while the hero sits (2026-12-02, A8: そば処 drawn anew at 14:00 under him stood him up, 源三 gone from his counter): once he is up,
 // the next minute's tick (or a talk closing) draws it, as for anyone standing — not at once, over what his getting up was for (the door,
-// the shogi board's word, a thing's own doing)
-const sceneHeld = () => TALK.on() || (typeof HALL === 'object' && HALL.on()) || (typeof yh === 'object' && Boolean(yh.use));
+// the shogi board's word, a thing's own doing) — and while ねこの会's goods list or ねこ手帳 is open (2026-12-03: 猫島 drawn anew at 21:00
+// as みお goes shut either in the player's hands — route's closeModal)
+const sceneHeld = () => TALK.on() || (typeof HALL === 'object' && HALL.on()) || (typeof yh === 'object' && Boolean(yh.use)) || (typeof NK === 'object' && NK.held());
 function sceneMinute() {
   sceneTick();
   const yd = document.querySelector('#view .yard');

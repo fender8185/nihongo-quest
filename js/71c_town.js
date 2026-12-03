@@ -206,7 +206,7 @@ const TOWNEV = (() => {
     return out;
   }
   // what a place shows of the town now (its shops' doors, who stands where, the mark): drawn anew when it changes
-  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) + CRUISE.ennichi() : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : place === 'castle' || place === 'soba' ? SOBA.sig() : place === 'nekojima' ? NEKO.stallNow() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out; 白鷺城 and そば処しらさぎ: the shop serving (2026-12-01)
+  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) + CRUISE.ennichi() : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : place === 'castle' || place === 'soba' ? SOBA.sig() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out; 白鷺城 and そば処しらさぎ: the shop serving (2026-12-01)
   const festival = () => isOpen('ennichi', now());
   function castHtml(place) {
     return here(place).map(({ id, spot, host }) => { const size = T().CAST[id].size || 1, k = yScale(spot.Y) * size;

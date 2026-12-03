@@ -136,9 +136,12 @@ NKKIT = """const text = (e) => { if (!e) return ''; const q = e.cloneNode(true);
   const card = () => document.querySelector('.talk-card'), said = () => text(card() && card().querySelector('.talk-ja'));
   const replies = () => [...document.querySelectorAll('.talk-card [data-choose]')].map((x) => x.dataset.go + ':' + text(x));
   const on = async () => { const c = card(); document.querySelector('.talk').click(); await until(() => card() !== c, 2000); await wait(30); };
+  const press = (el) => { if (!el) throw new Error('nothing there to tap'); const q = el.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+    if (!hit || !el.contains(hit)) throw new Error('a finger at its middle lands on ' + (hit ? hit.tagName + '.' + hit.getAttribute('class') : 'nothing'));
+    hit.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); };   // a finger's tap: on what is there (an icon's or a drawing's part too)
   const stall = () => y() && y().querySelector('.use-btn[data-use="nkStall"]');
-  const visit = async () => { stall().click(); await until(() => card(), 6000); await wait(60); };
-  const pick = async (go) => { document.querySelector(`.talk-card [data-go="${go}"]`).click(); await wait(60); const me = said(); await on(); return me; };
+  const visit = async () => { press(stall()); await until(() => card(), 6000); await wait(60); };
+  const pick = async (go) => { press(document.querySelector(`.talk-card [data-go="${go}"]`)); await wait(60); const me = said(); await on(); return me; };
   const popup = () => document.querySelector('.got.nk-got');
   const shut = () => { TALK.close(); document.querySelectorAll('.got').forEach((g) => g.remove()); closeModal(); };
   const R = (e) => { if (!e) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };"""
@@ -146,6 +149,9 @@ TOUR9 = """const tour9 = (sid) => { CRUISE.skipTo('t9'); const t = TOWN.CRUISE.T
     state.cruise.on = { trip: 't9', step: k, stop: sid, place: 'nekojima', score: Object.fromEntries(t.stops.slice(0, k).flatMap((s) => s.lines.filter((l) => !Array.isArray(l)).map((l, j) => [s.id + '.' + j, 0]))) };
     saveState(); return CRUISE.bound('nekojima'); };"""
 SIZES = [(320, 568, True), (360, 640, True), (375, 667, True), (390, 844, True), (430, 932, True), (768, 1024, False), (1280, 800, False), (844, 390, True)]
+OVERRIDE = "const mm = window.matchMedia; window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : mm.call(window, q));"
+MOTION = FRESH.replace(OVERRIDE, "")   # the cats about walk (NEKO's strolls): motion as the page has it
+assert OVERRIDE in FRESH and MOTION != FRESH
 
 def test_the_stall_is_seen_off_the_boat(b):
     # spec §2: off 健二's boat at 12:00 (NEKO.ride from the harbour), on a 390 × 844 phone and at 1280 × 800, the stall's button is on the
@@ -169,13 +175,13 @@ def test_the_stall_is_seen_off_the_boat(b):
         assert r['errs'] == [], r
 
 def test_mio_is_there_10_to_21(b):
-    # spec §1.4, §2: みお behind her table 10:00–21:00 (12:00), a paper lantern hung at the table's corner by night (19:30), none by day; at
-    # 21:30 she is gone and the table packed under its cover (still there, still in the way); with t9's group on the island no stall at all,
-    # no みお, nothing in the way, no button (t9 as it was)
+    # spec §1.4, §2: みお behind her table 10:00–21:00 (12:00), a paper lantern hung at the table's corner by night (19:30), none in sight by
+    # day; at 21:30 she is gone and the table packed under its cover (still there, still in the way); with t9's group on the island no stall
+    # at all, no みお, nothing in the way, no button (t9 as it was)
     r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + TOUR9 + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       clean(5000); const look = () => { const s = y().querySelector('.nk-stall'), t = y().querySelector('.nk-table'), l = y().querySelector('.nk-lamp .nk-lantern');
         return { mio: Boolean(y().querySelector('.npc-mio')), stall: Boolean(s), open: Boolean(y().querySelector('.nk-stall.nk-open')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')),
-          lamp: Boolean(l), table: R(t), lampAt: R(l), btn: Boolean(stall()), blocks: walkBlocks('nekojima').length, opened: NK.stallOpen() }; };
+          lamp: Boolean(l && l.getBoundingClientRect().width > 0), table: R(t), lampAt: R(l), btn: Boolean(stall()), blocks: walkBlocks('nekojima').length, opened: NK.stallOpen() }; };
       await go('nekojima', 12); const noon = look(); await go('nekojima', 19.5, 'night'); const eve = look(); await go('nekojima', 21.5, 'night'); const late = look();
       await go('nekojima', 9); const morning = look();
       const bound = tour9('jinja'); await go('nekojima', 12); const tour = look();
@@ -201,7 +207,7 @@ def test_her_introduction_once_then_her_picks(b):
       const lines = []; for (let i = 0; i < 14 && card(); i++) { lines.push(said()); await on(); }
       await until(() => popup(), 3000); const got = text(popup() && popup().querySelector('.got-text')), art = Boolean(popup() && popup().querySelector('.got-art svg')), met = state.neko.met;
       popup().click(); await until(() => !popup(), 2000);
-      const npc = y().querySelector('.npc-mio'); npc.click(); await until(() => card(), 6000); await wait(60);
+      press(y().querySelector('.npc-mio')); await until(() => card(), 6000); await wait(60);
       const hello = said(), picks = replies(), at2 = [Math.round(yh.X), Math.round(yh.Y)], bye = await pick('bye'), last = said(); await on(); const after = Boolean(card());
       speakAs = realS; return JSON.stringify({ before, at, name, lines, got, art, met, today: todayStr(), hello, picks, at2, bye, last, after, spoken, front: NEKO.STALL && NEKO.STALL.front, errs }); })()"""))
     nk = json.loads(ev(b, "JSON.stringify(TOWN.NK)"))
@@ -228,7 +234,7 @@ def test_buying_the_goods(b):
       for (const g of NK.GOODS) {
         if (!document.querySelector('#modalRoot .nk-item')) NK.shop();
         const paid0 = yenSpent(), row = document.querySelector(`#modalRoot .nk-item[data-good="${g.id}"]`), price = text(row.querySelector('.mc-price')), rt = [...row.querySelectorAll('.mc-price small')].map((e) => e.textContent);
-        row.click(); await until(() => card(), 3000); await wait(40); const shut0 = !document.querySelector('#modalRoot .modal');
+        press(row); await until(() => card(), 3000); await wait(40); const shut0 = !document.querySelector('#modalRoot .modal');
         const order = said(); await on(); const keeper = said(), reading = [...card().querySelectorAll('.talk-ja rt')].map((e) => e.textContent), coins = paid0;
         await on(); await wait(150); const p = popup(), toastT = document.getElementById('toast').textContent;
         out[g.id] = { shut0, order, keeper, reading, rt, price, paid: yenSpent() - paid0, popup: p ? text(p.querySelector('.got-text')) : null, art: Boolean(p && p.querySelector('.got-art svg')), toast: toastT };
@@ -236,7 +242,7 @@ def test_buying_the_goods(b):
       }
       NK.shop(); const rows = Object.fromEntries([...document.querySelectorAll('#modalRoot .nk-item')].map((e) => [e.dataset.good, [e.disabled, text(e)]]));
       while (NK.treats() < 10) NK.buy('oyatsu'); const paid10 = yenSpent(); NK.shop(); const ten = document.querySelector('#modalRoot .nk-item[data-good="oyatsu"]'), tenOff = ten.disabled;
-      ten.click(); await until(() => card(), 3000); await wait(40); const fullOrder = said(); await on(); const fullLine = said(); await on(); const full = { order: fullOrder, line: fullLine, paid: yenSpent() - paid10, treats: NK.treats(), off: tenOff };
+      press(ten); await until(() => card(), 3000); await wait(40); const fullOrder = said(); await on(); const fullLine = said(); await on(); const full = { order: fullOrder, line: fullLine, paid: yenSpent() - paid10, treats: NK.treats(), off: tenOff };
       shut(); clean(0); state.neko.met = todayStr(); saveState(); NK.shop(); const none = { note: text(document.querySelector('#modalRoot .mc-none')), rows: [...document.querySelectorAll('#modalRoot .nk-item')].map((e) => e.disabled) };
       shut(); return JSON.stringify({ listed, title, purse, out, rows, full, none, errs }); })()"""))
     nk = json.loads(ev(b, "JSON.stringify({ nk: TOWN.NK, lines: NK.GOODS.map((g) => [g.id, NK.orderLine(g.id), NK.priceLine(g.id), YEN.reading(g.price)]) })"))
@@ -270,7 +276,7 @@ def test_the_notebook(b):
       clean(5000); state.neko.met = todayStr(); saveState(); await go('nekojima', 12);
       const page = () => document.querySelector('#modalRoot .nk-sheet'), cur = () => (page() || {}).dataset && page().dataset.cat;
       NK.book(); const tabs = [...document.querySelectorAll('#modalRoot .nk-tab')].map((t) => [t.dataset.cat, text(t)]), order = [cur()];
-      for (let i = 0; i < 12; i++) { document.querySelector('#modalRoot .nk-turn[data-d="1"]').click(); await wait(20); order.push(cur()); }
+      for (let i = 0; i < 12; i++) { press(document.querySelector('#modalRoot .nk-turn[data-d="1"]')); await wait(20); order.push(cur()); }
       const lastNext = document.querySelector('#modalRoot .nk-turn[data-d="1"]').disabled;
       const unmet = {}; for (const id of Object.keys(NK.CATS)) { NK.book(id); unmet[id] = { cat: cur(), text: text(page()), face: Boolean(page().querySelector('.nk-face svg')) }; }
       NK.saw('tora'); const met0 = (NK.book('tora'), { text: text(page()), fav: text(page().querySelector('.nk-fav')), face: Boolean(page().querySelector('.nk-face svg')), paws: page().querySelectorAll('.nk-paw').length, filled: page().querySelectorAll('.nk-paw.on').length });
@@ -279,7 +285,7 @@ def test_the_notebook(b):
       const more = { hate: [...page().querySelectorAll('.nk-hate [data-good]')].map((e) => e.dataset.good), tip: text(page().querySelector('.nk-tip dd')), done: Boolean(page().querySelector('.nk-tip .nk-ok')), fluff: text(page().querySelector('.nk-fluff')), family: page().querySelector('.nk-family') };
       NK.saw('ko3'); NK.GOODS.forEach((g) => NK.tried('ko3', g.id)); NK.book('ko3'); const ko3 = { fav: text(page().querySelector('.nk-fav')), hate: text(page().querySelector('.nk-hate')) };
       NK.saw('mike'); state.neko.home = [{ id: 'mike', on: '2026-12-03' }]; saveState(); NK.book('mike'); const home = text(page().querySelector('.nk-family .nk-fam'));
-      document.querySelector('#modalRoot .nk-tab[data-cat="kuro"]').click(); await wait(20); const tabbed = cur();
+      const kt = document.querySelector('#modalRoot .nk-tab[data-cat="kuro"]'); kt.scrollIntoView({ block: 'nearest', inline: 'nearest' }); press(kt); await wait(20); const tabbed = cur();
       shut(); return JSON.stringify({ tabs, order, lastNext, unmet, met0, fav, more: Object.assign(more, { family: Boolean(more.family) }), ko3, home, tabbed, names: TOWN.NADE.name, places: Object.fromEntries(Object.entries(NADE.CATS).map(([id, c]) => [id, TOWNEV.PLACE_NAME[c.place]])), tip: TOWN.NK.hints.tora[1][0], errs }); })()"""))
     ids = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori']
     plain = lambda s: __import__('re').sub(r'\{([^|}]+)\|[^}]+\}', r'\1', s)
@@ -358,6 +364,93 @@ def test_her_lines_reach_talkLines(b):
       return JSON.stringify({ n: want.length, missing, templ }); })()"""))
     assert r['n'] == 9 + 4 + 2 + 3 + 4 + 12 + 26 + 18 + 2 + 9 + 1, r['n']
     assert r['missing'] == [] and r['templ'] == [], r   # each as said, none with its placeholder
+
+def test_the_lantern_lights_in_place_at_18(b):
+    # R12 (the review): at 17:59 the lantern hangs out of sight; past 18:00 it is lit where the stall stands (NEKO's lampAt, at the
+    # island's pace) — the island not drawn anew for it (the same .yard, its sig the same), no cat moved
+    r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const all = () => JSON.stringify(Object.fromEntries(Object.keys(NEKO.CAT_AT).map((id) => [id, NEKO.where(id)])));
+      const look = () => { const l = y().querySelector('.nk-lamp .nk-lantern'); return { lit: Boolean(y().querySelector('.nk-stall.nk-lit')), shown: Boolean(l && l.getBoundingClientRect().width > 0) }; };
+      clean(5000); NEKO.setPace(0.001); await go('nekojima', 17.99, 'night'); const y0 = y(), cats0 = all(), sig0 = y().dataset.sig, before = look();
+      TOWNEV.clock = { h: 18.01, day: new Date(2026, 10, 10) }; sceneMinute(); await until(() => look().lit, 3000); await wait(50);
+      const after = Object.assign(look(), { same: y() === y0, cats: all() === cats0, sig: TOWNEV.sig('nekojima') === sig0 });
+      NEKO.setPace(1); return JSON.stringify({ before, after, errs }); })()"""))
+    assert r['before'] == {'lit': False, 'shown': False}, r   # 17:59: none in sight
+    assert r['after'] == {'lit': True, 'shown': True, 'same': True, 'cats': True, 'sig': True}, r   # 18:01: lit in place, nothing drawn anew
+    assert r['errs'] == [], r
+
+def test_a_strolled_cat_stays_where_it_is_when_the_island_is_drawn_anew(b):
+    # R12 (the review): クロ walks off to another spot of its own at 20:58 (NEKO.strollNow; the others held) and sits there; at 21:00 みお
+    # goes and the island is drawn anew (her table packed) — the same band, the same day: クロ is where it went, every cat where it was.
+    # One on its way as the island is drawn anew: at its way's end (a spot of its own), sat down
+    r = json.loads(ev(b, "(async () => { " + MOTION + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const all = () => JSON.stringify(Object.fromEntries(Object.keys(NEKO.CAT_AT).map((id) => [id, NEKO.where(id)])));
+      const hold = () => Object.keys(NEKO.CAT_AT).filter((o) => o !== 'kuro').forEach((o) => { const p = y().querySelector(`.land [data-fx="${NEKO.FX(o)}"]`); if (p) p.classList.add('nqt-held'); });
+      const send = async () => { for (let i = 0; i < 60; i++) { if (NEKO.strollNow('kuro')) return true; await wait(100); } return false; };
+      const anew = async () => { const old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() && y() !== old, 6000); await wait(80); };
+      clean(5000); await go('nekojima', 20.97); NEKO.setPace(0.1); hold(); const y0 = y(), from = NEKO.where('kuro');
+      const began = await send(); await until(() => NEKO.poseOf('kuro') !== 'walk', 20000); await wait(50); const there = NEKO.where('kuro'), before = all();
+      TOWNEV.clock = { h: 21.0, day: new Date(2026, 10, 10) }; sceneMinute(); await until(() => y() && y() !== y0, 6000); await wait(80);
+      const after = { redrawn: y() !== y0, at: NEKO.where('kuro'), same: all() === before, pose: NEKO.poseOf('kuro'), mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')) };
+      hold(); const began2 = await send(); await wait(150); const mid = NEKO.where('kuro'), walking = NEKO.poseOf('kuro'); await anew();
+      const k = NEKO.where('kuro'), end = { at: k, pose: NEKO.poseOf('kuro'), spot: NEKO.SPOTS.kuro.some((q) => q[0] === k[0] && q[1] === k[1]) };
+      NEKO.setPace(1); return JSON.stringify({ began, from, there, after, began2, mid, walking, end, errs }); })()"""))
+    assert r['began'] and r['there'] != r['from'], r   # it went
+    a = r['after']
+    assert a['redrawn'] and not a['mio'] and a['packed'], r   # 21:00: drawn anew, みお gone, her table packed
+    assert a['at'] == r['there'] and a['same'] and a['pose'] != 'walk', r   # where it went, every cat where it was
+    assert r['began2'] and r['walking'] == 'walk', r   # on its way again
+    e = r['end']
+    assert e['spot'] and e['pose'] == 'sit' and e['at'] != r['mid'], r   # drawn anew on its way: at its way's end, sat down
+    assert r['errs'] == [], r
+
+def test_the_goods_list_and_the_notebook_hold_the_island_as_mio_goes(b):
+    # the review (⚠️): at 21:00 みお goes and 猫島 is drawn anew — not while her goods list or the notebook is open (route's closeModal shut
+    # either in the player's hands): the island waits, and is drawn anew at the next minute once it is shut. The 嚕貓 card is not held: drawn
+    # anew behind it, it stays open and its cat answers 「またね」 on the island drawn anew
+    r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const tick = async (h) => { TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; sceneMinute(); await wait(400); }, out = {};
+      for (const what of ['shop', 'book']) {
+        clean(5000); state.neko.met = todayStr(); NK.saw('tora'); saveState(); await go('nekojima', 20.98); const y0 = y();
+        if (what === 'shop') NK.shop(); else NK.book('tora');
+        await tick(21.0); const held = { same: y() === y0, open: Boolean(document.querySelector('#modalRoot .modal')), mio: Boolean(y().querySelector('.npc-mio')) };
+        press(document.querySelector('#modalRoot .modal-head [data-act="close-modal"]')); await tick(21.02);
+        out[what] = { held, after: { redrawn: y() !== y0, mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')) } };
+      }
+      clean(5000); await go('nekojima', 20.98); const y0 = y(); NADE.open(y(), 'kuro'); await until(() => document.querySelector('.nade-card'), 3000);
+      const fx = []; new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.dataset && e.dataset.fx === 'njKuro' && e.classList.length) fx.push([...e.classList].join('.')); })).observe(document.getElementById('view'), { attributes: true, attributeFilter: ['class'], subtree: true });
+      await tick(21.0); const nade = { redrawn: y() !== y0, open: Boolean(document.querySelector('.nade-card')) };
+      press(document.querySelector('.nade-ok')); await wait(400); nade.answered = fx.slice(); nade.shut = !document.querySelector('.nade-card');
+      return JSON.stringify({ out, card: nade, errs }); })()"""))
+    for what in ('shop', 'book'):
+        o = r['out'][what]
+        assert o['held'] == {'same': True, 'open': True, 'mio': True}, (what, o)   # held while open: not drawn anew, みお still there
+        assert o['after'] == {'redrawn': True, 'mio': False, 'packed': True}, (what, o)   # shut: drawn anew at the next minute
+    c = r['card']
+    assert c['redrawn'] and c['open'] and c['shut'] and any(f.startswith('nj-') for f in c['answered']), r   # the card holds over it; answered on the new island
+    assert r['errs'] == [], r
+
+def test_the_notebooks_tab_and_bar_hold_at_every_size(b):
+    # the review: at the eight sizes, opened at a page in the middle (みかん) and after a › tap (ぎん), the page's tab is inside the row of
+    # tabs (in sight: on a tablet, a laptop its row scrolled to its end); and its bar (‹ tabs ›) stays where it is between a page as full as
+    # a page gets (ぎん: adopted, all found), a sparse one (ミケ) and one never met (しお) — 中文 off and on
+    measure = """(async () => { const R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
+      const tabIn = () => { const row = R(document.querySelector('#modalRoot .nk-tabs')), t = R(document.querySelector('#modalRoot .nk-tab.on')); return t[0] >= row[0] - 0.5 && t[2] <= row[2] + 0.5; };
+      const bar = () => R(document.querySelector('#modalRoot .nk-bar'))[1], out = {};
+      closeModal(); NK.book('chatora'); await new Promise((q) => setTimeout(q, 40)); out.mid = [tabIn(), document.querySelector('#modalRoot .nk-tab.on').dataset.cat];
+      const nx = document.querySelector('#modalRoot .nk-turn[data-d="1"]'), q = nx.getBoundingClientRect(), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); if (hit && nx.contains(hit)) hit.click();
+      await new Promise((q) => setTimeout(q, 40)); out.next = [tabIn(), document.querySelector('#modalRoot .nk-tab.on').dataset.cat];
+      for (const zh of [false, true]) { const ys = []; for (const id of ['hai', 'mike', 'minato']) { closeModal(); NK.book(id); if (zh) NK.toggleZh(); await new Promise((q) => setTimeout(q, 30)); ys.push(bar()); } out[zh ? 'zh' : 'ja'] = ys; }
+      closeModal(); return JSON.stringify(out); })()"""
+    steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + FRESH + NKKIT + """ clean(5000); state.neko.met = todayStr(); ['hai', 'mike', 'chatora', 'tora'].forEach((c) => NK.saw(c));
+        Object.assign(state.neko.bond.hai, { paws: 4, fav: true, hate: true, cond: true, hints: 2, fluff: 12 }); state.neko.home = [{ id: 'hai', on: '2026-12-31' }]; saveState(); await go('nekojima', 12); return 1; })()""")]
+    for w, h, mobile in SIZES:
+        steps += [("metrics", (w, h, mobile)), ("eval", measure)]
+    out = [json.loads(x) for x in b.run(steps, timeout=180)[1:]]
+    for (w, h, _), x in zip(SIZES, out):
+        assert x['mid'] == [True, 'chatora'] and x['next'] == [True, 'hai'], (w, h, 'its tab out of sight', x)
+    for (w, h, _), x in zip(SIZES, out):
+        assert len(set(x['ja'])) == 1 and len(set(x['zh'])) == 1, (w, h, 'the bar moved between pages', x)
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
