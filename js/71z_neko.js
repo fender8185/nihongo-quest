@@ -47,12 +47,21 @@ const NEKO = (() => {
     hai: [1118, STEPS.top - 2, 0.7, -1], hachi: [842, 132, 0.66, 1], ko1: [584, 270, 0.86, 1], ko2: [630, 278, 0.82, -1], ko3: [676, 272, 0.82, 1] };
   // the six on the ground about the island (2026-12-02, spec §4): their spots — home first (CAT_AT, in its own pose), then two of their own
   // on the open concrete, sat on or curled up asleep there: [x, y, pose, facing]. Clear of the bench, the crates and the bollards, of 健二's
-  // spot by his boat and where the hero comes up off it, and 60 px and more from any other cat's
+  // spot by his boat and where the hero comes up off it, and 60 px and more from any other cat's — and from ねこの会's stall (2026-12-03:
+  // みかん's by the landing, where its table stands now, moved to the left of where the hero comes off the boat)
   const home = (id) => [CAT_AT[id][0], CAT_AT[id][1], 'home', CAT_AT[id][3]];
   const SPOTS = { kuro: [home('kuro'), [880, 296, 'sit', -1], [1040, 334, 'curl', -1]], shiro: [home('shiro'), [1130, 290, 'sit', -1], [930, 346, 'curl', 1]],
-    chatora: [home('chatora'), [60, 338, 'curl', 1], [236, 330, 'sit', 1]], ko1: [home('ko1'), [600, 336, 'sit', 1], [324, 266, 'curl', 1]],
+    chatora: [home('chatora'), [60, 338, 'curl', 1], [150, 356, 'sit', 1]], ko1: [home('ko1'), [600, 336, 'sit', 1], [324, 266, 'curl', 1]],
     ko2: [home('ko2'), [668, 334, 'curl', -1], [420, 352, 'sit', -1]], ko3: [home('ko3'), [740, 268, 'sit', 1], [512, 330, 'curl', -1]] };
   const ARRIVE = [[BOAT.x - 604, 126], [BOAT.x - 584, 96]];   // off the boat onto the quay's edge, a few steps up it
+  // ねこの会's stall (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §2): its folding table down at the front
+  // of the quay by the landing, right of where the hero comes up off the boat — on a 390 phone in sight as he steps off it, under 健二 and
+  // clear of him; the cats' spots, the bench, the low crates and the bollards 60 px and more from it. x0–x1 its ends, foot its front feet,
+  // top its top; block: where none walks (its table, in the hero's units — みお's place behind it kept out of it and of yRoute's margin round
+  // it, so a walk of hers home ends there); front: where the hero stands to be served (left of its end, clear of its lantern)
+  const STALL = { x0: 234, x1: 302, foot: 360, top: 334 };
+  STALL.block = [STALL.x0 - 604, STALL.x1 + 4 - 600, 370 - STALL.foot - 4, 370 - STALL.foot + 10];
+  STALL.front = [STALL.x0 - 630, 370 - STALL.foot + 8];
 
   // ---- the sea, the far shore, the hill ----
   function sea() {
@@ -207,6 +216,44 @@ const NEKO = (() => {
       <path d="M${lx - 11} ${b - 42} L${lx} ${b - 51} L${lx + 11} ${b - 42} Z" ${C('#a8a49a')}/><circle cx="${lx}" cy="${b - 52}" r="2" ${C('#9a968c')}/>`; };
     return `${bank(-1)}${bank(1)}${steps}<rect x="${x - 62}" y="${top - 4}" width="124" height="6" ${C('#bdb9ae')}/><path d="M${x - 62} ${top + 1.6} H${x + 62}" stroke="#2b1c12" stroke-opacity=".16" stroke-width="1.4"/>
       ${hk}${torii}${statue(L, 1)}${statue(R, -1)}${lantern(LANTERN)}`;
+  }
+
+  // ---- ねこの会's stall (2026-12-03, spec §2): a folding table under a cream cloth with a paw printed on its front, set out with the goods —
+  // the little sign 「ねこの会」 on its stand (a cat's ears on it), a teaser in a cup, a jar of treat sticks, a cardboard box, a bell ball —
+  // みお behind it (drawn as the town's people are: castHtml, her hours); by night (18–21) a paper lantern hung from a bamboo pole at its left
+  // corner, lit; out of her hours the table packed under a blue sheet tied round, no one there; on a tour none of it (t9's island as it
+  // was). Its own layer, in front of her (by its feet), one with the hero and the cats. stallNow: '' (a tour), 'packed', 'open', 'lamp' ----
+  const stallNow = () => (touring() ? '' : !NK.stallOpen() ? 'packed' : TOWNEV.now() >= 18 ? 'lamp' : 'open');
+  function stall() {
+    const st = stallNow(); if (!st) return '';
+    const { x0, x1, foot, top } = STALL, hem = foot - 8, m = (x0 + x1) / 2, at = (k, y) => `translate(${f(x0 + k)} ${f(top + y)})`;
+    const shadow = groundShade(m, foot + 1, (x1 - x0) / 2 + 6, 3), legs = `<path d="M${x0 + 4} ${hem - 2} V${foot} M${x1 - 4} ${hem - 2} V${foot}" ${S('#8a8a92')} stroke-width="2"/>`;
+    if (st === 'packed') {   // under its sheet, a rope round it; the goods a lump under it
+      const sheet = `M${x0 - 3} ${foot - 1.6} L${x0 - 2} ${top - 1} Q${x0 - 1} ${top - 8} ${x0 + 12} ${top - 9} Q${x0 + 24} ${top - 16} ${x0 + 38} ${top - 12} Q${x0 + 52} ${top - 15} ${x1 - 6} ${top - 8} Q${x1 + 1} ${top - 6} ${x1 + 2} ${top - 1} L${x1 + 3} ${foot - 1.6} Q${m} ${foot + 0.6} ${x0 - 3} ${foot - 1.6} Z`;
+      return landProp(370 - foot, `<g class="nk-stall nk-packed">${shadow}<g class="nk-table">${legs}<path d="${sheet}" ${C('#4f78a6')}/><path d="M${x1 - 18} ${top - 10} Q${x1 - 10} ${top + 6} ${x1 - 14} ${foot - 2} H${x1 + 3} L${x1 + 2} ${top - 1} Q${x1 + 1} ${top - 6} ${x1 - 6} ${top - 8} Z" ${shade('.16')}/>
+        <path d="M${x0 + 8} ${top - 6} q2 10 -1 ${hem - top + 4} M${x0 + 30} ${top - 12} q-3 14 2 ${hem - top + 8}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.2"/>
+        <path d="M${x0 + 14} ${top - 11} V${foot - 1} M${x1 - 16} ${top - 9} V${foot - 1} M${x0 - 2.4} ${top + 10} Q${m} ${top + 13} ${x1 + 2.4} ${top + 10}" fill="none" ${S('#d8c08a')} stroke-width="1.4"/></g></g>`, null, [x0 - 6, top - 20, x1 + 6, foot + 5]);
+    }
+    const scallops = Array.from({ length: 10 }, (_, i) => { const a = x1 + 1 - (i * (x1 - x0 + 2)) / 10, b = a - (x1 - x0 + 2) / 10; return `Q${f((a + b) / 2)} ${hem + 3.4} ${f(b)} ${hem}`; }).join(' ');
+    const table = `<g class="nk-table">${legs}<path d="M${x0 - 1} ${top} L${x0 + 3} ${top - 4} H${x1 - 3} L${x1 + 1} ${top} Z" ${C('#fbf6ea')}/>
+      <path d="M${x0 - 1} ${top} H${x1 + 1} V${hem} ${scallops} Z" ${C('#f1e5cc')}/><path d="M${x1 - 12} ${top} H${x1 + 1} V${hem} Q${x1 - 2.6} ${hem + 3.4} ${x1 - 5.8} ${hem} L${x1 - 12} ${hem} Z" ${shade('.08')}/>
+      <path d="M${x0 - 1} ${top + 1.6} H${x1 + 1}" stroke="#2b1c12" stroke-opacity=".12" stroke-width="1.2"/>
+      <g transform="translate(${f(m - 6)} ${f((top + hem) / 2 + 2)})" ${C('#e2a493')}><ellipse cx="0" cy="1.2" rx="4.6" ry="3.6"/><circle cx="-4.9" cy="-4" r="1.6"/><circle cx="-1.7" cy="-6.2" r="1.7"/><circle cx="1.7" cy="-6.2" r="1.7"/><circle cx="4.9" cy="-4" r="1.6"/></g></g>`;
+    // on it, left to right: the sign (its board with ears, its two feet), the teaser in its cup, the jar of sticks, the box, the ball
+    const sign = `<g class="nk-sign" transform="${at(2, -15)}"><path d="M2 11 l-1.4 3.2 M20 11 l1.4 3.2" ${S('#8a6e50')} stroke-width="1.2"/><path d="M1.6 2.6 L3.4 -2 L6.6 1.4 H15.4 L18.6 -2 L20.4 2.6 V11 H1.6 Z" ${C('#fffaf0')} stroke="#5f9a8c" stroke-width=".9"/>
+        <text x="11" y="8.9" text-anchor="middle" font-size="5.2" font-weight="800" ${C('#2f5a52')} font-family="'Hiragino Maru Gothic ProN', 'Zen Maru Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif">ねこの会</text></g>`;
+    const teaser = `<g transform="${at(29, -2)}"><path d="M-0.4 -5 L-3.4 -24" ${S('#e2c79e')} stroke-width="1"/>${[[-5.6, -27.4, -30], [-3.4, -28.6, 0], [-1.4, -27.2, 30]].map(([x, y, a], i) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry="3.6" transform="rotate(${a} ${x} ${y})" ${C(i === 1 ? '#f6d04a' : '#f08ab0')}/>`).join('')}
+        <path d="M-2.8 -6 H2.8 L2.2 0 H-2.2 Z" ${C('#5f9a8c')}/></g>`;
+    const jar = `<g transform="${at(36, -2)}">${[['#f0a040', -1.6, -4], ['#e88aa0', 0, 0], ['#5ab0a8', 1.6, 4]].map(([c, x, a]) => `<rect x="${x - 0.7}" y="-12.4" width="1.4" height="9.4" rx=".5" transform="rotate(${a} ${x} -3)" ${C(c)}/>`).join('')}
+        <rect x="-3" y="-6" width="6" height="6" rx="1.2" ${C('#d6e8ec')} fill-opacity=".85"/><path d="M-2.2 -5 v4" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/></g>`;
+    const box = `<g transform="${at(43, -2)}"><path d="M0 -9 L-2.6 -12.4 L1.4 -12 Z M13 -9 L15.8 -12 L11.8 -12.2 Z" ${C('#d8a86a')}/><rect x="0" y="-9.4" width="13" height="9.4" ${C('#c8955a')}/><path d="M0.6 -9.4 H12.4 L11.6 -7.6 H1.4 Z" ${C('#7a5232')}/>
+        <path d="M6.5 -7.6 V0" stroke="#e8d3a8" stroke-width="1.4"/><rect x="0" y="-1.4" width="13" height="1.4" ${shade('.14')}/></g>`;
+    const ball = `<g transform="${at(61, -5)}"><circle r="3.4" ${C('#e2574c')}/><path d="M-2.6 -1.6 A3 3 0 0 1 0.4 -3" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/><circle cx="2.4" cy="-3.2" r="1.5" ${C('#e6c23a')}/></g>`;
+    const lamp = st === 'lamp' ? `<g class="nk-lamp"><path d="M${x0 + 1.5} ${top - 1} V${top - 40} H${x0 + 9} V${top - 37}" fill="none" ${S('#c9b07a')} stroke-width="1.4"/>
+        <circle class="glow" cx="${x0 + 9}" cy="${top - 29}" r="20" fill="url(#glw)"/><rect x="${x0 + 6.4}" y="${top - 37}" width="5.2" height="1.6" rx=".6" ${C('#2b2b33')}/>
+        <g class="nk-lantern"><path d="M${x0 + 4.6} ${top - 35.4} Q${x0 + 3.4} ${top - 29} ${x0 + 4.6} ${top - 22.6} H${x0 + 13.4} Q${x0 + 14.6} ${top - 29} ${x0 + 13.4} ${top - 35.4} Z" ${hc('#d0453c', '#ff9466')}/>
+        <path d="M${x0 + 4.2} ${top - 31.4} H${x0 + 13.8} M${x0 + 4} ${top - 27} H${x0 + 14}" stroke="#7a2a20" stroke-opacity=".35" stroke-width=".7"/><rect x="${x0 + 6.4}" y="${top - 22.8}" width="5.2" height="1.6" rx=".6" ${C('#2b2b33')}/></g></g>` : '';
+    return landProp(370 - foot, `<g class="nk-stall nk-open">${shadow}${table}<g class="nk-goods">${sign}${teaser}${jar}${box}${ball}</g>${lamp}</g>`, null, [x0 - 6, top - 44, x1 + 6, foot + 5]);
   }
 
   // ---- the cats (grown from 湯けむり通り's on ゆかた屋's step): a coat — { c: its colour, m: its stripes (a tabby's), w: its muzzle,
@@ -389,6 +436,7 @@ const NEKO = (() => {
       </svg>
       ${benchProps(BENCH.x, BENCH.y, BENCH.foot, BENCH.w)}
       ${HAKO.map(([x, c]) => landProp(370 - HAKO_TOP - 22, `${groundShade(x + 20, HAKO_TOP + 23, 22, 2.4)}${crate(x, HAKO_TOP, c, 1)}`, null, [x - 2, HAKO_TOP - 2, x + 42, HAKO_TOP + 26])).join('')}
+      ${stall()}
       ${front}
       ${yHeroHtml()}
       ${TOWNEV.castHtml('nekojima')}
@@ -424,9 +472,11 @@ const NEKO = (() => {
   // what stands in the way on the quay (WALK_BLOCK.nekojima): the bench, its foot to a little behind it (as the park's), and the two low
   // crates — [X0, X1, Y0, Y1] in the hero's units; and the same for the cats' ways, the ground behind each kept clear up to a little past
   // where its top is seen (B11: one passing just behind them walked along their tops, its paws hidden behind them; the hero, a head
-  // taller, is seen standing behind them)
+  // taller, is seen standing behind them). ねこの会's stall (2026-12-03) stands in the way too while it is on the quay (blocks: not on a tour),
+  // the cats kept off behind its table up to past its goods
   const BLOCKS = [[BENCH.x - 604, BENCH.x + BENCH.w + 4 - 600, BENCH.foot - 6, BENCH.foot + 12], [HAKO[0][0] - 604, HAKO[1][0] + 44 - 600, 370 - HAKO_TOP - 22 - 4, 370 - HAKO_TOP - 22 + 16]];
-  const TOPS = BLOCKS.map(([x0, x1, y0], i) => [x0, x1, y0, 370 - [BENCH.y - 26, HAKO_TOP][i] + 8]);   // the bench's back, the crates' tops
+  const TOPS = BLOCKS.map(([x0, x1, y0], i) => [x0, x1, y0, 370 - [BENCH.y - 26, HAKO_TOP][i] + 8]).concat([STALL.block.slice(0, 3).concat(370 - (STALL.top - 14) + 8)]);   // the bench's back, the crates' tops, the stall's goods
+  const blocks = () => (stallNow() ? BLOCKS.concat([STALL.block]) : BLOCKS);
   // on the island's open ground: where the hero may walk, not in (nor by: yRoute's margin round them) what stands there, off those tops
   const onGround = ([x, y]) => { const X = x - 600, Y = 370 - y; return Math.abs(X) <= ycam.YW / 2 - 20 && Y >= 12 && Y <= walkTop('nekojima', X) && !walkBlocks('nekojima').concat(TOPS).some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])); };
   // 30 px and more from every other cat on the ground but those (where each is and where it is going)
@@ -621,25 +671,29 @@ const NEKO = (() => {
     toast('健二的漁船：導覽的最後，大家一起坐這艘船回みなと漁港。', 3600);
   }
   const shutSay = () => (sailed() ? '猫島只能坐健二的船去：10:00〜21:00 到漁港找他。' : '猫島只能坐船去。');
+  // ねこの会's stall tapped (PLACE_USE nkStall): みお there, her talk (NK); packed up, when she is there
+  const stallTap = (yard) => (NK.stallOpen() ? NK.talk(yard) : toast('ねこの会的攤位收起來了：みお 10:00〜21:00 在這裡擺攤。', 3600));
   // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, BELL, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
     COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
     SPOTS, where, mount, strollNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // the cats about (2026-12-02): strollNow and setPace for tests
     poseOf: (id) => (CAT_AT[id] ? look(id).pose : null),   // an island cat's pose now (home, sit, curl, walk; NADE: a sleeper opens asleep), else null
-    BLOCKS, route,   // what stands in the way on the quay; a cat's way between two spots, round it and off the crates' and the bench's tops (tests)
+    BLOCKS, blocks, route,   // what stands in the way on the quay (blocks: now, the stall's table with them off a tour); a cat's way between two spots, round it and off the crates' and the bench's tops (tests)
+    STALL, stallNow, stallTap,   // ねこの会's stall (2026-12-03): where it stands, how it is now ('' on a tour, packed, open, lamp), tapped
     html, away, open, off, met, ride, ask, boatTap, shutSay, lines };
 })();
 
 // ---- the stone steps up to the shrine: a way up off the quay (FLIGHTS, 2026-12-02, A5) — to its bell on the top step and down again ----
 FLIGHTS.nekojima = [{ x: NEKO.STEPS.x - 600, w0: NEKO.STEPS.w0, w1: NEKO.STEPS.w1, foot: 370 - NEKO.F, top: 370 - NEKO.STEPS.top }];
-// ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's) and the two low crates (NEKO.BLOCKS) ----
-WALK_BLOCK.nekojima = NEKO.BLOCKS;
+// ---- what stands in the way on the quay: the bench (its foot to a little behind it, as the park's), the two low crates, and ねこの会's
+// stall while it is on the quay (NEKO.blocks: not on a tour, 2026-12-03) ----
+Object.defineProperty(WALK_BLOCK, 'nekojima', { enumerable: true, configurable: true, get: () => NEKO.blocks() });
 
 // ---- the things to use on 猫島 (spec §2.3): each cat (its own doing: purring, a meow, a yawn, a slow blink, rolling over, turning its
 // head away, waking, batting, pouncing, tumbling), the bench, the seawall and the low crates (sat on — a meal on the pier: eat), the
-// shrine (a bow, its bell), the sign (read), 健二's boat (back to みなと with him). 2026-12-02 (嚕貓; v2, spec §1.1): each cat within reach
-// opens its close-up (NADE) as the hero gets to it — no greeting first, no word, no toast; its doing (fxc) answers 「またね」 and comes
+// shrine (a bow, its bell), the sign (read), 健二's boat (back to みなと with him), ねこの会's stall (2026-12-03: みお's talk). 2026-12-02 (嚕貓;
+// v2, spec §1.1): each cat within reach opens its close-up (NADE) as the hero gets to it — no greeting first, no word, no toast; its doing (fxc) answers 「またね」 and comes
 // unasked now and then; the grey one walks off (nj-away) once it leaves its close-up; the tuxedo up on the roof is out of reach and keeps
 // its tap ----
 PLACE_USE.nekojima = (() => {
@@ -694,5 +748,8 @@ PLACE_USE.nekojima = (() => {
       toast: '貓神社：島上的漁夫把貓當成守護神，祈求大漁和出海平安。兩邊不是狛犬，是一對石頭刻的貓（狛猫）；祠前放著大家供奉的小招財貓。' },
     { id: 'fuda', name: '牌子', box: [SIGN[0] - 4, SIGN[1] - 4, SIGN[0] + SIGN[2] + 4, SIGN[1] + SIGN[3] + 4], kind: 'do', go: [SIGN[0] + SIGN[2] / 2 - 600, 124], back: 1, pose: 'look', say: 'えさは だめ…',
       toast: '手寫的牌子：「ねこに えさを あげないで ください」——請不要餵貓。' },
-    { id: 'fune', name: '健二的船', box: [BOAT.x - 62, BOAT.y - 56, BOAT.x + 62, F - 2], kind: 'do', go: NEKO.ARRIVE[0].slice(), back: 1, pose: 'look', open: (y) => NEKO.boatTap(y) }];
+    { id: 'fune', name: '健二的船', box: [BOAT.x - 62, BOAT.y - 56, BOAT.x + 62, F - 2], kind: 'do', go: NEKO.ARRIVE[0].slice(), back: 1, pose: 'look', open: (y) => NEKO.boatTap(y) },
+    // ねこの会's stall (2026-12-03, spec §2): its table and its goods (みお behind it takes a tap on her as hers: TOWNEV.talk) — the hero to
+    // the front of its table, turned to it, the bell of the ball on it, her talk; there but on a tour (packed up: a word of her hours)
+    { id: 'nkStall', name: 'ねこの会', box: [NEKO.STALL.x0 - 4, NEKO.STALL.top - 32, NEKO.STALL.x1 + 2, NEKO.STALL.foot + 4], kind: 'do', go: NEKO.STALL.front.slice(), snd: 'suzu', when: () => Boolean(NEKO.stallNow()), open: (y) => NEKO.stallTap(y) }];
 })();

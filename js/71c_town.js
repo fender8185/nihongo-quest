@@ -199,13 +199,14 @@ const TOWNEV = (() => {
     const out = [];
     Object.keys(T().CAST).forEach((id) => {
       const w = waitingFor(id, place), host = Boolean(w), at = host ? { place, spot: w.spot } : whereIs(id, now(), today());
-      const gone = (!host && T().CAST[id].away && state.town.done[T().CAST[id].away]) || CRUISE.away(id, place, host);   // away from the town now (陽菜 in Tokyo): only back for an event of theirs; 高橋 out with the cruise's passengers (an event of his waits for him)
+      const gone = (!host && T().CAST[id].away && state.town.done[T().CAST[id].away]) || CRUISE.away(id, place, host)   // away from the town now (陽菜 in Tokyo): only back for an event of theirs; 高橋 out with the cruise's passengers (an event of his waits for him)
+        || (T().CAST[id].own === 'NK' && typeof NK === 'object' && !NK.stallOpen());   // みお (2026-12-03): only while ねこの会's stall is out — none on a tour (t9's 猫島 as it was)
       if (at && at.place === place && !gone && (host || seen(id) || SEEN_UNMET.includes(place) || NEKO.met(id, place)) && T().SPOTS[place] && T().SPOTS[place][at.spot]) out.push({ id, spot: T().SPOTS[place][at.spot], host });   // 健二 at the harbour once t9 is done, met on it (ruling R8)
     });
     return out;
   }
   // what a place shows of the town now (its shops' doors, who stands where, the mark): drawn anew when it changes
-  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) + CRUISE.ennichi() : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : place === 'castle' || place === 'soba' ? SOBA.sig() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out; 白鷺城 and そば処しらさぎ: the shop serving (2026-12-01)
+  const sig = (place) => (place === 'town' ? TOWN_SHOPS.map((x) => shopState(x[6])).join() : place === 'shrine' ? String(isOpen('ennichi', now())) + CRUISE.ennichi() : place === 'chinadori' ? String(isOpen('dori', now())) : place === 'harbor' ? ICHIBA.sig() : place === 'yudori' ? YUDORI.sig() : place === 'washitsu' ? RYOKAN.sig() : place === 'castle' || place === 'soba' ? SOBA.sig() : place === 'nekojima' ? NEKO.stallNow() : '') + '|' + here(place).map((p) => p.id + (p.host ? '!' : '')).join();   // the harbour: its 朝市 standing, みなと寿司's noren out; 白鷺城 and そば処しらさぎ: the shop serving (2026-12-01)
   const festival = () => isOpen('ennichi', now());
   function castHtml(place) {
     return here(place).map(({ id, spot, host }) => { const size = T().CAST[id].size || 1, k = yScale(spot.Y) * size;
@@ -266,6 +267,7 @@ const TOWNEV = (() => {
   function talk(el) {
     const id = el.dataset.npc, yard = el.closest('.yard'), p = yard && here(yard.dataset.place).find((x) => x.id === id);
     if (!p) { if (yard) { toast(`${T().CAST[id].name}已經離開了。`); route(); } return; }   // gone home since the place was drawn
+    if (T().CAST[id].own === 'NK' && typeof NK === 'object' && !p.host) { NK.visit(yard); return; }   // みお (2026-12-03): as her stall is — the hero to the front of its table, her own talk (NK)
     primeTtsPlayer(); setTimeout(() => { if (!TALK.on()) stopSilence(); }, 6000);   // still inside the tap: the voice player kept awake through the walk over, or an iPhone refuses their first line (2026-11-12, the user: 小春 said nothing) — no talk after all: let go
     const a = p.spot, w = p.host && waitingFor(id, yard.dataset.place), e = w && w.ev;
     const ended = () => { finish(e.id); toast(`完成「${e.title}」・言靈 +10`, 3200); route(); };   // drawn anew: its shop open, the mark gone
@@ -596,6 +598,7 @@ function talkLines() {
   DIARY.PAGES.forEach((p) => add('granny', DIARY.said(p)));
   add('hero', TOWNEV.DROP_BY[0]); CRUISE.lines(add); YEN.lines(add); CLASS.lines(add); CHINA.lines(add); WORK.lines(add); RIDE.lines(add);   // the cruise's, buying with 円, 日本語教室's かるた and singing
   if (typeof NEKO === 'object') NEKO.lines(add);   // 健二's boat over to 猫島 and back (2026-12-01)
+  if (typeof NK === 'object') NK.lines(add);   // みお at ねこの会's stall on 猫島, the goods bought there, the cats' hints, a cat taken home (2026-12-03)
   if (typeof SOBA === 'object') SOBA.lines(add);   // 源三 at his shogi board in そば処しらさぎ (2026-12-01)
   if (typeof YUDORI === 'object') add('hero', YUDORI.BUY);   // buying a 浴衣 at ゆかた屋 (2026-11-25)
   if (TOWN.ONSEN && TOWN.ONSEN.welcome) add('akari', TOWN.ONSEN.welcome[0]);   // 湯の花's ようこそ, the first time (2026-11-23)

@@ -636,6 +636,41 @@ body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is 
 .mc-none { margin: 0 0 8px; font-size: 13px; color: var(--fg-3); }
 /* らいらいけん's wall menu on a card (RAIRAI.card, 2026-11-26, test.4): a menu to read, nothing to buy — its rows no buttons */
 .rr-menu .mc-item { cursor: default; } .rr-menu .mc-item:hover { border-color: #e6dac4; }
+/* ねこの会's stall (NK, 2026-12-03): its goods list in the menus' rows — a kept good had says もってる (no tap), the treats held their count;
+   compact rows on a short screen, two columns on a phone held sideways (every row in sight from the start) */
+.nk-shop .mc-item.nk-kept:disabled { opacity: .8; } .nk-have { justify-self: end; font-size: 14px; font-weight: 800; color: #3f8a74; }
+.nk-shop .mc-pic { position: relative; } .nk-held { position: absolute; right: -6px; top: -4px; padding: 0 5px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 800; line-height: 1.5; color: #fff; background: #5f9a8c; box-shadow: 0 0 0 2px #fffdf6; }   /* the treats held: a badge on their picture */
+.modal-head:has(.nk-top) :is(.modal-title, .mc-purse, .zh-btn) { white-space: nowrap; }   /* the title, the wallet and 中文 each on one line */
+@media (max-width: 360px) { .modal-head:has(.nk-top) { gap: 6px; padding-left: 14px; padding-right: 12px; } .nk-top { gap: 6px; } }
+@media (max-height: 700px) { .nk-shop .mc-item { grid-template-columns: 44px 1fr auto; padding-top: 4px; padding-bottom: 4px; } .nk-shop .mc-pic { width: 44px; height: 44px; } }
+@media (max-height: 500px) { .nk-shop .mc-list { grid-template-columns: 1fr 1fr; } }
+/* the ねこ手帳: up in its head, under its title, ‹ › and a tab a cat between them (a row that scrolls) — in sight whatever the page; the page
+   as paper whatever the theme: the cat's face, its name and place, five paws, the day it came home, its rows (a good's picture, ？？？ not
+   yet found; her hint across the page's width), 中文 under each line on a tap; a phone held sideways: the face and name beside the rows */
+.modal-head:has(.nk-bar) { flex-wrap: wrap; row-gap: 8px; }
+.nk-bar { order: 5; flex: 1 0 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 6px; }
+.nk-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px; scrollbar-width: none; } .nk-tabs::-webkit-scrollbar { display: none; }
+.nk-tab { flex: none; min-width: 40px; min-height: 34px; padding: 4px 10px; border: 1px solid #e6dac4; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; color: #6a5a4e; background: #fffdf6; cursor: pointer; }
+.nk-tab.on { border-color: #5f9a8c; color: #fff; background: #5f9a8c; }
+.nk-turn { height: 34px; padding: 0; border: 1px solid #e6dac4; border-radius: 10px; font-size: 22px; font-weight: 700; line-height: 1; color: #6a5a4e; background: #fffdf6; cursor: pointer; } .nk-turn:disabled { opacity: .35; cursor: default; }
+.modal-body:has(> .nk-book) { padding: 12px 14px 14px; }
+.nk-book { --pic-disc: #efe3cd; --pic-shadow: rgba(90, 60, 30, .16); color: #3a2c24; }
+.nk-sheet { min-width: 0; padding: 10px 12px; border: 1px solid #e6dac4; border-radius: 14px; background: #fffaf0; }
+.nk-who { display: flex; align-items: center; gap: 12px; } .nk-id { min-width: 0; }
+.nk-face { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: #f1e4cc; } .nk-face svg { display: block; width: 100%; height: 100%; } .nk-face .nade-purr { display: none; }
+.nk-name { margin: 0; font-size: 19px; font-weight: 800; } .nk-where { margin-left: 8px; font-size: 13px; font-weight: 600; color: #8a7a6e; }
+.nk-paws { display: flex; gap: 4px; margin: 4px 0 0; } .nk-paw { display: inline-block; width: 18px; height: 18px; } .nk-paw svg { display: block; width: 100%; height: 100%; fill: #e6dccb; } .nk-paw.on svg { fill: #e0866a; }
+.nk-family { margin: 4px 0 0; font-size: 14px; font-weight: 800; color: #b0602a; }
+.nk-rows { display: grid; gap: 6px; margin: 10px 0 0; }
+.nk-row { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); align-items: center; gap: 2px 8px; } .nk-row dt { font-size: 13px; font-weight: 800; color: #8a6a52; } .nk-row dd { min-width: 0; margin: 0; font-size: 14px; line-height: 1.6; }
+.nk-row.nk-tip { grid-template-columns: minmax(0, 1fr); }   /* her hint, a line or two: the page's width */
+.nk-hint, .nk-fam { word-break: keep-all; overflow-wrap: anywhere; }   /* broken where its words are spaced, not inside one */
+.nk-good { display: inline-flex; align-items: center; gap: 6px; } .nk-good .pic { flex: none; width: 34px; height: 34px; }
+.nk-unknown { letter-spacing: .1em; color: #a89a88; } .nk-ok { margin-left: 6px; font-size: 16px; color: #3f9a6a; }
+.nk-unmet { display: grid; place-content: center; min-height: 150px; text-align: center; } .nk-q { margin: 0; font-size: 56px; font-weight: 800; line-height: 1; color: #cbbca4; } .nk-unmet .nk-where { margin: 6px 0 0; }
+.nk-zh { display: none; font-size: 12px; font-weight: 500; color: #8a7a6e; } .nk-book.zh .nk-zh { display: block; }
+.nk-book.nk-wide .nk-sheet:not(.nk-unmet) { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; gap: 0 14px; } .nk-book.nk-wide .nk-who { flex-direction: column; align-items: flex-start; gap: 6px; } .nk-book.nk-wide .nk-rows { margin: 0; }
+.nk-got .got-text b rt { font-size: 11px; }
 .yen-stamp { position: fixed; z-index: 76; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 16px; border-radius: 14px; background: #fffaf0; color: #3a2c24; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); transform: translateX(-50%); transition: opacity .4s; }
 .yen-stamp b { font-size: 13px; color: #8a6a52; } .yen-stamp span { font-size: 16px; font-weight: 700; }
 .yen-stamp i { display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid #c8392f; border-radius: 50%; font: 900 17px/1 'Hiragino Mincho ProN', 'Noto Serif JP', serif; color: #c8392f; transform: rotate(-12deg); animation: crrStamp .34s cubic-bezier(.3, 1.6, .5, 1) .15s backwards; }
