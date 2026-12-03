@@ -19,8 +19,9 @@ const YCATS = (() => {
   const SPEED = 40, TROT = 140, HOLD = 6000;   // px a second strolling, trotting to him; how long a tap keeps one the hero's
   const DOOR = [0, 207];   // the door step's foot (the cottage's two stone steps, X ±21 from Y 207 up to the house)
   // the yard's spots by day [X, Y, face] (the hero's units): the door step, under the tree, the lawn by the path, beside the mailbox — 60 px
-  // and more apart, off the path (LANE) and the way out at its foot, clear of the mailbox's tap and 進屋's, all in sight from the door on a phone
-  const SPOTS = { door: [-30, 186, 1], tree: [-96, 204, 1], lawn: [-46, 112, 1], mailbox: [104, 146, -1] };
+  // and more apart, off the path (LANE) and the way out at its foot, all in sight from the door on a phone; each nudged along (NUDGE, px)
+  // till the button of every cat at home is clear of the taps there (fix round 2: beside the mailbox クロ's 8 px further off it)
+  const SPOTS = { door: [-30, 186, 1], tree: [-96, 204, 1], lawn: [-46, 112, 1], mailbox: [104, 146, -1] }, NUDGE = [0, 4, -4, 8, -8, 12, -12, 16, -16];
   // the house's taps a cat's button keeps off (fix round 1, Minor 7), [X0, X1, Y0, Y1]: 進屋 (.sky .house .enter: the house 140 × 130 from Y 218
   // up, drawn 1.15× from its foot's middle, the button 4 px in at its sides and 14 below its top; a pixel to spare) and the mailbox's (.mbox)
   const TAPS = [[-77, 77, 217, 352], [22, 90, 150, 214]];
@@ -29,8 +30,9 @@ const YCATS = (() => {
   // failing all, the nearest open lawn further off
   const BED = [[-30, 186], [-48, 152]];
   // by a ware put out (yardPlaced), in its drawing's units (as big as it is drawn there: yScale): beside it — its drawing's half width, how
-  // deep in, how it rests there (by the pond, sat watching the koi) — or on it (the 縁台's seat left of its tea: along it, how high its top)
-  const BY = { pond: [132, 17, 'sit'], stonelantern: [42, 2, 'curl'], tanuki: [54, 2, 'curl'] }, ON = { engawa: [-50, 48] };
+  // deep in, how it rests there (by the pond, sat watching the koi) — or on it (the 縁台's seat left of its tea: along it, how high its top).
+  // Beside it GAPS px past its side, the first that leaves the buttons clear (low on the lawn a big cat's is wider than 20 px from its middle)
+  const BY = { pond: [132, 17, 'sit'], stonelantern: [42, 2, 'curl'], tanuki: [54, 2, 'curl'] }, ON = { engawa: [-50, 48] }, GAPS = [20, 24, 28, 32, 36, 40];
   // each cat's own doing — in its island home pose (だいきち's a curl: it purrs curled up), [pose, fxc, ms, sound] (CSS nj-…) — and asleep a stir
   const OWN = { tora: ['curl', 'nj-purr', 2600, 'purr'], mike: ['home', 'nj-meow', 1800, 'meow'], kuro: ['home', 'nj-yawn', 2200, 'meow'], shiro: ['home', 'nj-blink', 2600, 'purr'],
     chatora: ['home', 'nj-roll', 2000, 'purr'], hai: ['home', 'nj-snub', 1400, 'meow'], ko1: ['home', 'nj-bat', 1800, 'meow'], ko2: ['home', 'nj-pounce', 1400, 'meow'], ko3: ['home', 'nj-tumble', 1600, 'meow'] };
@@ -56,26 +58,32 @@ const YCATS = (() => {
   const btnAt = (id, X, Y, lift = 0) => { const k = NEKO.size(id) * yScale(Y) * YF, w = Math.max(34, 40 * k) / 2, h = Math.max(30, 38 * k) / 2, c = Y + lift + 15 * k; return [X - w, X + w, c - h, c + h]; };
 
   // ---- the ground: open lawn for a cat to be at — in the yard, out of (and off) what stands there, off the path and the way out at its
-  // foot, its button's box (about it) clear of every ware's tap; the hero's footing beside one ----
+  // foot, about it (a small cat's button) clear of every ware's drawing; its own button clear of the taps (clearAt); the hero's footing
+  // beside one ----
   const meets = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
   const wareBox = (id, p) => { const [x0, y0, w, h] = YARD.ART[id].box, k = yScale(p.y); return [p.x + x0 * k, p.x + (x0 + w) * k, p.y - (y0 + h) * k, p.y - y0 * k]; };   // [X0, X1, Y0, Y1]
   const onLawn = ([X, Y], skip) => { const [c, w] = stripAt(LANE, Y);
     return Math.abs(X) <= YARD_HALF - 30 && Y >= 16 && Y <= walkTop('yard', X) - 4 && Math.abs(X - c) > w + 14 && !yIn([-60, 10, -10, 26], [X, Y])
       && !walkBlocks('yard').some((b) => yIn([b[0] - 12, b[1] + 12, b[2] - 5, b[3] + 5], [X, Y])) && yardPlaced().every(({ id, p }) => id === skip || !meets([X - 17, X + 17, Y - 4, Y + 30], wareBox(id, p))); };
   const footing = ([X, Y]) => Math.abs(X) <= YARD_HALF - 20 && Y >= 12 && Y <= walkTop('yard', X) && !walkBlocks('yard').some((b) => yIn(b, [X, Y]));
+  // its button there (at its size: btnAt, up lift on a thing) clear of the house's taps (TAPS) and of every ware's (its drawing's box) but the
+  // one it is up on (skip: on it, its button over it by design); clearAll: so for every cat at home (a spot is any one's to go to)
+  const clearAt = (id, X, Y, lift = 0, skip) => { const b = btnAt(id, X, Y, lift); return !TAPS.some((t) => meets(b, t)) && yardPlaced().every((o) => o.id === skip || !meets(b, wareBox(o.id, o.p))); };
+  const clearAll = (X, Y, lift, skip) => home().every((id) => clearAt(id, X, Y, lift, skip));
   // 60 px and more (d) from the other cat: where it is and where it is going
   const clearOf = (q, id, d = 60) => Object.keys(at).filter((o) => o !== id).every((o) => [[at[o].X, at[o].Y]].concat(at[o].walk ? [[at[o].walk.to.X, at[o].walk.to.Y]] : []).every(([x, y]) => Math.hypot(x - q[0], y - q[1]) >= d));
-  // the spots there are now, { key: { X, Y, face, rest, lift } }: the yard's own on open lawn (none with a ware put over it), and one by or
-  // on each ware put out that has one — beside it on the side toward the yard's middle first, the other if that is not open
+  // the spots there are now, { key: { X, Y, face, rest, lift } }: the yard's own on open lawn, and one by or on each ware put out that has
+  // one — beside it on the side toward the yard's middle first, the other if that is not open — each where the button of every cat at home
+  // is clear of the taps (clearAll; fix round 2); one with none such left out while it is so (as one with a ware put over it)
   function spots() {
     const out = {}, S = (X, Y, face, rest = 'curl', lift = 0) => ({ X, Y, face, rest, lift });
-    Object.entries(SPOTS).forEach(([key, [X, Y, face]]) => { if (onLawn([X, Y])) out[key] = S(X, Y, face); });
+    Object.entries(SPOTS).forEach(([key, [X, Y, face]]) => { const d = NUDGE.find((dx) => onLawn([X + dx, Y]) && clearAll(X + dx, Y)); if (d !== undefined) out[key] = S(X + d, Y, face); });
     yardPlaced().forEach(({ id, p }) => {
       const k = yScale(p.y);
-      if (ON[id]) { const X = p.x + ON[id][0] * k; if (onLawn([X, p.y - 12], id)) out[id] = S(X, p.y - 1, 1, 'curl', ON[id][1] * k); return; }   // up on it (its layer just before it), got to from before it
+      if (ON[id]) { const X = p.x + ON[id][0] * k, lift = ON[id][1] * k; if (onLawn([X, p.y - 12], id) && clearAll(X, p.y - 1, lift, id)) out[id] = S(X, p.y - 1, 1, 'curl', lift); return; }   // up on it (its layer just before it), got to from before it
       const b = BY[id]; if (!b) return;
-      const s = [p.x > 0 ? -1 : 1, p.x > 0 ? 1 : -1].find((q) => onLawn([p.x + q * (b[0] * k + 20), p.y + b[1] * k]));
-      if (s) out[id] = S(p.x + s * (b[0] * k + 20), p.y + b[1] * k, -s, b[2]);
+      const Y = p.y + b[1] * k, q = [p.x > 0 ? -1 : 1, p.x > 0 ? 1 : -1].flatMap((s) => GAPS.map((g) => [s, p.x + s * (b[0] * k + g)])).find(([, X]) => onLawn([X, Y]) && clearAll(X, Y));
+      if (q) out[id] = S(q[1], Y, -q[0], b[2]);
     });
     return out;
   }
@@ -87,7 +95,7 @@ const YCATS = (() => {
     const out = {};
     home().forEach((id, i) => {
       const want = BED[i] || BED[0], made = Object.values(out), by = (q) => Math.hypot(q[0] - want[0], q[1] - want[1]);
-      const ok = (q) => { const b = btnAt(id, q[0], q[1]); return onLawn(q) && !TAPS.concat(yardPlaced().map((o) => wareBox(o.id, o.p))).some((t) => meets(b, t)) && made.every((o) => Math.hypot(q[0] - o.X, q[1] - o.Y) >= 30); };
+      const ok = (q) => onLawn(q) && clearAt(id, q[0], q[1]) && made.every((o) => Math.hypot(q[0] - o.X, q[1] - o.Y) >= 30);
       const q = [want].concat(BEDS.slice().sort((p, r) => by(p) - by(r)), FAR).find(ok) || want;
       out[id] = { X: q[0], Y: q[1], face: q[0] > DOOR[0] ? -1 : 1, rest: 'curl', lift: 0, spot: 'bed' + i };
     });
@@ -210,10 +218,11 @@ const YCATS = (() => {
   }
 
   // ---- the hero come in (out of the door, home along a way: into, where he walks in to): the first at home that is free trots over and
-  // sits by him there, facing him — the nearest of a few seats about him on open lawn, 30 px from the other cat — and waits there for him ----
+  // sits by him there, facing him — the nearest of a few seats about him on open lawn, its button clear of the taps there (fix round 2), 30
+  // px from the other cat — and waits there for him ----
   function greet(into) {
     const id = home().find(free); if (!id) return;
-    const a = at[id], seats = [[-46, 0], [46, 0], [-40, -26], [40, -26], [-40, 26], [40, 26]].map(([dx, dy]) => [into[0] + dx, into[1] + dy]).filter((q) => onLawn(q) && clearOf(q, id, 30));
+    const a = at[id], seats = [[-46, 0], [46, 0], [-40, -26], [40, -26], [-40, 26], [40, 26]].map(([dx, dy]) => [into[0] + dx, into[1] + dy]).filter((q) => onLawn(q) && clearAt(id, q[0], q[1]) && clearOf(q, id, 30));
     const q = seats.sort((p, r) => Math.hypot(p[0] - a.X, p[1] - a.Y) - Math.hypot(r[0] - a.X, r[1] - a.Y))[0]; if (!q) return;
     walk(id, { X: q[0], Y: q[1], face: into[0] < q[0] ? -1 : 1, rest: 'curl', lift: 0, spot: null, greet: true }, TROT);
   }
@@ -233,14 +242,14 @@ const YCATS = (() => {
     });
   }
   // ---- a ware put out, moved or put away (擺設, another device), the page shown again, a tapped one's card shut: one up on a ware or by it
-  // whose spot is gone or moved, one by night whose bed a ware is now over (its bed moved: beds), or one by day off open lawn (a ware now
-  // stands there; stopped on its way on the path) — off to its bed by night, by day to a spot of the yard's (put there with motion reduced;
-  // one not free, once it is) ----
+  // whose spot is gone or moved, one by night whose bed a ware is now over (its bed moved: beds), or one by day off open lawn or with its
+  // button over a tap (a ware now stands there; stopped on its way on the path) — off to its bed by night, by day to a spot of the yard's
+  // (put there with motion reduced; one not free, once it is) ----
   function rewares() {
     const all = spots(), bs = night() ? beds() : {};
     Object.keys(at).forEach((id) => {
       const a = at[id], s = a.spot && all[a.spot], b = bs[id];
-      if (a.walk || (b ? atBed(a, b) : s ? Math.hypot(s.X - a.X, s.Y - a.Y) < 1 : (!a.spot || /^bed/.test(a.spot)) && onLawn([a.X, a.Y]))) return;   // (by day: in its bed, by him or stopped, on open lawn)
+      if (a.walk || (b ? atBed(a, b) : s ? Math.hypot(s.X - a.X, s.Y - a.Y) < 1 : (!a.spot || /^bed/.test(a.spot)) && onLawn([a.X, a.Y]) && clearAt(id, a.X, a.Y))) return;   // (by day: in its bed, by him or stopped, on open lawn, its button clear)
       if (!free(id)) { later('wares', T(1000), rewares); return; }
       const ss = Object.entries(all).filter(([, q]) => clearOf([q.X, q.Y], id)), [k, q] = b ? [b.spot, b] : ss[Math.floor(Math.random() * ss.length)] || [];
       if (!k) return;
@@ -314,5 +323,6 @@ const YCATS = (() => {
     where: (id) => (home().includes(id) && at[id] ? [at[id].X, at[id].Y] : null),   // where one at home is (the hero's units), else null
     el: (id) => (M && M.el[id] ? M.el[id].fx : null),   // its part in the yard on the page (NADE: its sleep, its answer to 「またね」), else null
     strollNow, doNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // (tests: a stroll now, one's doing now, the timers' pace)
+    setSpot: (id, key) => { const a = at[id], s = spots()[key]; if (!M || !a || !s) return false; Object.assign(a, s, { spot: key, pose: s.rest, walk: null, was: null }); drop('settle ' + id); draw(id); put(id); return true; },   // (tests: one put at a spot at once, as it rests there)
     spots, now: (id) => { const a = home().includes(id) && at[id]; return a ? { X: a.X, Y: a.Y, lift: a.lift, pose: a.pose, face: a.face, spot: a.spot, goal: a.walk ? [a.walk.to.X, a.walk.to.Y] : null } : null; } };   // (tests)
 })();

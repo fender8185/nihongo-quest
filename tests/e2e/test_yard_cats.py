@@ -209,6 +209,37 @@ def test_wares_over_the_beds(b):
     assert any(e[0] == 'walk' for q in r['P'] for e in q), r['P']   # the lantern put over a bed: off to another, walking there
     assert r['errs'] == [], r['errs']
 
+def test_every_spot_clear_of_the_taps(b):
+    # fix round 2: with the stone lantern, the tanuki and the pond put out low on the lawn (where a cat beside one is drawn biggest), at
+    # every spot there is (the yard's own and the one beside each ware) each cat at home — クロ, the biggest of all, and こてつ — has its
+    # button, at its own size, clear of every ware's tap, the mailbox's and 進屋's, a finger at its middle landing on it; each ware keeps its
+    # spot (moved off, not dropped) and its own tap. (YCATS.setSpot: one put at a spot at once, the other at the spot furthest from it)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """ wares({ stonelantern: [-200, 40], tanuki: [60, 40], pond: [260, 60] }); home('ko1', 'kuro'); await out(12); await wait(200);
+      const taps = () => [...y().querySelectorAll('.yware')].map((w) => [w.dataset.ware, w]).concat([['mailbox', y().querySelector('.mailbox .mbox')], ['enter', y().querySelector('.house .enter')]]);
+      const sp = YCATS.spots(), d = (p, q) => Math.hypot(p.X - q.X, p.Y - q.Y), res = [];
+      for (const k of Object.keys(sp)) for (const id of TWO) {
+        const other = TWO.find((o) => o !== id), far = Object.keys(sp).filter((q) => q !== k).sort((p, q) => d(sp[q], sp[k]) - d(sp[p], sp[k]))[0];
+        YCATS.setSpot(other, far); const ok = YCATS.setSpot(id, k); await wait(40); const r0 = R(btn(id));
+        res.push({ k, id, ok, at: YCATS.where(id).map(Math.round), over: taps().filter(([, t]) => touching(r0, R(t))).map(([n]) => n), lands: lands(btn(id)) });
+      }
+      return JSON.stringify({ keys: Object.keys(sp), res, wareTaps: taps().map(([n, t]) => [n, lands(t)]), errs }); })()"""))
+    assert {'door', 'tree', 'lawn', 'mailbox', 'stonelantern', 'tanuki', 'pond'} <= set(r['keys']), r['keys']   # every spot kept
+    assert len(r['res']) == 2 * len(r['keys']) and all(x['ok'] for x in r['res']), r['res']
+    bad = [x for x in r['res'] if x['over'] or not x['lands']]
+    assert bad == [], bad   # each button clear of every tap, taking a finger's
+    assert all(ok for _, ok in r['wareTaps']), r['wareTaps']
+    assert r['errs'] == [], r['errs']
+
+def test_a_greeter_sits_clear_of_the_mailbox(b):
+    # fix round 2: one coming to him from beside the mailbox sits by him where its button is clear of the mailbox's tap and 進屋's — not the
+    # nearest seat to it if its button would be over the mailbox there
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.1); await out(12); await still(['kuro']); const set = YCATS.setSpot('kuro', 'mailbox');
+      await out(12); await until(() => now('kuro').pose === 'sit' && now('kuro').spot === null && apart('kuro') < 80 && !walking(), 15000); await wait(100); const r0 = R(btn('kuro'));
+      return JSON.stringify({ set, g: now('kuro'), apart: apart('kuro'), mbox: touching(r0, R(y().querySelector('.mailbox .mbox'))), enter: touching(r0, R(y().querySelector('.house .enter'))), lands: lands(btn('kuro')), errs }); })()"""))
+    assert r['set'] and r['g']['pose'] == 'sit' and r['g']['spot'] is None and r['apart'] < 80, r   # it came to him
+    assert not r['mbox'] and not r['enter'] and r['lands'], r   # its button clear of the mailbox's and 進屋's
+    assert r['errs'] == [], r['errs']
+
 def test_doings_where_they_rest(b):
     # fix round 1 (Ruling R18; Minors 1, 5): by day a cat curled up at a spot gets up for its own doing (decision 2: こてつ bats at its
     # butterfly) — but one asleep on the 縁台 only stirs in its sleep (an ear, its tail's tip or a resettle), and by night all only stir; one by
