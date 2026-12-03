@@ -456,15 +456,20 @@ function check(T, D, opts = {}) {
   // ねこの会's stall on 猫島 (TOWN.NK, 2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §3.1, §4.3, §7, §8.2;
   // js/71z_nk.js): the goods (a whole yen price, used up or kept), the cats table (the thirteen of NADE; the 最愛 and the dislike a good, the
   // condition one of NK_CONDS), every line [Japanese, 中文] with its marks checked at the trip's unit (t9, m9), the placeholders each
-  // line fills ({N} a good's name, {P} and {Z} a price), the hints (two a cat), the nine adoptable cats' own lines, and みお's voice
+  // line fills ({N} a good's name, {P} and {Z} a price), the hints (two a cat), the nine adoptable cats' own lines, and みお's voice.
+  // A line said aloud opens with no exclamation followed by 、 ！ or … — お、 あっ！ ほら… (the owner's rule: a voice reads it flat; the
+  // final review, ruling R19) —, read as said (a mark's reading); an answer word (はい、 うん、 ええ、) is none. Not the unvoiced: a good's
+  // name (said in the order), the family card, the card's words (said: false)
+  const EXCLAIM = /^(?:ああ|おお|ほら|ねえ|まあ|さあ|わあ|へえ|あら|おや|よし|お|あ|え)[ーっ]*[、！!…‥]/;
   const nk = T.NK;
   if (nk) {
     const NKU = units.includes('m9') ? 'm9' : units[units.length - 1], KANA = /^[\u3041-\u3096\u30a1-\u30fa\u30fc]+$/, nadeIds = Object.keys((T.NADE || {}).name || {});
-    const line = (l, at, need = []) => {
+    const line = (l, at, need = [], said = true) => {
       if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || typeof l[1] !== 'string' || !l[1]) { bad('nk', at, 'a line is [Japanese, 中文]'); return; }
       text(l[0], NKU, at);
       if (/[{}|]/.test(l[0].replace(MARK, '').replace(/\{[NPZ]\}/g, '')) || [...l[0].matchAll(MARK)].some((m) => !KANA.test(m[2]))) bad('nk', at, `a reading is not well-formed (kana in a whole mark): ${l[0]}`);
       if (/[〜～]/.test(l[0])) bad('nk', at, `no 〜 in it: ${l[0]}`);
+      if (said && EXCLAIM.test(l[0].replace(MARK, '$2').trimStart())) bad('nk', at, `a voiced line opens with an exclamation: ${l[0]}`);
       need.forEach((k) => { if (!l[0].includes(k.ja || '') && k.ja) bad('nk', at, `${k.ja} missing from the Japanese`); if (k.zh && !l[1].includes(k.zh)) bad('nk', at, `${k.zh} missing from the Chinese`); });
     };
     const goods = Array.isArray(nk.goods) ? nk.goods : [], goodIds = goods.map((g) => g[0]);
@@ -474,7 +479,7 @@ function check(T, D, opts = {}) {
       if (typeof id !== 'string' || !id || goodIds.indexOf(id) !== i) bad('nk', at, 'an id of its own');
       if (!Number.isInteger(price) || price <= 0) bad('nk', at, `${price} is not a whole yen`);
       if (kind !== 'used' && kind !== 'kept') bad('nk', at, `kind ${kind} is used or kept`);
-      line([ja, zh], at);
+      line([ja, zh], at, [], false);
     });
     Object.entries(nk.cats || {}).forEach(([id, c]) => {
       const at = `nk cat ${id}`;
@@ -492,7 +497,7 @@ function check(T, D, opts = {}) {
     line(nk.price, 'nk price', [{ ja: '{P}' }, { zh: '{Z}' }]);
     const ad = nk.adopt || {};
     ['kenji', 'ask', 'yes', 'wait', 'waitAns', 'later'].forEach((k) => line(ad[k], `nk adopt ${k}`));   // later: the hero's 「また 来るね。」 after みお's hours (ruling R14)
-    line(ad.family, 'nk adopt family', [{ ja: '{N}', zh: '{N}' }]);
+    line(ad.family, 'nk adopt family', [{ ja: '{N}', zh: '{N}' }], false);
     if (!Array.isArray(ad.full) || ad.full.length !== 3) bad('nk', 'nk adopt full', 'three lines'); (ad.full || []).forEach((l, i) => line(l, `nk adopt full#${i}`));
     const own = Object.keys(ad.leave || {});
     if (own.length !== 9) bad('nk', 'nk adopt leave', 'a line for each of the nine island cats');
@@ -500,7 +505,7 @@ function check(T, D, opts = {}) {
       if (Object.keys(ad[k] || {}).sort().join() !== own.slice().sort().join()) bad('nk', `nk adopt ${k}`, `not the same nine cats as leave`);
       Object.entries(ad[k] || {}).forEach(([id, l]) => { if (!nadeIds.includes(id)) bad('nk', `nk adopt ${k} ${id}`, 'not one of the cats of TOWN.NADE'); line(l, `nk adopt ${k} ${id}`, [{ ja: ((T.NADE.name || {})[id] || [])[0] || '', zh: ((T.NADE.name || {})[id] || [])[1] || '' }]); });
     });
-    ['paw', 'last'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`));
+    ['paw', 'last'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`, [], false));
     if (!cast.mio) bad('ref', 'nk', 'no one called mio keeps the stall');
     else if (VOICES.size && !VOICES.has('mio')) bad('nk', 'cast mio', 'mio has no voice (CAST_VOICE)');
   }

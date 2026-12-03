@@ -55,6 +55,8 @@
   //   cruise        (the cruise ship's trips): done a union; the one under way: the later trip, further on, unless done on either
   //   oneADay       (things had once a day: 射的): the later day of each
   //   refunds       (円 paid back: a ticket's 払いもどし): each device's sum the larger, as purse.spent
+  //   neko          (猫島's ねこの会: mergeNeko): only ever more — met and each good the earlier day, treats each device's sum the larger,
+  //                 a cat's paws, 毛玉 and hints the larger, found and tried a union, two cats home at most, the later day's hint
   //   everything else (settings, currentUnit, today, placed, wear, …): from the copy saved later
   function stampOf(s) { return (s && typeof s.updatedAt === 'string') ? s.updatedAt : ''; }
   function pickRec(x, y) {

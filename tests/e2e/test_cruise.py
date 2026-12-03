@@ -916,9 +916,9 @@ def test_townsfolk_on_a_trip_speak_in_their_own_voices_and_are_made_for_the_gene
     assert r['voiceless'] == [] and r['unlisted'] == [], r
 
 def test_market_shopper_keeps_clear_of_kenji_by_his_net(b):
-    # 2026-11-23 (the review of the 朝市): 10:00–14:00 健二 stands by his net at the harbour's left; the 朝市 standing then (a t6 stop
-    # at the harbour at noon) puts its fish stall's end shopper between the fish and the dried fish instead (ICHIBA.SPARE), clear of
-    # him and his stroll; before he comes, all three where they stand (ICHIBA.SHOPPERS)
+    # 2026-11-23 (the review of the 朝市): 10:00–21:00 健二 stands by his net at the harbour's left (to 14:00 until 2026-12-03, ruling R1);
+    # the 朝市 standing then (a t6 stop at the harbour at noon) puts its fish stall's end shopper between the fish and the dried fish
+    # instead (ICHIBA.SPARE), clear of him and his stroll; before he comes, all three where they stand (ICHIBA.SHOPPERS)
     r = json.loads(ev(b, "(async () => { " + FRESH + TRY + """ state.town.seen.kenji = 1; saveState();
       T1.stops = [stop('hi', 'harbor', [180, 56], [40, 40], { market: true }), stop('bye', 'harbor', [180, 56], [40, 40], { go: 'bus', bye: true })]; at('hi', 'harbor');
       const look = async (h) => { TOWNEV.clock = { h, day: new Date(2026, 10, 10) }; location.hash = '#/harbor'; document.getElementById('view').innerHTML = ''; route(); await wait(300);

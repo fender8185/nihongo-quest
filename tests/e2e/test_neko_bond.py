@@ -161,7 +161,7 @@ def test_gin_follows_far_and_looks_away(b):
     assert r['errs'] == [], r['errs']
 
 def test_adoption_with_room(b):
-    # §8.2: こてつ at 5 paws following; the boat tapped, 健二's 「かえるか？」, yes — 健二's 「お、その ねこ、ついて きたぞ。」, then みお's line for
+    # §8.2: こてつ at 5 paws following; the boat tapped, 健二's 「かえるか？」, yes — 健二's 「その ねこ、ついて きたぞ。」 (R19), then みお's line for
     # こてつ and her question (the hero's yes and wait), each in its speaker's voice; yes: the hero's 「はい、いっしょに 帰ります。」, her goodbye to
     # こてつ, こてつ into the boat, 健二's 乗れ and the ride with こてつ aboard (the fade's picture); at the harbour the family card —
     # こてつが 家族に なりました！, its Chinese, its face; NK.home() has it, and back on 猫島 it is not drawn and has no button
@@ -396,6 +396,32 @@ def test_an_adopted_cat_keeps_no_spot(b):
     assert r['h0'] is not None, r   # an hour that has it away from home (so this can fail)
     assert not r['drawn'] and r['where'] == r['home'] and r['where'] != r['spot'], r
     assert r['errs'] == [], r['errs']
+
+def test_a_greeter_may_sit_where_mio_stood_once_she_is_gone(b):
+    # the final review (M4): a greeter's seat is kept clear of みお's figure at her stall only while she is there (NK.stallOpen, 10–21) —
+    # こてつ at 2 paws, coming over from the right: at 12:00 it sits by him clear of her; at 21:30, her table packed and she gone, at the
+    # seat nearest it, where she stood by day. Each landing on a page of its own (landed again on the same page, it would still be sat
+    # at the seat it had: the nearest to it)
+    js = lambda h, light: "(async () => { " + MOTION + """ const m = TOWN.SPOTS.nekojima.stall, her = [m.X + 600, 370 - m.Y];
+      const inHer = (p) => Math.abs(p[0] - her[0]) < 40 && p[1] > her[1] - 90 && p[1] < her[1] + 16;   // within her figure, or just before her feet
+      clean(); bond({ ko1: 2 }); await land(HOUR, 'LIGHT');
+      const sat = await until(() => NEKOBOND.greeter() === 'ko1' && pose('ko1') === 'sit' && apart('ko1') < 80, 15000), at = NEKO.where('ko1');
+      return JSON.stringify({ sat: Boolean(sat), at, inHer: inHer(at), open: NK.stallOpen(), mio: Boolean(y().querySelector('.npc-mio')), errs }); })()""".replace('HOUR', str(h)).replace('LIGHT', light)
+    n, l = json.loads(ev(b, js(12, 'day'))), json.loads(ev(b, js(21.5, 'night')))
+    assert n['sat'] and n['open'] and n['mio'] and not n['inHer'] and n['errs'] == [], n   # by day: by him, clear of her
+    assert l['sat'] and not l['open'] and not l['mio'] and l['inHer'] and l['errs'] == [], l   # she is gone: the seat nearest it, where she stood
+
+def test_the_watch_on_the_hero_ends_with_the_island(b):
+    # the final review (M5): NEKOBOND's watch on the hero (a MutationObserver on his figure) is let go as the island leaves the page
+    # (NEKO.halt), not kept on till the next landing; landed again, one watches him anew
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ const made = [], MO = window.MutationObserver;
+      window.MutationObserver = class extends MO { constructor(f) { super(f); this.on = []; this.off = false; made.push(this); } observe(t, o) { this.on.push(t); return super.observe(t, o); } disconnect() { this.off = true; return super.disconnect(); } };
+      const watching = () => made.filter((w) => !w.off && w.on.some((t) => t.classList && t.classList.contains('yhero'))).length;
+      clean(); bond({ ko1: 4 }); await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); const there = watching();
+      await go('harbor', 12); await wait(200); const gone = watching();
+      await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); const again = watching();
+      window.MutationObserver = MO; return JSON.stringify({ there, gone, again, errs }); })()"""))
+    assert r == {'there': 1, 'gone': 0, 'again': 1, 'errs': []}, r   # one watch on the island, none once it is gone, one again back there
 
 def test_the_bond_lines_reach_talkLines(b):
     # every new voiced line for the generator, in its speaker's voice: the hero's 「また 来るね。」 (R14) with his own word to each cat

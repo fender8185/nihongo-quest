@@ -1185,7 +1185,7 @@ def test_the_generator_has_the_annai_lines(b):
       return JSON.stringify({ miss: [...new Set(miss)].slice(0, 6), keepers, akari, first: ((W.first || {}).annai || []).length, voices: Object.keys(CAST_VOICE).length,
         book: [book.q[0], book.after[0]], yes: (W.yes.akari || [])[1] }); })()"""))
     assert r['miss'] == [] and r['keepers'] == [[True, True, True]] * 3 + [[False, False, False]] and r['akari'] == [True, True] and r['first'] >= 1, r   # 竹内's never heard (ruling 29)
-    assert r['voices'] == 69, r   # no new voice for the tourists: people the town already voices (69: the フロント's sumo wrestler, Task 7)
+    assert r['voices'] == 70, r   # no new voice for the tourists: people the town already voices (69: the フロント's sumo wrestler, Task 7; 70: ねこの会's みお, 2026-12-03)
     assert 'ワ' in r['book'][0] and 'ハ' not in r['book'][0] and not r['book'][1].startswith('オー'), r   # マイク reads his phrasebook's sounds; no flat 「オー！」
     assert r['yes'] == '好啊，我很樂意！', r
 
@@ -1615,7 +1615,7 @@ def test_the_generator_has_the_nakai_lines(b):
       const S = TOWN.ONSEN.nakai.say; Object.entries(S).filter(([k]) => k !== 'who').forEach(([, l]) => (Array.isArray(l[0]) ? l : [l]).forEach((x) => need('chiyo', x[0])));
       ((TOWN.WORK.first || {}).nakai || []).forEach((l) => need(l[0], l[1]));
       return JSON.stringify({ miss: [...new Set(miss)].slice(0, 6), voices: Object.keys(CAST_VOICE).length }); })()"""))
-    assert r['miss'] == [] and r['voices'] == 69, r   # 69: the フロント's sumo wrestler (Task 7)
+    assert r['miss'] == [] and r['voices'] == 70, r   # 69: the フロント's sumo wrestler (Task 7); 70: ねこの会's みお (2026-12-03)
 
 # ---- Task 6: おみやげ屋 at ゆのはな堂 with 竹内 (spec §5, §5.3) ----
 # my(): the customer at the counter now (MIYAGE_RUN.now(): { k, c, step, phase, tray, seed, miss, busy, plate }); good(g): a good on the
@@ -2027,7 +2027,7 @@ def test_the_generator_has_the_miyage_lines(b):
       const M = TOWN.ONSEN.miyage, S = M.say; Object.entries(S).filter(([k]) => k !== 'who').forEach(([, l]) => (Array.isArray(l[0]) ? l : [l]).forEach((x) => need('makoto', x[0])));
       need('hero', M.hi[0]); need('hero', M.give[0]); ((TOWN.WORK.first || {}).miyage || []).forEach((l) => need(l[0], l[1]));
       return JSON.stringify({ miss: [...new Set(miss)].slice(0, 6), voices: Object.keys(CAST_VOICE).length, first: ((TOWN.WORK.first || {}).miyage || []).length }); })()"""))
-    assert r['miss'] == [] and r['voices'] == 69 and r['first'] >= 1, r   # 69: the フロント's sumo wrestler (Task 7)
+    assert r['miss'] == [] and r['voices'] == 70 and r['first'] >= 1, r   # 69: the フロント's sumo wrestler (Task 7); 70: ねこの会's みお (2026-12-03)
 
 # the shelves' pictures (spec §5.3, ruling 4): each good drawn — the town's own (PICS_TOWN) for those that are no course word, the まんじゅう's
 # two boxes each its own; each picture a drawing of some detail (a dozen shapes or more), the six and the twelve not the same drawing
@@ -2440,7 +2440,7 @@ def test_the_generator_has_the_front_lines(b):
       Object.entries(F.say).filter(([k]) => k !== 'who').forEach(([, l]) => (Array.isArray(l[0]) ? l : [l]).forEach((x) => need('sato', x[0])));
       ((TOWN.WORK.first || {}).front || []).forEach((l) => need(l[0], l[1]));
       return JSON.stringify({ miss: [...new Set(miss)].slice(0, 6), voices: Object.keys(CAST_VOICE).length, first: ((TOWN.WORK.first || {}).front || []).length, guests: FRONT.guests().length }); })()"""))
-    assert r['miss'] == [] and r['voices'] == 69 and r['first'] >= 1 and r['guests'] >= 15, r
+    assert r['miss'] == [] and r['voices'] == 70 and r['first'] >= 1 and r['guests'] >= 15, r   # 70: ねこの会's みお (2026-12-03)
 
 # ---- Task 7, fix round 1 ----
 # lines as long as the test wants: LONG(ms, f) — a line f picks (who, line) takes ms, every other 300; a line begun while another is being

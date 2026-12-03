@@ -9,7 +9,7 @@
 // and sat looking away while he faces it. As he leaves by boat (健二's question, yes), a cat at 5 paws following him — with motion reduced
 // the island's first at 5, taken to have come along — is talked of (NK.adoptTalk) before his 乗れ: adopted, it hops into the boat and
 // rides home with him; else it sits on the quay as the boat goes. Its timers and frame are NEKO's (gone with the island, paced by
-// NEKO.setPace); with no cat at 2 paws nothing of it runs.
+// NEKO.setPace), its watch on him let go with the island too (NEKO.halt → halt); with no cat at 2 paws nothing of it runs.
 const NEKOBOND = (() => {
   const GREET = 2, FOLLOW = 4, FULL = 5;
   const BEHIND = 60, ALOOF = 120;   // how far behind him along his way it keeps; ぎん
@@ -47,6 +47,9 @@ const NEKOBOND = (() => {
     tick();
   }
   function drop() { [greeter, follower].forEach((r) => { if (r && K) K.busy(r.id, false); }); greeter = follower = null; }
+  // the island off the page (NEKO.halt; the final review: the watch was let go only at the next mount): the watch on him and the island's
+  // kit let go — who greets and who follows kept for the island drawn anew (mount)
+  function halt() { if (mo) mo.disconnect(); mo = null; last = null; K = null; }
   // the page shown again (NEKO's wake): what was under way goes on
   function wake() {
     if (!K || !K.alive() || leaving) return;
@@ -64,7 +67,9 @@ const NEKOBOND = (() => {
     greeter = { id, sat: false }; K.busy(id, true);
     K.walkTo(id, seat, () => greeted(id), TROT);
   }
-  const people = () => Object.values(TOWN.SPOTS.nekojima || {}).map((s) => [s.X + 600, 370 - s.Y]);   // 健二's feet by his boat, みお's at her stall
+  // 健二's feet by his boat, みお's at her stall while she is there (NK.stallOpen: 10–21; the final review: after 21 a seat was kept clear of
+  // her all the same)
+  const people = () => Object.entries(TOWN.SPOTS.nekojima || {}).filter(([k]) => k !== 'stall' || NK.stallOpen()).map(([, s]) => [s.X + 600, 370 - s.Y]);
   const inFigure = ([x, feet], [qx, qy]) => Math.abs(qx - x) < 40 && qy > feet - 90 && qy < feet + 16;   // within one's figure, or just before its feet
   function greeted(id) {
     if (!greeter || greeter.id !== id) return;
@@ -165,6 +170,6 @@ const NEKOBOND = (() => {
     return true;
   }
 
-  return { mount, wake, leave,
+  return { mount, wake, leave, halt,
     greeter: () => (greeter ? greeter.id : null), follower: () => (follower ? follower.id : null) };   // (tests: who greets, who follows)
 })();

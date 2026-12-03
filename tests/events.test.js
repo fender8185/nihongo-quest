@@ -453,3 +453,18 @@ test('TOWN.NK checks (scripts/check-events.js): a good with a price that is not 
   assert.equal(run((N) => { N.price[0] = 'はい、です。'; }).length, 1);
   assert.equal(run((N) => { N.order.any[0] = 'を ください。'; }).length, 1);
 });
+test('TOWN.NK: a voiced line opens with no exclamation followed by 、 ！ or … (お、 あっ！ ほら…) — answer words (はい、 うん、 ええ、) are fine, and the unvoiced (a good\'s name, the family card, the card\'s words) are not checked for it (2026-12-03, the final review: ruling R19)', () => {
+  const real = loadTown(), D = require('../scripts/data-file').load();
+  const run = (f) => { const NK = JSON.parse(JSON.stringify(real.NK)); f(NK); return check(Object.assign({}, real, { NK }), D).filter((p) => /^nk:/.test(p)); };
+  assert.deepEqual(real.NK.adopt.kenji, ['その ねこ、ついて きたぞ。', '那隻貓跟過來了。']);   // R19: 健二's line without its 「お、」, nor its Chinese's 「喔，」
+  assert.deepEqual(run(() => {}), []);
+  assert.deepEqual(run((N) => { N.adopt.kenji[0] = 'お、その ねこ、ついて きたぞ。'; }), ['nk: nk adopt kenji: a voiced line opens with an exclamation: お、その ねこ、ついて きたぞ。']);   // the line as it was
+  // each on a line of its own (one check a batch): みお's hints, the hero's own word to each cat
+  const cats = Object.keys(real.NK.hints), mine = Object.keys(real.NK.adopt.hero), on = (N, i) => (i < cats.length ? N.hints[cats[i]][0] : N.adopt.hero[mine[i - cats.length]]);
+  const EX = ['お、', 'あ、', 'え！', 'ああ、', 'おお！', 'ほら、', 'ねえ、', 'まあ、', 'さあ、', 'わあ！', 'へえ…', 'あら、', 'おや、', 'よし、', 'あっ！', 'おっ、', 'えー、', '{良|よ}し、'];   // the last read as said
+  const caught = run((N) => EX.forEach((x, i) => { const l = on(N, i); l[0] = x + l[0]; }));
+  assert.deepEqual(caught.map((p) => EX.find((x, i) => p.endsWith(`exclamation: ${x}${on(real.NK, i)[0]}`))), EX, caught.join('\n'));   // each caught, once
+  const FINE = ['はい、', 'うん、', 'ええ、', 'こんにちは！ ', 'おもち、', 'あずきは ', 'おやつは '];   // answer words, a greeting, a cat's name, a word
+  assert.deepEqual(run((N) => FINE.forEach((x, i) => { const l = on(N, i); l[0] = x + l[0]; })), []);
+  assert.deepEqual(run((N) => { N.label.paw[0] = 'わあ！ なかよし'; N.adopt.family[0] = 'わあ、{N}が {家族|かぞく}に なりました！'; N.goods[5][1] = 'おお、ボール'; }), []);   // unvoiced: shown, not said
+});

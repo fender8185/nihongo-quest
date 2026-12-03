@@ -645,12 +645,12 @@ const NEKO = (() => {
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
   function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); cancelAnimationFrame(m.braf); m.raf = m.braf = 0; Object.keys(at).forEach(stop); }
   function wake() { if (alive() && !document.hidden) { perch(true); strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); if (typeof NEKOBOND === 'object') NEKOBOND.wake(); } }
-  // the island off the page: everything stopped, and the doings it played let be
+  // the island off the page: everything stopped, and the doings it played let be; NEKOBOND's watch on the hero let go with it
   function halt() {
     const m = M; if (!m) return; M = null;
     m.t.forEach(clearTimeout); cancelAnimationFrame(m.raf); cancelAnimationFrame(m.braf); m.played.forEach((p) => clearTimeout(p._fxT));
     m.gone.disconnect(); m.fxs.disconnect(); document.removeEventListener('visibilitychange', m.vis);
-    Object.values(at).forEach((a) => { a.walk = null; });
+    Object.values(at).forEach((a) => { a.walk = null; }); if (typeof NEKOBOND === 'object') NEKOBOND.halt();
   }
   // the island drawn (renderOutside, every place: any other stops the one before): its cats' parts, the taps on them, the page hidden or
   // the island gone, the strolls and doings begun, and what its cats do by their bond (NEKOBOND: landed, off 健二's boat just now). Back at

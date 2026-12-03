@@ -91,13 +91,14 @@ const NK = (() => {
     S().home.push({ id: cat, on: todayStr() }); make(cat); tell(); return true;
   }
   // today's hint (spec §7.3), kept for the day: of the cats met in a card (a bond record), the one with the most paws first (ties as
-  // CATS lists them), the first of them with a hint not yet told; its next one. None left: the allTold line, id null.
+  // CATS lists them), the first of them with a hint not yet told; its next one. None left: the allTold line, id null — not kept, so a cat
+  // met in a card later that day has its hint then (the final review: asked before any card, she said all told till midnight)
   function hint() {
     const day = todayStr(), h = S().hint, line = (id, n) => ({ id, n, ja: K().hints[id][n][0], zh: K().hints[id][n][1] });
     const told = () => ({ id: null, ja: K().allTold[0], zh: K().allTold[1] });
-    if (h && h.day === day) return h.id && K().hints[h.id] && K().hints[h.id][h.n] ? line(h.id, h.n) : told();
+    if (h && h.day === day && h.id && K().hints[h.id] && K().hints[h.id][h.n]) return line(h.id, h.n);
     const order = Object.keys(CATS), pick = order.filter((id) => rec(id) && (Number(rec(id).hints) || 0) < 2).sort((a, b) => paws(b) - paws(a) || order.indexOf(a) - order.indexOf(b))[0];
-    if (!pick) { S().hint = { day, id: null, n: 0 }; tell(); return told(); }
+    if (!pick) return told();
     const n = Number(rec(pick).hints) || 0;
     rec(pick).hints = n + 1; S().hint = { day, id: pick, n }; tell();
     return line(pick, n);
@@ -208,7 +209,8 @@ const NK = (() => {
   const WORD = { fav: ['だいすき', '最喜歡'], hate: ['にがて', '不喜歡'], tip: ['なかよしの コツ', '變親近的訣竅'], fluff: ['{毛玉|けだま}', '梳下來的毛球'], none: ['なし', '沒有'], all: ['ぜんぶ', '每一樣都喜歡'] };
   const UNKNOWN = '<span class="nk-unknown">？？？</span>';
   const name = (id) => (TOWN.NADE.name || {})[id] || [id, ''];
-  const placeOf = (id) => TOWNEV.PLACE_NAME[(NADE.CATS[id] || {}).place] || '';
+  // its place: where it lives — a cat come home the yard's (院子; the final review: it read 猫島), else where its card has it
+  const placeOf = (id) => TOWNEV.PLACE_NAME[adopted(id) ? 'yard' : (NADE.CATS[id] || {}).place] || '';
   // the day a cat came home, read out: {12月|じゅうにがつ}{3日|みっか} (a day's own word, else the number and にち)
   const DAYS = { 1: 'ついたち', 2: 'ふつか', 3: 'みっか', 4: 'よっか', 5: 'いつか', 6: 'むいか', 7: 'なのか', 8: 'ようか', 9: 'ここのか', 10: 'とおか', 14: 'じゅうよっか', 20: 'はつか', 24: 'にじゅうよっか' };
   const ONES = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'しち', 'はち', 'く'], MONTHS = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'く', 'じゅう', 'じゅういち', 'じゅうに'];

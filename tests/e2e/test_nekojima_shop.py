@@ -74,10 +74,13 @@ def test_nk_rules(b):
 
 def test_nk_found_tried_fluff_and_the_days_hint(b):
     # what is found (kept), the goods tried (all six: triedAll), a brushing one a cat a day; the day's hint — the cats met in a card (a
-    # bond record), the most paws first, ties as the cats are listed, a cat's second after its first, kept for the day, then the allTold line
+    # bond record), the most paws first, ties as the cats are listed, a cat's second after its first, kept for the day, then the allTold line.
+    # None met yet (the final review: asked straight off the boat, she said all told till midnight): the allTold line, nothing kept for the
+    # day — a cat met in a card later that day, asked again: its first hint
     r = json.loads(ev(b, "(async () => { " + FRESH + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}; clean(5000); const H = TOWN.NK.hints, line = (id, n) => H[id][n][0];
-      const n0 = NK.hint(); out.noneMet = [n0.id, n0.ja === TOWN.NK.allTold[0], NK.hint().id]; clean(5000);
+      const n0 = NK.hint(); out.noneMet = [n0.id, n0.ja === TOWN.NK.allTold[0], NK.hint().id, state.neko.hint];
+      NK.saw('kuro'); const k0 = NK.hint(); out.thenMet = [k0.id, k0.n, k0.ja === line('kuro', 0), state.neko.hint && [state.neko.hint.id, state.neko.hint.day === todayStr()], NK.hint().ja === k0.ja]; clean(5000);
       NK.found('tora', 'fav'); NK.found('tora', 'fav'); NK.found('tora', 'cond'); NK.found('tora', 'bogus'); out.found = { tora: state.neko.bond.tora, other: !!state.neko.bond.mike };
       NK.tried('ko3', 'ball'); NK.tried('ko3', 'ball'); NK.tried('ko3', 'sofa'); out.tried1 = [state.neko.bond.ko3.tried.slice(), NK.triedAll('ko3'), NK.triedAll('mike')];
       NK.GOODS.forEach((g) => NK.tried('ko3', g.id)); out.tried6 = [state.neko.bond.ko3.tried.length, NK.triedAll('ko3')];
@@ -89,7 +92,8 @@ def test_nk_found_tried_fluff_and_the_days_hint(b):
       out.days = days; state.neko.hint.day = '2000-02-01'; const t = NK.hint(); out.told = [t.id, t.ja === TOWN.NK.allTold[0], t.zh === TOWN.NK.allTold[1]]; const t2 = NK.hint(); out.told2 = t2.id;
       out.hints = Object.fromEntries(Object.entries(state.neko.bond).map(([k, v]) => [k, v.hints]));
       out.errs = errs; return JSON.stringify(out); })()"""))
-    assert r['noneMet'] == [None, True, None], r   # none met in a card: nothing to tell yet, the allTold line
+    assert r['noneMet'] == [None, True, None, None], r   # none met in a card: nothing to tell yet, the allTold line — not kept for the day
+    assert r['thenMet'] == ['kuro', 0, True, ['kuro', True], True], r   # a cat met that day, asked again: its first hint, kept for the day
     assert r['found']['tora']['fav'] and r['found']['tora']['cond'] and not r['found']['tora']['hate'] and not r['found']['other'], r   # found once kept; a made-up kind ignored
     assert r['tried1'] == [['ball'], False, False], r   # a good once; one that is no good not at all
     assert r['tried6'] == [6, True] and r['fluff'] == [True, False, 1] and r['fluff2'] == [True, 2], r   # all six tried; a 毛玉 a cat a day
@@ -271,7 +275,7 @@ def test_buying_the_goods(b):
 def test_the_notebook(b):
     # spec §5: the notebook's thirteen pages in the cats' order (its tabs, and ‹ › through them); a cat never met in a card only 「？」 and its
     # place; one met — its face, its name, five paws (as many filled as it has), its 最愛 「？？？」 till found, then its picture (だいきち's
-    # 座布団), its dislike, what she told of it (✓ once met), its 毛玉; a cat come home its 家族 line by the day it came
+    # 座布団), its dislike, what she told of it (✓ once met), its 毛玉; a cat come home its 家族 line by the day it came, the yard its place
     r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       clean(5000); state.neko.met = todayStr(); saveState(); await go('nekojima', 12);
       const page = () => document.querySelector('#modalRoot .nk-sheet'), cur = () => (page() || {}).dataset && page().dataset.cat;
@@ -284,9 +288,9 @@ def test_the_notebook(b):
       NK.found('tora', 'hate'); state.neko.bond.tora.hints = 2; NK.found('tora', 'cond'); state.neko.bond.tora.fluff = 3; NK.book('tora');
       const more = { hate: [...page().querySelectorAll('.nk-hate [data-good]')].map((e) => e.dataset.good), tip: text(page().querySelector('.nk-tip dd')), done: Boolean(page().querySelector('.nk-tip .nk-ok')), fluff: text(page().querySelector('.nk-fluff')), family: page().querySelector('.nk-family') };
       NK.saw('ko3'); NK.GOODS.forEach((g) => NK.tried('ko3', g.id)); NK.book('ko3'); const ko3 = { fav: text(page().querySelector('.nk-fav')), hate: text(page().querySelector('.nk-hate')) };
-      NK.saw('mike'); state.neko.home = [{ id: 'mike', on: '2026-12-03' }]; saveState(); NK.book('mike'); const home = text(page().querySelector('.nk-family .nk-fam'));
+      NK.saw('mike'); state.neko.home = [{ id: 'mike', on: '2026-12-03' }]; saveState(); NK.book('mike'); const home = text(page().querySelector('.nk-family .nk-fam')), homeAt = text(page().querySelector('.nk-where'));
       const kt = document.querySelector('#modalRoot .nk-tab[data-cat="kuro"]'); kt.scrollIntoView({ block: 'nearest', inline: 'nearest' }); press(kt); await wait(20); const tabbed = cur();
-      shut(); return JSON.stringify({ tabs, order, lastNext, unmet, met0, fav, more: Object.assign(more, { family: Boolean(more.family) }), ko3, home, tabbed, names: TOWN.NADE.name, places: Object.fromEntries(Object.entries(NADE.CATS).map(([id, c]) => [id, TOWNEV.PLACE_NAME[c.place]])), tip: TOWN.NK.hints.tora[1][0], errs }); })()"""))
+      shut(); return JSON.stringify({ tabs, order, lastNext, unmet, met0, fav, more: Object.assign(more, { family: Boolean(more.family) }), ko3, home, homeAt, yard: TOWNEV.PLACE_NAME.yard, tabbed, names: TOWN.NADE.name, places: Object.fromEntries(Object.entries(NADE.CATS).map(([id, c]) => [id, TOWNEV.PLACE_NAME[c.place]])), tip: TOWN.NK.hints.tora[1][0], errs }); })()"""))
     ids = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori']
     plain = lambda s: __import__('re').sub(r'\{([^|}]+)\|[^}]+\}', r'\1', s)
     assert [t[0] for t in r['tabs']] == ids and all(t[1] == '？' for t in r['tabs']), r['tabs']   # thirteen tabs in order; none met yet: 「？」
@@ -300,6 +304,7 @@ def test_the_notebook(b):
     assert mo['hate'] == ['jarashi'] and mo['tip'].startswith(plain(r['tip'])) and mo['done'] and '3' in mo['fluff'] and mo['family'] is False, mo   # its dislike, her hint (✓ met), three 毛玉
     assert 'なし' in r['ko3']['hate'] and 'ぜんぶ' in r['ko3']['fav'], r['ko3']   # ぶち, all six tried: no dislike, loves them all
     assert r['home'] == '12月3日に 家族に なりました', r['home']   # come home on 12-03
+    assert r['homeAt'] == r['yard'] == '院子' and r['places']['mike'] == '猫島', r   # its place the yard now, where it lives (the final review: it read 猫島)
     assert r['tabbed'] == 'kuro' and r['errs'] == [], r
 
 def test_todays_hint(b):
