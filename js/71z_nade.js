@@ -5,7 +5,8 @@
 // 中文 on), the stage (360 × 440: the cat alone, facing us in a loaf by its place's backdrop by day or night — NADE_ART, js/71z_nade_art.js)
 // and at its foot 中文, five hearts (its mood's marks) and 「またね」; on a short screen held sideways, the stage on the left and the rest
 // in a column beside it. 「またね」 or Escape: the card gone at once and the cat's doing in the scene by the pose it is in there (PLACE_USE's,
-// as a tap plays it); a route change: gone, nothing played. Nothing is kept but its bond record, made as it opens (NK.saw): no points.
+// as a tap plays it); a route change: gone, nothing played. Nothing is kept but its bond (NK: its record made as it opens, NK.saw; a paw
+// now and then — the title row's prints, and 「手帳」 by them once みお is met: the bond below): no points.
 // Nothing on it is said aloud: the cat's sounds and doings are pops (TOWN.NADE.pop, their Chinese with 中文 on) and sound effects (the
 // purr's loop, a meow, a pon, a bell). Thirteen cats (CATS); 猫島's roof cat and the town's awning cat are out of reach and keep their tap.
 // As it is in the scene it opens: asleep there, asleep here; みかん belly-up at home, on its back.
@@ -116,9 +117,10 @@ const NADE = (() => {
   // head on that side, then on the other; never over another pop for as long as both are up (D3: each keeps the room it rises through, its
   // Chinese line in it), a part's name or the hint while it shows; none if there is no such room; stay: up till taken off (a sleeper's
   // すやすや); none while one of the same is still up — its time not yet out (its cause still happens: one word for it on the stage at a
-  // time; one whose time is out but not yet taken off goes now). label(part, at):
-  // TOWN.NADE.part[part] where the finger is — one at a time (R15: a new one takes the place of the one showing), just above the point,
-  // or just below it where above would cover a pop or leave the stage; fading ========
+  // time; one whose time is out but not yet taken off goes now). label(part, at, words):
+  // TOWN.NADE.part[part] where the finger is (words: its own [Japanese, Chinese] instead — the bond's なかよし) — one at a time (R15: a new
+  // one takes the place of the one showing), just above the point, or just below it where above would cover a pop or leave the stage;
+  // fading ========
   const RISE = 26;   // px a pop rises (CSS nadeRise)
   const boxIn = (el, host) => { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]; };
   const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
@@ -153,8 +155,8 @@ const NADE = (() => {
     if (!o.stay) { el.dataset.end = t + T(o.ms || 1400); after(o.ms || 1400, () => el.remove()); }
     return el;
   }
-  function label(part, at) {
-    const me = cur, box = me && me.el.querySelector('.nade-labels'), l = LN('part')[part]; if (!box || !l || !at) return null;
+  function label(part, at, words) {
+    const me = cur, box = me && me.el.querySelector('.nade-labels'), l = words || LN('part')[part]; if (!box || !l || !at) return null;
     box.querySelectorAll('.nade-label').forEach((e) => e.remove());   // one at a time
     const el = document.createElement('span'); el.className = 'nade-label'; el.dataset.part = part;
     el.innerHTML = `<b lang="ja">${ruby(l[0])}</b><small class="nade-label-zh nade-measure" lang="zh-Hant">${esc(l[1])}</small>`;
@@ -214,14 +216,28 @@ const NADE = (() => {
     const me = cur, n = MARKS.filter((k) => me.on[k]).length, box = me.el.querySelector('.nade-hearts'); if (!box) return;
     box.setAttribute('aria-label', `心情 ${n}/5`); [...box.children].forEach((h, i) => h.classList.toggle('on', i < n));
   }
+  // ======== the bond (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §4; NK, js/71z_nk.js): its paws (0–5)
+  // as prints in the title row (got: the one just given — its bounce, CSS: none with motion reduced). A paw asked for (NK.earn: one a day, at
+  // its 70 risen this card — r70, kept for the card as its mood falls back —, the fifth with its 最愛 played and its condition met this card:
+  // NADE_GOODS.bond) as the 70 rises, at each play and as a condition is met with no play (だいきち's 10 s: kit.earn); none once it walks off
+  // (one given before is kept, R9). Given: its print filled, a chime, なかよし at the top of the stage — the fifth, だいすき (TOWN.NK.label) ========
+  function prints(got) {
+    const box = cur.el.querySelector('.nade-bond'), n = NK.paws(cur.id);
+    box.setAttribute('aria-label', `なかよし ${n}/5`); [...box.children].forEach((p, i) => { p.classList.toggle('nade-on', i < n); p.classList.toggle('nade-got', Boolean(got) && i === n - 1); });
+  }
+  function earn() {
+    const me = cur; if (!me || me.st.leaving) return;
+    const r = NK.earn(me.id, Object.assign({ r70: me.r70 }, NADE_GOODS.bond())); if (!r) return;
+    prints(true); playSfx('up'); label('bond', [180, 64], TOWN.NK.label[r]);
+  }
   // past a mark: 30 — ゴロゴロ (its eyes half shut, the purr's start); 50 — the hearts rising off its head; 70 — it kneads (a paw it had
-  // turned up put down for it: look), blinks slowly now and then; 85 — one スリスリ; its roll (ゴロン). A chatty cat meows at 50, 70 and 85
-  // (ニャー), a kitten too (ミャッ)
+  // turned up put down for it: look), blinks slowly now and then, and a paw is asked for (earn); 85 — one スリスリ; its roll (ゴロン). A chatty
+  // cat meows at 50, 70 and 85 (ニャー), a kitten too (ミャッ)
   function rise(k) {
     const me = cur;
     if (k === 30) pop('goro', atHead(70, 12));
     if (k === 50) heart();
-    if (k === 70) { if (me.fx.paws === 'up' || me.fx.paws === 'upR') { delete me.fx.paws; stop('fx-paws'); set('press', false); } blinkSoon(); }
+    if (k === 70) { if (me.fx.paws === 'up' || me.fx.paws === 'upR') { delete me.fx.paws; stop('fx-paws'); set('press', false); } blinkSoon(); me.r70 = true; earn(); }
     if (k === 85) suri();
     if (k === 'roll' && Number.isFinite(me.ch.roll)) roll(true);
     if ((me.cat.char === 'chatty' || me.kit) && (k === 50 || k === 70 || k === 85)) meow();
@@ -539,14 +555,15 @@ const NADE = (() => {
   // goods.js) plays them with this kit of the card's — its state, parts, words, mood (through raise: its marks answer), timers, eyes, its head
   // turned (turnHead), a roll, a kick, all of its purr (R15: as a loved belly's, a tick in the hand where it may), a sleeper woken or put to
   // sleep, the finger it pets with let go of (drop) —, each a no-op once the card is gone; headBox: the face's box as drawn now (NADE_ART.face);
-  // headParts: the head's parts' names; played: a play's mood (§4.3: its 最愛 +20, liked +10, its dislike −10; the treat +15, +25 its 最愛)
-  // and what that finds out (NK) ========
+  // headParts: the head's parts' names; played: a play's mood (§4.3: its 最愛 +20, liked +10, its dislike −10; the treat +15, +25 its 最愛),
+  // what that finds out (NK), then a paw asked for (earn: the bond); earn: one asked for as a condition is met with no play ========
   function kitOf(me) {
     const on = (f) => (...a) => (cur === me ? f(...a) : undefined), id = me.id;
     return { id, ch: me.ch, stage: me.stage, layer: me.svg.querySelector('.nade-goods'), still: me.still, headParts: HEAD, st: () => me.st, T, set: on(set), hold: on(hold), pop: on(pop), label: on(label),
       after: on(after), stop: on(stop), ready: on(ready), zoneAt: on((at) => zoneAt(at)), headBox: on(() => NADE_ART.face(id, me.st)), follow: on(follow), turn: on(turnHead), roll: on(roll), kick: on(kick),
       purr: on(() => { me.full = true; purr(); buzz(); }), mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep), drop: on(() => lift(null, true)),
-      played: on((g, how) => { const fav = (NK.CATS[id] || {}).fav === g; setMood(how === 'hate' ? me.st.mood - 10 : raise(g === 'oyatsu' ? (fav ? 25 : 15) : fav ? 20 : 10)); NK.tried(id, g); if (how === 'hate') NK.found(id, 'hate'); else if (fav) NK.found(id, 'fav'); }) };
+      played: on((g, how) => { const fav = (NK.CATS[id] || {}).fav === g; setMood(how === 'hate' ? me.st.mood - 10 : raise(g === 'oyatsu' ? (fav ? 25 : 15) : fav ? 20 : 10)); NK.tried(id, g); if (how === 'hate') NK.found(id, 'hate'); else if (fav) NK.found(id, 'fav'); earn(); }),
+      earn: on(earn) };
   }
   // asleep again (on the 座布団): its eyes shut, すやすや up till a touch wakes it
   function sleep() { const me = cur; me.asleep = true; look(); if (!me.zz) me.zz = pop('suya', atHead(70, -40), { stay: true }); }
@@ -556,6 +573,7 @@ const NADE = (() => {
   // phone); the last one up as it opens or while it is open (CRUISE's word of the day) is kept and shown again, 3 s, as it shuts
   const toastUp = () => { const t = document.getElementById('toast'); return t && t.classList.contains('show') ? t.textContent : ''; };
   const HRT = `<svg class="nade-hrt" viewBox="-12 -13 24 20" aria-hidden="true"><path d="${NADE_ART.HEART}"/></svg>`;
+  const PRINT = '<svg class="nade-print" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.4" rx="5.2" ry="4.4"/><circle cx="3.9" cy="8.2" r="2.1"/><circle cx="7.6" cy="4.6" r="2.2"/><circle cx="12.4" cy="4.6" r="2.2"/><circle cx="16.1" cy="8.2" r="2.1"/></svg>';   // a paw print (the notebook's)
   function open(yard, id) {
     const cat = CATS[id]; if (!cat || !yard || !yard.isConnected) return;
     if (document.querySelector('.eat-scene, .talk-card')) return;   // not over the 円 screens or a talk
@@ -568,13 +586,15 @@ const NADE = (() => {
     const drawn = yard.querySelector(`.land [data-fx="${cat.fx}"] .nj-cat`), asleep = drawn ? drawn.matches('.nj-curl, .nj-asleep') : cat.char === 'sleepy';
     const drowsy = !asleep && cat.char === 'sleepy', belly = id === 'chatora' && !asleep && NEKO.poseOf(id) === 'home', mood = asleep ? 0 : drowsy ? 15 : belly ? rollAt(ch) : ch.start;
     const el = document.createElement('div'); el.className = 'nade-scene' + (still ? ' nade-still' : '');
-    el.innerHTML = `<div class="nade-card" role="dialog" aria-modal="true" aria-label="摸貓"><div class="nade-title"><p class="nade-name" lang="ja">${esc(nm[0])}</p><p class="nade-kind"><span lang="ja">${ruby(kind[0])}</span><span class="nade-tzh" lang="zh-Hant">${esc(zh)}</span></p></div>
+    // its title row: its name, its kind under it, its bond's five prints and — みお met — 「手帳」 (the notebook at its page: NK.book)
+    el.innerHTML = `<div class="nade-card" role="dialog" aria-modal="true" aria-label="摸貓"><div class="nade-title"><p class="nade-name" lang="ja">${esc(nm[0])}</p><p class="nade-kind"><span lang="ja">${ruby(kind[0])}</span><span class="nade-tzh" lang="zh-Hant">${esc(zh)}</span></p>
+        <p class="nade-bond" role="img">${PRINT.repeat(5)}</p>${NK.met() ? `<button type="button" class="nade-book" lang="ja" aria-label="ねこ手帳">${NK.pic('techo')}手帳</button>` : ''}</div>
       <div class="nade-stage"><svg viewBox="0 0 360 440" role="img" aria-label="${esc(nm[0])}"></svg><div class="nade-floats" aria-hidden="true"></div><div class="nade-pops" aria-hidden="true"></div><div class="nade-labels" aria-hidden="true"></div>
         <span class="nade-ring" hidden></span><span class="nade-hint">摸摸看</span></div>
       <div class="nade-foot"><button type="button" class="zh-btn nade-zh-btn" aria-pressed="false">中文</button><span class="nade-hearts" role="img" aria-label="心情 0/5">${HRT.repeat(5)}</span><button type="button" class="nade-ok" lang="ja">またね</button></div></div>`;
     document.body.appendChild(el);
-    cur = { id, cat, ch, el, svg: el.querySelector('svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,
-      keys: {}, ids: new Set(), on: {}, fx: {}, seen: {}, cool: {}, run: { n: 0, at: 0 }, leant: false,
+    cur = { id, cat, ch, el, svg: el.querySelector('.nade-stage svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,
+      keys: {}, ids: new Set(), on: {}, fx: {}, seen: {}, cool: {}, run: { n: 0, at: 0 }, leant: false, r70: false,
       asleep, woke: drowsy, touched: false, full: false, held: false, busy: false, bump: 0, ptr: null, lastAt: null, strokes: 0, floor: mood,
       huffAt: -1e9, markAt: -1e9, buzzAt: -1e9, loop: null, heard: -1, toast: kept,
       st: { mood, pose: belly ? 'belly' : 'loaf', eyes: asleep ? 'shut' : 'rest', ears: 'rest', mouth: 'rest', tail: 'sway', paws: 'rest', tilt: 0, look: null, chin: false, press: false, blush: false, peek: false, leaving: false, purr: 0 } };
@@ -583,10 +603,11 @@ const NADE = (() => {
     NK.saw(id);   // met in a card (Ruling R10: its bond record made)
     const tray = NADE_GOODS.open(kitOf(me)); if (tray) el.querySelector('.nade-foot').before(tray);   // the goods the hero has (none: no tray)
     if (belly) { MARKS.forEach((k) => { me.on[k] = mood >= markAt(ch, k); }); look(); heart(); }   // its marks as it opens, on its back, purring, its hearts rising
-    hearts();
+    hearts(); prints();
     ok.addEventListener('click', () => { if (cur === me) close('bye'); });
     zb.addEventListener('click', () => { if (cur !== me) return; me.zh = !me.zh; zb.setAttribute('aria-pressed', String(me.zh)); el.classList.toggle('nade-zh-on', me.zh); });
-    me.key = (e) => { if (e.key === 'Escape' && cur === me) { e.preventDefault(); e.stopPropagation(); close('bye'); } };
+    const bk = el.querySelector('.nade-book'); if (bk) bk.addEventListener('click', () => { if (cur === me) NK.book(id); });   // over the card (CSS), shut back to it
+    me.key = (e) => { if (e.key === 'Escape' && cur === me && !modalOpen()) { e.preventDefault(); e.stopPropagation(); close('bye'); } };   // (the notebook up over it: its Escape)
     me.route = () => { if (cur === me) close('route'); };
     me.move = (e) => { if (cur === me) moved(e); }; me.up = (e) => { if (cur === me) lift(e); }; me.blur = () => { if (cur === me) lift(); }; me.vis = () => { if (cur === me) purr(); };
     me.stage.addEventListener('pointerdown', (e) => { if (cur === me) down(e); });
@@ -633,7 +654,7 @@ const NADE = (() => {
   }
   const now = () => { if (!cur) return null; const r = NADE_ART.resolve(cur.id, cur.st);
     return { id: cur.id, mood: cur.st.mood, pose: r.pose, peek: r.peek, eyes: r.eyes, ears: r.ears, mouth: r.mouth, tail: r.tail, paws: r.paws, fur: r.fur, chin: r.chin, press: r.press, look: r.look, tilt: cur.st.tilt,
-      leaving: cur.st.leaving, asleep: cur.asleep, purr: cur.st.purr, hearts: MARKS.filter((k) => cur.on[k]).length, strokes: cur.strokes }; };
+      leaving: cur.st.leaving, asleep: cur.asleep, purr: cur.st.purr, hearts: MARKS.filter((k) => cur.on[k]).length, strokes: cur.strokes, bond: NK.paws(cur.id) }; };   // (bond: its paws, 0–5)
   // a part's middle on the screen as it is drawn now (tests: where to touch)
   function spot(zone) { if (!cur) return null; const z = (zones()[zone] || [])[0]; return z ? clientXY(z[0], z[1]) : null; }
   // its face's box on the screen now (tests: pops keep off it)
