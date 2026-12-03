@@ -420,6 +420,7 @@ const NEKO = (() => {
   // how big it is drawn: its own size; one of the three come down off its thing, as big as on the quay by the time it is down (UP)
   const size = (id, a = look(id)) => { const u = UP[id], k = CAT_AT[id][2]; if (!u || a.pose === 'home') return k; const y0 = CAT_AT[id][1], y1 = u.way[u.way.length - 1][1]; return k + (u.k - k) * Math.max(0, Math.min(1, (a.y - y0) / (y1 - y0))); };
   const placed = (id, a) => `translate(${f(a.x)} ${f(a.y)}) scale(${f(size(id, a) * a.face)} ${f(size(id, a))})`;
+  const onFoot = (id) => (UP[id] ? UP[id].k : CAT_AT[id][2]);   // its size on the ground (the three come down off their things: UP) — the ride home, the yard (YCATS)
   const art = (id, pose, face = CAT_AT[id][3]) => (pose === 'home' ? POSE[id] : PLAIN[pose])(Object.assign({ face }, COAT[id]));   // facing left: its head turned back (head)
   // a cat where it is: its [data-fx] (what a tap sets moving), inside it the cat placed (nj-cat: moved whole — rolled over, walked off;
   // with its pose: nj-home in its own, nj-sit, nj-curl, nj-walk away from it, nj-asleep too where its own is curled up asleep (the tabby
@@ -746,7 +747,7 @@ const NEKO = (() => {
   // under the fade's line: 健二's boat at sea in the day's colours, the hero on its deck and the cat sat at his feet beside him, both in the
   // boat behind its side (a chibi's limbs never stretched: no arms round it)
   function aboardArt(id) {
-    const { x, y } = BOAT, s = 0.36, hx = x - 46, k = (UP[id] ? UP[id].k : CAT_AT[id][2]) * 0.92;
+    const { x, y } = BOAT, s = 0.36, hx = x - 46, k = onFoot(id) * 0.92;
     const hero = HERO.svg({ wear: state.wear, look: state.look, front: true }).replace('<svg ', `<svg x="${f(hx - 60 * s)}" y="${f(y + 8 - 200 * s)}" width="${f(120 * s)}" height="${f(210 * s)}" `);
     const sea = `<path d="M${x - 80} ${y + 6} H${x + 80} V${y + 40} H${x - 80} Z" fill="#4f86b8"/><path d="M${x - 66} ${y + 28} h18 M${x - 20} ${y + 33} h26 M${x + 30} ${y + 27} h20" stroke="#dff0fa" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>`;
     return `<div class="nj-aboard" aria-hidden="true"><svg viewBox="${x - 74} ${y - 84} 148 120">${sea}${hero}<g data-cat="${id}" transform="translate(${x - 26} ${y + 6}) scale(${f(k)})">${art(id, 'sit', 1)}</g>${vessel()}</svg></div>`;
@@ -780,6 +781,7 @@ const NEKO = (() => {
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, BELL, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,
     COAT,   // the cats' coats, for their close-ups (NADE, 2026-12-02)
+    art, size: onFoot,   // a cat drawn side on in its coat (pose home, sit, curl, walk; face −1: turned left) and its size on the ground: the yard's (YCATS, 2026-12-03)
     SPOTS, where, mount, strollNow, setPace: (k) => { pace = k > 0 ? k : 1; },   // the cats about (2026-12-02): strollNow and setPace for tests
     poseOf: (id) => (CAT_AT[id] ? look(id).pose : null),   // an island cat's pose now (home, sit, curl, walk; NADE: a sleeper opens asleep), else null
     BLOCKS, blocks, route,   // what stands in the way on the quay (blocks: now, the stall's table with them off a tour); a cat's way between two spots, round it and off the crates' and the bench's tops (tests)

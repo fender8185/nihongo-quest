@@ -707,7 +707,8 @@ function renderOutside(view, place = 'yard') {
   if (PLACE_LOOK[place] !== undefined && !yh.fromDoor) { const m = Math.max(0, ycam.W / 2 - 70); yCamTo(y, hold ? PLACE_LOOK[place] : Math.max(yh.X - m, Math.min(yh.X + m, PLACE_LOOK[place]))); }   // as near its sight as keeps him on the screen
   const ro = new ResizeObserver(() => { if (!y.isConnected) { ro.disconnect(); return; } yardLayout(y); });
   ro.observe(y.querySelector('.sky'));
-  if (yh.fromDoor && place === 'yard') { yh.fromDoor = false; yh.X = 0; yh.Y = 214; yh.back = false; yHeroPlace(y); setTimeout(() => yHeroWalk(y, [8, 150]), 260); }   // out of the door, onto the lawn (below the 進屋 tag)
+  const into = yh.fromDoor && place === 'yard' ? [8, 150] : come && come[1];   // where he walks in to (2026-12-03: an adopted cat comes to him there, YCATS)
+  if (yh.fromDoor && place === 'yard') { yh.fromDoor = false; yh.X = 0; yh.Y = 214; yh.back = false; yHeroPlace(y); setTimeout(() => yHeroWalk(y, into), 260); }   // out of the door, onto the lawn (below the 進屋 tag)
   else if (come && place === 'yard' && a && YARD_FAR[a.from]) {   // home from the beach or the town: up the far path, then in over the lawn
     const h = y.querySelector('.yhero'); h.classList.add('out'); yHeroPlace(y);
     setTimeout(() => yFar(y, a.from, true, () => { [yh.X, yh.Y] = yToward(come[1], come[0], 110); yh.back = false; yHeroPlace(y); h.classList.remove('out'); yHeroWalk(y, come[1]); }), 120);   // in a few steps from where the far path left off
@@ -722,6 +723,7 @@ function renderOutside(view, place = 'yard') {
   ONSEN.mount(y, place);   // 湯の花駅前 (2026-11-23): あかり's ようこそ the first time
   RYOKAN.mount(y, place);   // 旅館「花月」 (2026-11-24): the 鹿威し's コーン as it strikes
   if (typeof NEKO === 'object') NEKO.mount(y, place);   // 猫島 (2026-12-02): its cats about — strolls, doings of their own
+  if (typeof YCATS === 'object') YCATS.mount(y, place, into);   // the yard's adopted cats (2026-12-03): at their spots, strolling, curled up by the door by night; one comes to him as he walks in
   const yel = y.querySelector('.yhero');   // idling now and then while left be
   HERO.idle(yel, () => !yh.climb && !yh.use && !document.hidden && !yel.matches('.walk, .run, .out, .hop, .wave, .spin, .cheer, .reach, .crouch, .look, .bow'), true);
   y.addEventListener('pointerdown', (e) => { y._at = yardPoint(y, e); if (!y.classList.contains('dressing')) { yardDragStart(y, e); yPanStart(y, e); } });   // _at: which seat a tap on a row of them meant

@@ -219,7 +219,7 @@ const SHRINE_STALLS = [['kingyo', 392, '#3f7ac8', '金魚すくい', '金魚撈'
 const haruHere = () => (TOWNEV.whereIs('haru', TOWNEV.now(), TOWNEV.today()) || {}).place === 'platform';   // ハル at her stall
 const PLACE_USE = {
   yard: [{ id: 'tree', name: '樹', box: [440, 70, 500, 150], kind: 'do', go: [-110, 208], back: 1, pose: 'reach', fx: 'ytree', fxc: 'shake', burst: ['#6f9a5a', '#8ab86e', '#5a8a4a'] },
-    { id: 'fence', name: '柵欄', box: [694, 124, 778, 152], kind: 'do', go: [136, 210], back: 1, pose: 'look', say: 'いい眺め〜' }],
+    { id: 'fence', name: '柵欄', box: [694, 124, 778, 152], kind: 'do', go: [136, 210], back: 1, pose: 'look', say: 'いい眺め〜' }],   // (and the adopted cats', YCATS's: js/71z_yardcats.js, 2026-12-03)
   park: [
     { id: 'swing0', name: '鞦韆', box: [500, 136, 540, 236], kind: 'ride', ride: 'swing', fx: 'swing0', seats: [-80], top: 166, dep: 134, piv: 230, go: [-80, 124] },
     { id: 'swing1', name: '鞦韆', box: [560, 136, 600, 236], kind: 'ride', ride: 'swing', fx: 'swing1', seats: [-20], top: 166, dep: 134, piv: 230, go: [-20, 124] },
@@ -524,7 +524,7 @@ function yDo(yard, t) {
   yHeroPlace(yard);
   if (t.out) { h.classList.add('out'); setTimeout(() => { if (!yard.isConnected) return; h.classList.remove('out'); yh.back = false; yHeroPlace(yard); if (t.then) yPop(yard, yh.X + 600, 370 - yh.Y - 200 * yScale(yh.Y), t.then); }, t.out); return; }   // in and out again
   if (t.pose) { h.classList.remove(t.pose); void h.offsetWidth; h.classList.add(t.pose); setTimeout(() => h.classList.remove(t.pose), 1500); }
-  if (t.card) { NADE.open(yard, t.card); return; }   // one of 嚕貓's thirteen (2026-12-02, v2 §1.1): its close-up at once — no greeting in the scene, no word, no toast
+  if (t.card) { NADE.open(yard, t.card, { at: t.cardAt }); return; }   // one of 嚕貓's thirteen (2026-12-02, v2 §1.1): its close-up at once — no greeting in the scene, no word, no toast; an adopted one's over the yard (cardAt, 2026-12-03: YCATS)
   SND.use(yPlace, t);
   const part = t.fx && yard.querySelector(`.land [data-fx="${t.fx}"]`);
   if (part) yReplay(part, t.fxc, t.ms || 1800);
