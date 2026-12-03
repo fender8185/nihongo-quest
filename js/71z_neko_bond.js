@@ -33,10 +33,12 @@ const NEKOBOND = (() => {
   // the island drawn (NEKO.mount; landed: off 健二's boat just now): a landing begins anew — a greeter comes; drawn anew (the hour's
   // redraw) a greeter on its way is at its seat (NEKO kept it where it was going) and one following goes on along its trail from where it
   // is (anew from there only if it is not where the trail has it: a way anew bent round what stands there, and it shifted)
+  // (fix round 1: any drawing of the island ends a boat's talk — gone by boat, or left by the menu, the talk shut with the page: it was
+  // kept on, and nothing followed him for the rest of the visit)
   function mount(yard, landed) {
-    K = NEKO.kit(); if (mo) mo.disconnect(); mo = null; last = null;
-    if (landed) { greeter = follower = null; leaving = false; NEKO.ISLE.forEach((id) => K.busy(id, false)); const [X, Y] = NEKO.ARRIVE[1]; landAt = [X + 600, 370 - Y]; }
-    if (K.still() || leaving || !bonded()) { drop(); return; }
+    K = NEKO.kit(); if (mo) mo.disconnect(); mo = null; last = null; leaving = false;
+    if (landed) { greeter = follower = null; NEKO.ISLE.forEach((id) => K.busy(id, false)); const [X, Y] = NEKO.ARRIVE[1]; landAt = [X + 600, 370 - Y]; }
+    if (K.still() || !bonded()) { drop(); return; }
     const h = yard.querySelector('.yhero'); if (h) { mo = new MutationObserver(go); mo.observe(h, { attributes: true, attributeFilter: ['style'] }); }
     if (landed) greet();
     else if (greeter && !greeter.sat) greeted(greeter.id);
@@ -83,10 +85,13 @@ const NEKOBOND = (() => {
     const f = follower; f.pts = K.way(f.id, K.where(f.id), feet()); f.cum = [0]; f.s = 0;
     for (let i = 1; i < f.pts.length; i++) f.cum.push(f.cum[i - 1] + dist(f.pts[i - 1], f.pts[i]));
   }
-  // his feet put on the trail's end (a jump, as a redraw sets him down elsewhere: a way round what stands there); what is behind it let go
+  // his feet put on the trail's end — straight on where that is open ground all along; else a cat's way round what stands there (a jump, as
+  // a redraw sets him down elsewhere; him behind the bench or the low crates — the cats keep off their tops (B11; fix round 1: it walked
+  // along them on his heels, its paws hidden behind them) — to the nearest it may go, him stood on one of those); what is behind it let go
   function extend(f, q) {
     const end = f.pts[f.pts.length - 1], d = dist(end, q); if (d < 2) return;
-    (d > 40 ? K.way(f.id, end, q).slice(1) : [q]).forEach((r) => { f.cum.push(f.cum[f.cum.length - 1] + dist(f.pts[f.pts.length - 1], r)); f.pts.push(r); });
+    const add = (r) => { const z = f.pts[f.pts.length - 1], l = dist(z, r); if (l < 0.5) return; f.cum.push(f.cum[f.cum.length - 1] + l); f.pts.push(r); };
+    if (d <= 40 && K.open(end, q)) add(q); else K.way(f.id, end, q).slice(1).forEach(add);
     while (f.pts.length > 2 && f.cum[1] < f.s - 2) { f.pts.shift(); f.cum.shift(); }
   }
   // the trail's point s px along it, and which way it goes there (0: straight up or down it)
@@ -141,16 +146,18 @@ const NEKOBOND = (() => {
   }
 
   // ---- leaving by boat (NEKO.ask, 健二's question answered yes; depart(cat): his 乗れ and the ride, the cat aboard): a cat at 5 paws
-  // following him (motion reduced: the island's first at 5) is talked of first — adopted, into the boat; else sat on the quay, facing the
-  // boat. false: none, the ride is NEKO's ----
+  // following him — or on its way over to greet him (fix round 1: it was let be; the follower first) — or with motion reduced the island's
+  // first at 5, is talked of first: adopted, into the boat; else sat on the quay, facing the boat. false: none, the ride is NEKO's ----
   function leave(yard, depart) {
     if (!K || !K.alive() || CRUISE.current()) return false;
-    const id = K.still() ? K.ids().find((c) => paws(c) >= FULL) : follower && paws(follower.id) >= FULL ? follower.id : null;
+    const by = [follower, greeter].map((r) => r && r.id).find((c) => c && paws(c) >= FULL);
+    const id = K.still() ? K.ids().find((c) => paws(c) >= FULL) : by;
     if (!id) return false;
     leaving = true; K.drop('greet');
     if (greeter && greeter.id !== id) back();
-    if (follower) K.sit(follower.id);
+    [follower, greeter].forEach((r) => { if (r && (r === follower || r.id === id)) K.sit(r.id); });   // (one on its way stopped: not come and following under the talk)
     NK.adoptTalk(yard, id, (adopted) => {
+      [greeter, follower].forEach((r) => { if (r && r.id !== id) K.busy(r.id, false); });   // any other let be
       greeter = follower = null; K.busy(id, true);   // (with the boat now: nothing of its own till it goes — the next landing lets it be)
       if (adopted) K.aboard(id); else K.sit(id, side(K.where(id), [NEKO.BOAT.x, NEKO.BOAT.y]));
       depart(adopted ? id : undefined);

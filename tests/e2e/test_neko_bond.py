@@ -291,6 +291,112 @@ def test_a_tour_keeps_them_still(b):
     assert r['bound'] and r['greeter'] is None and r['follower'] is None and r['same'] and r['walking'] == [], r   # nothing by the bond on a tour
     assert r['ask'] is None and r['leave'] is False and r['errs'] == [], r
 
+# ======== fix round 1 (the task review) ========
+# the low crates' and the bench's tops as seen (test_nade.py's): from a cat's feet just before them to a little past their top, in the
+# hero's units [X0, X1, Y0, Y1]
+def topbands(g):
+    H, HT, B = g['hako'], g['top'], g['bench']
+    return [[H[0][0] - 600, H[-1][0] + 40 - 600, 370 - (HT + 22), 370 - HT + 6], [B['x'] - 600, B['x'] + B['w'] - 600, 370 - (B['y'] + 24), 370 - (B['y'] - 26) + 6]]
+
+def test_the_follower_keeps_off_the_bench_and_crate_tops(b):
+    # B11 with the bond (Important 1): the hero walks off the landing along Y 96 to X 40 — behind the bench, round the low crates by their
+    # corners — こてつ following: every animation frame of it clear of both tops (none within 8 px of either's span with its feet between
+    # theirs and a little past their top), though he walks in them; it ends with him
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ ko1: 4 });
+      await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); await settled('ko1');
+      const s = [], h = []; let on = true; const tick = () => { const [x, yy] = NEKO.where('ko1'); s.push([x - 600, 370 - yy]); h.push([yh.X, yh.Y]); if (on) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); yHeroWalk(y(), [40, 96]); await until(() => !walking(), 8000); await settled('ko1'); on = false;
+      return JSON.stringify({ s, h, geo: { hako: NEKO.HAKO, top: NEKO.HAKO_TOP, bench: NEKO.BENCH }, apart: apart('ko1'), hero: [yh.X, yh.Y], errs }); })()"""))
+    bands = topbands(r['geo'])
+    on_top = lambda X, Y: [k for k, (x0, x1, y0, y1) in enumerate(bands) if y0 <= Y <= y1 and x0 - 8 <= X <= x1 + 8]
+    assert {k for p in r['h'] for k in on_top(*p)} == {0, 1}, r['h'][::10]   # he walked behind both (so this can fail)
+    assert abs(r['hero'][0] - 40) < 2 and r['apart'] < 90, r   # there, the cat with him
+    assert [p for p in r['s'] if on_top(*p)] == [], [p for p in r['s'] if on_top(*p)][:10]   # never on either's top
+    assert r['errs'] == [], r['errs']
+
+def test_a_cat_with_more_paws_takes_over(b):
+    # §8.1, one at most, the most paws (Minor 7): ko1 at 4 follows; kuro come to 4 too (a tie, kuro first in the island's order) changes
+    # nothing; kuro at 5 takes over — it comes to him and follows, ko1 goes back to a spot of its own
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ ko1: 4 });
+      await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); await settled('ko1');
+      bond({ kuro: 4 }); await wait(1200); const tie = NEKOBOND.follower();
+      bond({ kuro: 5 }); await until(() => NEKOBOND.follower() === 'kuro', 3000); const over = NEKOBOND.follower();
+      await until(() => pose('kuro') === 'sit' && apart('kuro') < 80, 20000);
+      const mine = () => NEKO.SPOTS.ko1.some((s) => s[0] === NEKO.where('ko1')[0] && s[1] === NEKO.where('ko1')[1]); await until(() => pose('ko1') !== 'walk' && mine(), 20000);
+      return JSON.stringify({ tie, over, kuro: { apart: apart('kuro'), pose: pose('kuro') }, ko1: { spot: mine(), pose: pose('ko1') }, errs }); })()"""))
+    assert r['tie'] == 'ko1' and r['over'] == 'kuro', r   # a tie changes nothing; more paws take over
+    assert r['kuro']['apart'] < 80 and r['kuro']['pose'] == 'sit', r   # kuro with him
+    assert r['ko1']['spot'] and r['ko1']['pose'] != 'walk', r   # ko1 back at a spot of its own
+    assert r['errs'] == [], r['errs']
+
+def test_gin_walks_off_and_comes_back_to_follow(b):
+    # §8.1 with ぎん's プイッ (Minor 7): ぎん at 4 following walks off (its card's walk-off: nj-away in the scene) — let go at once, out of
+    # sight, no button; back home 30–60 s later (3–6 s at a tenth) it comes down to him again and follows — he walks off away from it (it
+    # came from his right; facing it he would have it sat looking away), it ends 110–130 px behind him
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ hai: 4 });
+      await land(12); await until(() => NEKOBOND.follower() === 'hai', 20000); await settled('hai');
+      yReplay(part('hai'), 'nj-away', 4200); await until(() => !NEKOBOND.follower(), 2000); const off = { follower: NEKOBOND.follower(), btn: btn('hai').hidden };
+      const shown = () => getComputedStyle(part('hai').querySelector('.nj-cat')).display !== 'none'; await until(() => !shown(), 4000); const gone = !shown();
+      await until(() => NEKOBOND.follower() === 'hai', 20000); const back = NEKOBOND.follower(); await stroll([-520, 110]); await settled('hai');
+      return JSON.stringify({ off, gone, back, apart: apart('hai'), btn: btn('hai').hidden, errs }); })()"""))
+    assert r['off'] == {'follower': None, 'btn': True} and r['gone'], r   # let go, out of sight, no button
+    assert r['back'] == 'hai' and 110 <= r['apart'] <= 130 and r['btn'] is False, r   # back: after him again
+    assert r['errs'] == [], r['errs']
+
+def test_an_abandoned_boat_talk_lets_it_follow_again(b):
+    # Minor 2: こてつ at 5 following; the boat, yes, 健二's line — and the hero leaves the talk by the menu (the yard) and comes back to the
+    # island: こてつ follows him again, and leaving by boat it is talked of again
+    A = nk(b)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ ko1: 5 });
+      await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); await settled('ko1');
+      await leave('boat'); const first = said(); await go('yard', 12); const away = Boolean(card());
+      await go('nekojima', 12); await until(() => NEKOBOND.follower() === 'ko1', 6000); const again = NEKOBOND.follower(); await settled('ko1');
+      await leave('boat'); const second = said();
+      return JSON.stringify({ first, away, again, second, errs }); })()"""))
+    assert r['first'] == plain(A['kenji'][0]) and not r['away'], r   # the talk begun, then left by the menu
+    assert r['again'] == 'ko1' and r['second'] == plain(A['kenji'][0]), r   # following again, and talked of again
+    assert r['errs'] == [], r['errs']
+
+def test_a_five_paw_greeter_on_its_way_is_talked_of(b):
+    # Minor 3: ぎん at 5 coming down from the shrine to greet him — he goes straight to the boat and says yes before it gets there: it is
+    # talked of all the same (健二's line, みお's for ぎん), and yes takes it home
+    A = nk(b)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ hai: 5 });
+      await land(12); const coming = { greeter: NEKOBOND.greeter(), follower: NEKOBOND.follower() };
+      await leave('boat'); const talk = [said()]; await next(); talk.push(said()); await next(); await pick('adopt'); await next(); await next();
+      return JSON.stringify({ coming, talk, adopted: NK.adopted('hai'), errs }); })()"""))
+    assert r['coming'] == {'greeter': 'hai', 'follower': None}, r   # on its way, not following yet
+    assert r['talk'] == [plain(A['kenji'][0]), plain(A['leave']['hai'][0])] and r['adopted'], r
+    assert r['errs'] == [], r['errs']
+
+def test_a_raised_cat_cut_short_goes_home(b):
+    # Minor 6: だいきち at 2 greets him off the boat; he walks off and it heads back up to the crates — cut short on its way (the island drawn
+    # anew in the same band; again, the page hidden on its way and shown) it is home again in its own pose: asleep on the crates, the hero's
+    # way to it a step to its side, looking up
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ tora: 2 });
+      const hide = (v) => { if (v) Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); else delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); };
+      const look = () => { const t = PLACE_USE.nekojima.find((q) => q.id === 'tora'); return { at: NEKO.where('tora'), pose: pose('tora'), home: NEKO.CAT_AT.tora.slice(0, 2), back: t.back, hero: t.pose }; };
+      const homeward = async () => { await land(12); await until(() => pose('tora') === 'sit' && apart('tora') < 80, 15000); await stroll([yh.X + 200, 124]); await until(() => pose('tora') === 'walk', 4000); await wait(500); };
+      await homeward(); const old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() !== old, 4000); await wait(100); const redrawn = look();
+      await homeward(); hide(true); await wait(200); const hidden = look(); hide(false); await wait(200); const shown = look();
+      return JSON.stringify({ redrawn, hidden, shown, errs }); })()"""))
+    for k in ('redrawn', 'shown'):
+        x = r[k]
+        assert x['at'] == x['home'] and x['pose'] == 'home' and x['back'] == 1 and x['hero'] == 'look', (k, x)   # home in its own pose
+    assert r['hidden']['at'] != r['hidden']['home'], r['hidden']   # (stopped on its way while hidden: so this can fail)
+    assert r['errs'] == [], r['errs']
+
+def test_an_adopted_cat_keeps_no_spot(b):
+    # Minor 8: こてつ adopted — the island drawn anew at an hour that had put it at a spot of its own away from home keeps none for it (no
+    # spot of the island's held for a cat not there): not drawn, and NEKO has it nowhere but its unused home
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); let h0 = null;
+      for (const h of [8, 12, 16, 20]) { await go('nekojima', h); const [x, yy] = NEKO.where('ko1'); if (x !== NEKO.CAT_AT.ko1[0] || yy !== NEKO.CAT_AT.ko1[1]) { h0 = h; break; } }
+      const spot = NEKO.where('ko1'); state.neko.home = [{ id: 'ko1', on: todayStr() }]; saveState(); await go('nekojima', h0);
+      return JSON.stringify({ h0, spot, where: NEKO.where('ko1'), home: NEKO.CAT_AT.ko1.slice(0, 2), drawn: Boolean(part('ko1')), errs }); })()"""))
+    assert r['h0'] is not None, r   # an hour that has it away from home (so this can fail)
+    assert not r['drawn'] and r['where'] == r['home'] and r['where'] != r['spot'], r
+    assert r['errs'] == [], r['errs']
+
 def test_the_bond_lines_reach_talkLines(b):
     # every new voiced line for the generator, in its speaker's voice: the hero's 「また 来るね。」 (R14) with his own word to each cat
     r = json.loads(ev(b, "(async () => { " + FRESH + """ const all = talkLines(), A = TOWN.NK.adopt;

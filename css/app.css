@@ -3663,9 +3663,9 @@ body { --dn-out: var(--day); }
 /* the ride home with a cat come along (NEKO's aboardArt): under the fade's line, 健二's boat at sea in the day's colours, the hero and the
    cat aboard */
 .cruise-travel:has(> .nj-aboard) { align-content: center; gap: 16px; }
-.nj-aboard svg { display: block; width: min(300px, 78vw); height: auto; border-radius: 18px; background: linear-gradient(#a9d4ee, #e4f2fa 72%); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.nj-aboard > svg { display: block; width: min(300px, 78vw); height: auto; border-radius: 18px; background: linear-gradient(#a9d4ee, #e4f2fa 72%); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
 .nj-aboard .hc { fill: var(--c); } .nj-aboard .hs { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; } .nj-aboard .glow { display: none; }
-@media (max-height: 480px) { .nj-aboard svg { width: min(220px, 50vw); } }
+@media (max-height: 480px) { .nj-aboard > svg { width: min(220px, 50vw); } }   /* (the picture only: not the hero's own svg nested in it, fix round 1) */
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
    looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own

@@ -407,12 +407,15 @@ const NEKO = (() => {
   const when = () => { const h = TOWNEV.now(), d = new Date(TOWNEV.today()); if (h < 6) d.setDate(d.getDate() - 1);
     return { band: h >= 6 && h < 10 ? 0 : h >= 10 && h < 14 ? 1 : h >= 14 && h < 18 ? 2 : 3, day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }; };
   const spotOf = (id, { band, day }) => { let s = 2166136261; for (const ch of `${id} ${band} ${day}`) s = Math.imul(s ^ ch.charCodeAt(0), 16777619); return SPOTS[id][(s >>> 0) % 3]; };   // FNV-1a
+  // (fix round 1: one of the three left off its thing and nobody's — its way home cut short — drawn home again in its own pose; an
+  // adopted cat held to no spot, nowhere on the island)
   function settle() {
-    const w = when(), toured = CRUISE.bound('nekojima'), key = `${w.band} ${w.day} ${toured ? 'tour' : ''}`;
-    if (key === seeded && GROUND_CATS.every((id) => at[id])) { Object.values(at).forEach(halted); return; }
-    seeded = key; at = toured ? {} : Object.fromEntries([...busy].filter((id) => at[id]).map((id) => [id, halted(at[id])]));
-    GROUND_CATS.forEach((id) => { if (at[id]) return; const [x, y, pose, face] = toured ? SPOTS[id][0] : spotOf(id, w); at[id] = { x, y, pose, face, walk: null }; });
+    const w = when(), toured = CRUISE.bound('nekojima'), key = `${w.band} ${w.day} ${toured ? 'tour' : ''}`, gone = (id) => NK.adopted(id) && delete at[id];
+    if (key === seeded && GROUND_CATS.every((id) => at[id] || NK.adopted(id))) { Object.values(at).forEach(halted); Object.keys(at).forEach((id) => { if (!gone(id) && offPerch(id)) delete at[id]; }); return; }
+    seeded = key; at = toured ? {} : Object.fromEntries([...busy].filter((id) => at[id] && !NK.adopted(id)).map((id) => [id, halted(at[id])]));
+    GROUND_CATS.forEach((id) => { if (at[id] || NK.adopted(id)) return; const [x, y, pose, face] = toured ? SPOTS[id][0] : spotOf(id, w); at[id] = { x, y, pose, face, walk: null }; });
   }
+  const offPerch = (id) => Boolean(UP[id] && at[id]) && !busy.has(id) && at[id].pose !== 'home';   // one of the three off its thing, nobody's now
   const look = (id) => at[id] || { x: CAT_AT[id][0], y: CAT_AT[id][1], pose: 'home', face: CAT_AT[id][3] };
   // how big it is drawn: its own size; one of the three come down off its thing, as big as on the quay by the time it is down (UP)
   const size = (id, a = look(id)) => { const u = UP[id], k = CAT_AT[id][2]; if (!u || a.pose === 'home') return k; const y0 = CAT_AT[id][1], y1 = u.way[u.way.length - 1][1]; return k + (u.k - k) * Math.max(0, Math.min(1, (a.y - y0) / (y1 - y0))); };
@@ -599,7 +602,16 @@ const NEKO = (() => {
     yReplay(e.fx, t.fxc, t.ms || 1800); M.played.add(e.fx);
     if (s) SND.play(s, { vol: 0.25 });
   }
-  const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still() && !petting()) strollNow(); strolls(); });
+  const strolls = () => later('stroll', T(rnd(25000, 45000)), () => { if (!still() && !petting()) { perch(false); strollNow(); } strolls(); });
+  // (fix round 1) one of the three left off its thing and nobody's (its way home cut short: tapped on it, the page hidden): home again in
+  // its own pose — at once as the page is shown again (now), else walked back up at the next stroll
+  function perch(now) {
+    Object.keys(UP).forEach((id) => {
+      const a = at[id]; if (!offPerch(id) || !M.el[id] || a.walk) return;
+      if (now) { Object.assign(a, { x: CAT_AT[id][0], y: CAT_AT[id][1], pose: 'home', face: CAT_AT[id][3] }); draw(id); put(id); }
+      else if (free(id)) { const h = home(id); walk(id, wayOf(id, where(id), h), () => arrive(id, 'home', h[3])); }
+    });
+  }
   const idles = () => later('idle', T(rnd(12000, 20000)), () => { if (!still()) idleNow(); idles(); });
   // the grey one walked off its close-up (NADE's nj-away on its part; B12: it was back in 3 s, through the stone cat beside it): up and off
   // to the right, away from the stone cat on its left, in its walking drawing, faded out on the hillside (nj-off) and gone (nj-gone) 30–60 s,
@@ -631,7 +643,7 @@ const NEKO = (() => {
   }
   // the page hidden: every timer and frame stopped, one on its way sat down where it is; shown again, it all begins anew
   function quiet() { const m = M; m.t.forEach(clearTimeout); m.t.clear(); cancelAnimationFrame(m.raf); cancelAnimationFrame(m.braf); m.raf = m.braf = 0; Object.keys(at).forEach(stop); }
-  function wake() { if (alive() && !document.hidden) { strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); if (typeof NEKOBOND === 'object') NEKOBOND.wake(); } }
+  function wake() { if (alive() && !document.hidden) { perch(true); strolls(); idles(); lampAt(); Object.keys(offUntil).forEach(awaitBack); if (typeof NEKOBOND === 'object') NEKOBOND.wake(); } }
   // the island off the page: everything stopped, and the doings it played let be
   function halt() {
     const m = M; if (!m) return; M = null;
@@ -685,6 +697,8 @@ const NEKO = (() => {
       ids: () => (ok() ? here().filter((id) => m.el[id]) : []), where, free: (id) => ok() && loose(id), gone: (id) => Boolean(offUntil[id]), still, alive: ok,
       busy: (id, on) => { if (on) busy.add(id); else busy.delete(id); },
       clear: (id, q) => onGround(q) && clearOf(q, [id]), way: wayOf,
+      // the straight way from p to q on open ground all along (every 2 px: off what stands there and the crates' and the bench's tops)
+      open: (p, q) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 2)); for (let i = 1; i <= n; i++) if (!onGround([p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n])) return false; return true; },
       walkTo: (id, q, then, v = SPEED) => { if (!there(id)) return; own(id); stop(id); walk(id, wayOf(id, where(id), q), then || (() => {}), { v }); trot(id, v); },
       step: (id, q, face, v) => { if (!there(id)) return; const a = own(id), was = a.pose; a.walk = null; [a.x, a.y] = q; a.pose = 'walk'; if (face) a.face = face; if (was !== 'walk') draw(id); put(id); trot(id, v); },
       sit: (id, face, aside) => {
@@ -795,7 +809,7 @@ PLACE_USE.nekojima = (() => {
   const beside = (id, home) => {
     const [x, y] = NEKO.where(id); if (x === CAT_AT[id][0] && y === CAT_AT[id][1]) return home.slice();
     const d = home[0] - (CAT_AT[id][0] - 600), Y = Math.max(16, 370 - y), lim = ycam.YW / 2 - 20;
-    const room = (X) => Math.min(...NEKO.ISLE.filter((o) => o !== id).map((o) => { const [ox, oy] = NEKO.where(o); return Math.hypot(ox - 600 - X, 370 - oy - Y); }));
+    const room = (X) => Math.min(...NEKO.ISLE.filter((o) => o !== id && !NK.adopted(o)).map((o) => { const [ox, oy] = NEKO.where(o); return Math.hypot(ox - 600 - X, 370 - oy - Y); }));   // (an adopted one not there)
     const sides = [d, -d].map((dx) => x - 600 + dx).filter((X) => Math.abs(X) <= lim && !walkBlocks('nekojima').some((b) => yIn(b, [X, Y])));
     return [sides.find((X) => room(X) >= 40) ?? sides.sort((a, b) => room(b) - room(a))[0] ?? x - 600 + d, Y];
   };
