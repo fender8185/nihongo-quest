@@ -65,17 +65,25 @@ GOODS = """
   window.NG = { own, slot, take, sess, slots, clock, at, props, onStage, press, inCat, tip, ballAt, trail, onPop, tapAt, grip };
 """
 # the bond (window.NB, Task 5): bond(id, paws, day, more) — the cat's bond record as given (its paws, the day of its last one); meet(on) — みお
-# met today, or not yet; sfx — playSfx's sounds from now on (the moment's chime: 'up'); labels() — the card's labels as they rise (their part,
-# text, Chinese and whether it shows, its bond then); prints() — the title row's prints: 'off', 'on', or 'got' (the one just filled)
+# met today, or not yet; sfx — playSfx's sounds from now on (the moment's chime: 'up'); prints() — the title row's prints: 'off', 'on', or
+# 'got' (the one just filled). The bond's word (なかよし, the fifth だいすき) wherever the card puts it, found by what it says (fix round 1):
+# tags() — each as it is put up: its words, whether it is still up as it is seen (none taken down at once), its Chinese and whether that
+# shows (read on it while it is up); tag() — the one up now: shown, inside the card and on the screen (or null)
 BOND = """
   const bond = (id, paws = 0, day = '', more = {}) => { state.neko.bond[id] = Object.assign({ paws, day, fav: false, hate: false, cond: false, tried: [], fluff: 0, fluffDay: '', hints: 0 }, more); saveState(); };
   const meet = (on = true) => { state.neko.met = on ? todayStr() : ''; saveState(); };
   const sfx = []; { const S0 = playSfx; playSfx = (k, s) => { sfx.push(k); return S0(k, s); }; }
-  const labels = () => { const r = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType !== 1 || !e.classList.contains('nade-label')) return; const z = e.querySelector('small');
-    r.push({ part: e.dataset.part, ja: text(e.querySelector('b')), zh: z ? z.textContent : '', zhShown: Boolean(z) && getComputedStyle(z).display !== 'none', bond: (NADE.now() || {}).bond }); })))
-    .observe(document.querySelector('.nade-labels'), { childList: true }); return r; };
   const prints = () => [...document.querySelectorAll('.nade-title .nade-print')].map((p) => (!p.classList.contains('nade-on') ? 'off' : p.classList.contains('nade-got') ? 'got' : 'on'));
-  window.NB = { bond, meet, sfx, labels, prints };
+  const WORDS = ['なかよし', 'だいすき'], said = (b) => WORDS.includes(text(b));
+  const wordIn = (e) => { if (!e || e.nodeType !== 1) return null; const b = e.matches('b') ? e : [...e.querySelectorAll('b')].find(said); return b && said(b) ? b.parentElement : null; };
+  const zhIn = (t) => { const z = t.querySelector('small'); return { zh: z ? z.textContent : '', zhShown: Boolean(z) && z.isConnected && getComputedStyle(z).display !== 'none' }; };
+  const tags = () => { const r = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { const t = wordIn(e); if (t) r.push(Object.assign({ ja: text(t.querySelector('b')), up: t.isConnected, bond: (NADE.now() || {}).bond }, zhIn(t))); })))
+    .observe(document.querySelector('.nade-card'), { childList: true, subtree: true }); return r; };
+  const tag = () => { const c = document.querySelector('.nade-card'), t = c && [...c.querySelectorAll('b')].filter(said).map((b) => b.parentElement).find((e) => e.isConnected); if (!t) return null;
+    const r = t.getBoundingClientRect(), k = c.getBoundingClientRect(), s = getComputedStyle(t), within = (a, q) => a.left >= q.left - 0.5 && a.top >= q.top - 0.5 && a.right <= q.right + 0.5 && a.bottom <= q.bottom + 0.5;
+    return Object.assign({ ja: text(t.querySelector('b')), shown: s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0, inCard: within(r, k), inView: within(r, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }),
+      box: [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v)) }, zhIn(t)); };
+  window.NB = { bond, meet, sfx, prints, tags, tag };
 """
 KITTED = FRESH + PET + GOODS + BOND    # motion reduced (as test_nade.py's FRESH)
 MOVING = MOTION + PET + GOODS + BOND   # with motion as the page has it
@@ -597,98 +605,125 @@ def test_reduced_motion_still_counts(b):
 D_OLD = '2026-11-30'   # a day long gone: the day of a cat's last paw, not today
 
 def test_the_title_row(b):
-    # spec §4.1, §5 (decisions 4, 5): the card's title row — five paw prints by its name, NK.paws(id) of them filled, shown whether or not
-    # みお is met; once she is, a small 「手帳」 (none before) opening the notebook at this cat's page over the card: a finger's tap there finds
-    # the notebook, not the card, and the card's own handlers leave its touches alone (the ball in the hand not thrown, nothing petted);
-    # shut by its 關閉, or by Escape, the card is there as it was — a second Escape shuts the card
-    look = """(async () => { await new Promise((q) => setTimeout(q, 80)); const hit = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(),
+    # spec §4.1, §5 (decisions 4, 5; fix round 1): the card's title row — five paw prints by its name (the notebook's own drawing, NK.PAW),
+    # NK.paws(id) of them filled, shown whether or not みお is met; once she is, a small 「手帳」 (none before) opening the notebook at this
+    # cat's page over the card: a finger's tap there finds the notebook, not the card; the card inert under it (no focus for its 「またね」)
+    # while its own timers run on (its mood falls back), and its handlers leave the notebook's touches alone (the ball in the hand not thrown,
+    # nothing petted); shut by its 關閉, by its backdrop or by Escape, the card is there as it was — not inert, 手帳 in focus again, petted on
+    # (a stroke counts) — and a second Escape shuts the card
+    look = """window.__look = async () => { await new Promise((q) => setTimeout(q, 80)); const hit = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(),
         h = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return !h ? null : h.closest('#modalRoot') ? 'modal' : h.closest('.nade-card') ? 'card' : 'page'; }, bd = document.querySelector('.nade-bond');
-      return JSON.stringify({ now: NADE.now(), prints: NB.prints(), aria: bd && bd.getAttribute('aria-label'), book: Boolean(document.querySelector('.nade-title .nade-book')), modal: modalOpen(),
+      const sc = document.querySelector('.nade-scene'), fo = document.activeElement, focus = fo && fo !== document.body ? String(fo.className) : '', ok = document.querySelector('.nade-ok');
+      let tryOk = null; if (ok) { ok.focus(); tryOk = document.activeElement === ok; if (fo && fo.focus) fo.focus(); }   // a key's Tab to 「またね」: can it get there?
+      const tp = document.createElement('template'); tp.innerHTML = typeof NK.PAW === 'string' ? NK.PAW : ''; const pw = tp.content.firstElementChild, p0 = document.querySelector('.nade-title .nade-print');
+      return { now: NADE.now(), prints: NB.prints(), aria: bd && bd.getAttribute('aria-label'), book: Boolean(document.querySelector('.nade-title .nade-book')), modal: modalOpen(),
         sheet: (document.querySelector('#modalRoot .nk-book .nk-sheet') || { dataset: {} }).dataset.cat || null, onSheet: hit('#modalRoot .nk-sheet'), onOk: hit('.nade-ok'),
-        held: NADE_GOODS.held(), ball: NG.ballAt(), sess: NG.sess(), down: NADE.run('down'), ring: !document.querySelector('.nade-ring').hidden }); })()"""
+        held: NADE_GOODS.held(), ball: NG.ballAt(), sess: NG.sess(), down: NADE.run('down'), ring: !document.querySelector('.nade-ring').hidden,
+        inert: Boolean(sc && sc.inert), focus, tryOk, paw: Boolean(pw && p0) && pw.innerHTML === p0.innerHTML && pw.getAttribute('viewBox') === p0.getAttribute('viewBox') }; };"""
+    seen = "(async () => JSON.stringify(await __look()))()"
     # a finger pressed, slid and lifted on the notebook's page (the card's document-wide handlers hear it)
     pokes = """(async () => { const s = document.querySelector('#modalRoot .nk-sheet').getBoundingClientRect(), x = (s.left + s.right) / 2, y = (s.top + s.bottom) / 2;
       PT.P('pointerdown', x, y); for (let i = 1; i <= 6; i++) PT.P('pointermove', x + i * 8, y); PT.P('pointerup', x + 48, y); await new Promise((q) => setTimeout(q, 400));
-      return JSON.stringify({ keys: window.__L.map((e) => e.key), mood: NADE.now().mood }); })()"""
+      return JSON.stringify({ keys: window.__L.map((e) => e.key), strokes: NADE.now().strokes }); })()"""
     esc_ = "(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await new Promise((q) => setTimeout(q, 80)); return 1; })()"
+    backdrop = """(() => { const m = document.querySelector('#modalRoot .modal'); if (!m) return null; const x = innerWidth / 2, y = Math.max(6, m.getBoundingClientRect().top / 2), h = document.elementFromPoint(x, y);
+      return h && h.classList.contains('modal-back') ? [x, y] : null; })()"""   # a finger on the dimmed backdrop over the card, above the notebook's sheet
     steps = [("nav", URL), ("wait", READY), ("metrics", (390, 844, True)),
-             ("eval", "(async () => { " + KITTED + MID + " window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message))); await go('nekojima', 16); own(['ball']); NB.bond('kuro', 3, '" + D_OLD + "'); NB.meet(false); await fresh('kuro'); return 1; })()"),
-             ("eval", look),
-             ("eval", "(async () => { NB.meet(); await PT.fresh('kuro'); NADE.setPace(0.25); NG.take('ball'); window.__L = NG.clock(); return 1; })()"),
-             ("eval", look), ("tap", "mid('.nade-book')"), ("eval", look), ("eval", pokes), ("eval", look),
-             ("tap", "mid('#modalRoot .modal-head [data-act=\"close-modal\"]')"), ("eval", look),
-             ("tap", "mid('.nade-book')"), ("eval", esc_), ("eval", look), ("eval", esc_),
+             ("eval", "(async () => { " + KITTED + MID + look + " window.__errs = []; window.addEventListener('error', (e) => window.__errs.push(String(e.message))); await go('nekojima', 16); own(['ball']); NB.bond('kuro', 3, '" + D_OLD + "'); NB.meet(false); await fresh('kuro'); return 1; })()"),
+             ("eval", seen),
+             ("eval", "(async () => { NB.meet(); await PT.fresh('kuro'); NADE.setPace(0.25); PT.stroke('head', 3); NG.take('ball'); window.__L = NG.clock(); return 1; })()"),
+             ("eval", seen), ("tap", "mid('.nade-book')"), ("eval", seen), ("eval", pokes), ("eval", seen),
+             ("tap", "mid('#modalRoot .modal-head [data-act=\"close-modal\"]')"), ("eval", seen),
+             ("eval", "(() => { NG.take('ball'); return 1; })()"), ("tap", "mid('.nade-book')"), ("tap", backdrop),
+             ("eval", "(async () => { const a = await __look(), s0 = NADE.now().strokes; PT.stroke('head', 1); a.stroked = NADE.now().strokes - s0; return JSON.stringify(a); })()"),
+             ("tap", "mid('.nade-book')"), ("eval", esc_), ("eval", seen), ("eval", esc_),
              ("eval", "JSON.stringify({ card: Boolean(document.querySelector('.nade-card')), modal: modalOpen(), errs: window.__errs || [] })")]
     out = b.run(steps, timeout=120)
-    unmet, met, opened, poked, during, shut, escaped, gone = [json.loads(out[i]) for i in (1, 3, 4, 5, 6, 7, 9, 11)]
-    assert unmet['prints'] == ['on', 'on', 'on', 'off', 'off'] and unmet['now']['bond'] == 3 and unmet['aria'] == 'なかよし 3/5', unmet   # its paws, みお or not
+    unmet, met, opened, poked, during, shut, backed, escaped, gone = [json.loads(out[i]) for i in (1, 3, 4, 5, 6, 7, 9, 11, 13)]
+    assert unmet['prints'] == ['on', 'on', 'on', 'off', 'off'] and unmet['now']['bond'] == 3 and unmet['aria'] == 'なかよし 3/5' and unmet['paw'], unmet   # its paws (the notebook's print), みお or not
     assert unmet['book'] is False and met['book'] is True and met['prints'] == unmet['prints'], (unmet, met)   # 手帳 once she is met
     assert opened['modal'] and opened['sheet'] == 'kuro' and opened['onSheet'] == 'modal' and opened['onOk'] == 'modal', opened   # its page, over the card: the notebook takes the taps
-    assert opened['now'] and opened['now']['id'] == 'kuro' and opened['held'] == 'ball', opened   # the card still open under it
-    assert poked['keys'] == [] and poked['mood'] == opened['now']['mood'], poked   # touches on the notebook: not the card's
-    assert during['ball'] == FOOT and during['sess']['plays'] == {} and during['down'] is False and during['ring'] is False, during   # the ball not thrown, nothing petted
-    assert not shut['modal'] and shut['now'] and shut['now']['id'] == 'kuro' and shut['onOk'] == 'card' and shut['held'] == 'ball', shut   # 關閉: the card as it was
-    assert not escaped['modal'] and escaped['now'] and escaped['now']['id'] == 'kuro', escaped   # Escape: the notebook's
+    assert opened['now'] and opened['now']['id'] == 'kuro' and opened['held'] == 'ball' and opened['inert'] and opened['tryOk'] is False, opened   # the card open under it, inert
+    assert poked['keys'] == [] and poked['strokes'] == opened['now']['strokes'], poked   # touches on the notebook: not the card's
+    assert during['ball'] == FOOT and during['sess']['plays'] == {} and during['down'] is False and during['ring'] is False and during['inert'], during   # the ball not thrown, nothing petted
+    assert during['now']['mood'] < met['now']['mood'], (met['now'], during['now'])   # its own timers run on under the notebook: its mood falls back
+    for k, x in (('關閉', shut), ('backdrop', backed), ('Escape', escaped)):
+        assert not x['modal'] and x['now'] and x['now']['id'] == 'kuro' and x['onOk'] == 'card' and not x['inert'] and x['focus'] == 'nade-book' and x['tryOk'], (k, x)   # the card as it was, 手帳 in focus
+    assert shut['held'] == 'ball' and backed['stroked'] == 1, (shut, backed)   # its good still in the hand; petted on
     assert gone['card'] is False and gone['modal'] is False and gone['errs'] == [], gone   # a second Escape: the card's
-    # the title row on an SE and on a phone held sideways, 中文 off and on — だいきち (the longest name) and ぎん (the longest kind): its prints,
-    # its name, 手帳 and its kind each in view and clear of one another, nothing scrolling, 手帳 found by a finger at its middle
-    fit = """(async () => { await new Promise((q) => setTimeout(q, 80)); const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); };
+    # the title row on an SE, a phone held sideways, a phone and a laptop, 中文 off and on — だいきち (the longest name) and ぎん (the longest
+    # kind): its prints, its name, 手帳 and its kind each in view and clear of one another, nothing scrolling, 手帳 found by a finger at its
+    # middle. Then a paw (its mood set to 70), 中文 on: なかよし and its Chinese up by the prints, wholly on the screen and inside the card,
+    # nothing moved for it and nothing scrolling (R17)
+    fit = """window.__fit = async () => { await new Promise((q) => setTimeout(q, 80)); const R = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v * 10) / 10); };
       const t = document.querySelector('.nade-title'), c = document.querySelector('.nade-card');
-      return JSON.stringify({ vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, name: R('.nade-name'), kind: R('.nade-kind'), bond: R('.nade-bond'), book: R('.nade-book'), stage: R('.nade-stage'), tray: R('.nade-tray'),
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, name: R('.nade-name'), kind: R('.nade-kind'), bond: R('.nade-bond'), book: R('.nade-book'), stage: R('.nade-stage'), tray: R('.nade-tray'),
         zh: R('.nade-zh-btn'), hearts: R('.nade-hearts'), ok: R('.nade-ok'), prints: [...document.querySelectorAll('.nade-title .nade-print')].map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }),
-        spill: t.scrollWidth - t.clientWidth, scroll: [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth], tappable: mid('.nade-book') !== null, zhOn: document.querySelector('.nade-zh-btn').getAttribute('aria-pressed') }); })()"""
-    opened_ = "(async () => { NADE.close('route'); NADE.open(document.querySelector('#view .yard'), '%s'); await new Promise((q) => setTimeout(q, 200)); return 1; })()"
-    steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + KITTED + MID + " await go('nekojima', 12); own(" + json.dumps(ALL) + ", 4); NB.meet(); NB.bond('tora', 2, '" + D_OLD + "'); NB.bond('hai', 5, '" + D_OLD + "'); return 1; })()")]
-    cases = [(w, h, cat) for (w, h) in ((320, 568), (844, 390)) for cat in ('tora', 'hai')]
-    for w, h, cat in cases:
-        steps += [("metrics", (w, h, True)), ("eval", opened_ % cat), ("eval", fit), ("tap", "mid('.nade-zh-btn')"), ("eval", fit)]
-    out = b.run(steps, timeout=150)
+        spill: t.scrollWidth - t.clientWidth, scroll: [c.scrollHeight - c.clientHeight, c.scrollWidth - c.clientWidth], tappable: mid('.nade-book') !== null, zhOn: document.querySelector('.nade-zh-btn').getAttribute('aria-pressed') }; };"""
+    opened_ = "(async () => { NADE.close('route'); NB.bond('%s', 3, '" + D_OLD + "'); NADE.open(document.querySelector('#view .yard'), '%s'); NADE.setPace(1); window.__T = NB.tags(); await new Promise((q) => setTimeout(q, 200)); return 1; })()"
+    moment = "(async () => { NADE.run('mood', 70); await new Promise((q) => setTimeout(q, 100)); return JSON.stringify(Object.assign(await __fit(), { tag: NB.tag(), tags: window.__T.slice() })); })()"
+    steps = [("nav", URL), ("wait", READY), ("eval", "(async () => { " + KITTED + MID + fit + " await go('nekojima', 12); own(" + json.dumps(ALL) + ", 4); NB.meet(); return 1; })()")]
+    cases = [(w, h, mobile, cat) for (w, h, mobile) in ((320, 568, True), (844, 390, True), (390, 844, True), (1280, 800, False)) for cat in ('tora', 'hai')]
+    for w, h, mobile, cat in cases:
+        steps += [("metrics", (w, h, mobile)), ("eval", opened_ % (cat, cat)), ("eval", "(async () => JSON.stringify(await __fit()))()"), ("tap", "mid('.nade-zh-btn')"), ("eval", "(async () => JSON.stringify(await __fit()))()"), ("eval", moment)]
+    out = b.run(steps, timeout=180)
     inside = lambda x, r: r and r[0] >= -0.5 and r[1] >= -0.5 and r[2] <= x['vw'] + 0.5 and r[3] <= x['vh'] + 0.5
     meets = lambda p, q: p[0] < q[2] - 0.5 and q[0] < p[2] - 0.5 and p[1] < q[3] - 0.5 and q[1] < p[3] - 0.5
-    for i, (w, h, cat) in enumerate(cases):
-        off, on = json.loads(out[2 + 3 * i]), json.loads(out[3 + 3 * i])
+    for i, (w, h, _, cat) in enumerate(cases):
+        off, on, m = json.loads(out[2 + 4 * i]), json.loads(out[3 + 4 * i]), json.loads(out[4 + 4 * i])
         assert off['zhOn'] == 'false' and on['zhOn'] == 'true', (w, h, cat, 'the 中文 pill took the tap')
-        for x in (off, on):
+        for x in (off, on, m):
             assert x['vw'] == w and x['sw'] <= w and max(x['scroll']) <= 1 and x['spill'] <= 0, (w, h, cat, 'nothing scrolls', x)
             for k in ('name', 'kind', 'bond', 'book', 'stage', 'tray', 'zh', 'hearts', 'ok'):
                 assert inside(x, x[k]), (w, h, cat, k, 'in view', x)
             for p, q in (('bond', 'name'), ('name', 'book'), ('bond', 'book'), ('bond', 'kind'), ('book', 'kind'), ('name', 'kind')):
                 assert not meets(x[p], x[q]), (w, h, cat, p, q, 'clear of each other', x)
             assert len(x['prints']) == 5 and all(pw >= 14 and ph >= 14 for pw, ph in x['prints']) and x['tappable'] and x['book'][3] - x['book'][1] >= 32, (w, h, cat, x)
+        t = m['tag']
+        assert t and t['ja'] == 'なかよし' and t['shown'] and t['inCard'] and t['inView'] and t['zhShown'] and t['zh'] == '感情變好了', (w, h, cat, 'its word up, whole', m)
+        assert [x['up'] for x in m['tags']] == [True], (w, h, cat, 'none taken down at once', m['tags'])
+        assert all(m[k] == on[k] for k in ('name', 'kind', 'bond', 'book', 'stage', 'tray', 'ok')), (w, h, cat, 'nothing moved for it', on, m)
 
 def test_one_paw_a_day_at_the_third_heart(b):
-    # spec §4.2 (decision 6): クロ petted till its mood reaches 70 (its third heart) — a paw: the first print filled with a bounce (with motion),
-    # the chime (playSfx 'up') and the label なかよし over the stage (its Chinese 感情變好了 only with 中文 on); petted so again the same day
-    # (another card): still one, no chime, no label; the next day (todayStr stubbed): two, 中文 on — 感情變好了 under it
+    # spec §4.2 (decision 6, R17): クロ petted till its mood reaches 70 (its third heart) — a paw: the first print filled with a bounce (with
+    # motion), the chime (playSfx 'up') and なかよし by the prints (its Chinese 感情變好了 only with 中文 on), up whole inside the card and on the
+    # screen, and still up once a part touched for the first time (a paw) has put up its name; petted so again the same day (another card):
+    # still one, no chime, no word; the next day (todayStr stubbed): two, 中文 on — 感情變好了 under it
     r = json.loads(ev(b, "(async () => { " + MOVING + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}, D0 = todayStr; await go('nekojima', 16); own(); NB.bond('kuro', 0, '');
       const pet = async () => { for (let i = 0; i < 60 && NADE.now().hearts < 3; i++) { PT.stroke('head', 1); await wait(90); } await wait(30); };
-      const card_ = async (zh) => { await fresh('kuro'); NADE.setPace(0.25); const L = NB.labels(), s = NB.sfx.length; if (zh) press(document.querySelector('.nade-zh-btn')); await pet();
-        const got = document.querySelector('.nade-title .nade-print.nade-got');
-        return { now: NADE.now(), prints: NB.prints(), bond: L.filter((l) => l.part === 'bond'), sfx: NB.sfx.slice(s), day: state.neko.bond.kuro.day, aria: document.querySelector('.nade-bond').getAttribute('aria-label'),
-          bounce: got ? got.getAnimations().map((a) => a.animationName) : null }; };
+      // a card: petted to its third heart; its word as it is then, and again once a part touched for the first time (a paw) has put up its name
+      const card_ = async (zh) => { await fresh('kuro'); NADE.setPace(0.25); const T = NB.tags(), s = NB.sfx.length; if (zh) press(document.querySelector('.nade-zh-btn')); await pet();
+        const got = document.querySelector('.nade-title .nade-print.nade-got'), tag = NB.tag(), now = NADE.now(); PT.touch('paw');
+        return { now, prints: NB.prints(), bond: T.slice(), sfx: NB.sfx.slice(s), day: state.neko.bond.kuro.day, aria: document.querySelector('.nade-bond').getAttribute('aria-label'),
+          bounce: got ? got.getAnimations().map((a) => a.animationName) : null, tag, part: Boolean(document.querySelector('.nade-labels .nade-label[data-part="paw"]')), after: NB.tag() }; };
       out.first = await card_(false); out.again = await card_(false);
       todayStr = () => '2099-01-02'; out.next = await card_(true); todayStr = D0;
       NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""))
     f = r['first']
     assert f['now']['hearts'] >= 3 and f['now']['bond'] == 1 and f['prints'] == ['got', 'off', 'off', 'off', 'off'] and f['aria'] == 'なかよし 1/5', f   # the first print filled
     assert f['bounce'] and all(a == 'nadePrintGot' for a in f['bounce']), f['bounce']   # with a bounce
-    assert f['sfx'] == ['up'] and [l['ja'] for l in f['bond']] == ['なかよし'] and f['bond'][0]['zh'] == '感情變好了' and not f['bond'][0]['zhShown'], f   # the chime, なかよし
+    assert f['sfx'] == ['up'] and [t['ja'] for t in f['bond']] == ['なかよし'] and f['bond'][0]['up'] and f['bond'][0]['zh'] == '感情變好了' and not f['bond'][0]['zhShown'], f   # the chime, なかよし
+    for k, x in (('first', f), ('next', r['next'])):
+        t = x['tag']
+        assert t and t['ja'] == 'なかよし' and t['shown'] and t['inCard'] and t['inView'], (k, 'its word up, whole', x)
+        assert x['part'] and x['after'] and x['after']['ja'] == 'なかよし', (k, 'a part\'s name does not take its place', x)
     a = r['again']
-    assert a['now']['hearts'] >= 3 and a['now']['bond'] == 1 and a['prints'] == ['on', 'off', 'off', 'off', 'off'] and a['sfx'] == [] and a['bond'] == [], a   # one a day
+    assert a['now']['hearts'] >= 3 and a['now']['bond'] == 1 and a['prints'] == ['on', 'off', 'off', 'off', 'off'] and a['sfx'] == [] and a['bond'] == [] and a['tag'] is None, a   # one a day
     n = r['next']
     assert n['now']['bond'] == 2 and n['prints'] == ['on', 'got', 'off', 'off', 'off'] and n['sfx'] == ['up'] and n['day'] == '2099-01-02', n   # the next day: another
-    assert [l['ja'] for l in n['bond']] == ['なかよし'] and n['bond'][0]['zhShown'] and n['bond'][0]['zh'] == '感情變好了', n['bond']   # its Chinese with 中文 on
+    assert [t['ja'] for t in n['bond']] == ['なかよし'] and n['bond'][0]['up'] and n['bond'][0]['zhShown'] and n['bond'][0]['zh'] == '感情變好了' and n['tag']['zhShown'], n['bond']   # its Chinese with 中文 on
     assert r['errs'] == [], r['errs']
 
 # each cat's session for its fifth paw (paws 4, its last on a day long gone; motion reduced, a quarter of the pace): its mood set to 70 (its
 # third heart: a, no 最愛 played yet), then its 最愛 played (b: its condition not yet met, where it has one), then its condition met (c) — each
-# step's paws, its prints, the bond's labels and chimes. みかん rolls onto its back past 60, so the treat is licked first and the mood set
-# after it (a second card); ぶち has no 最愛 of its own: five goods tried on earlier days, the sixth (the box) now
+# step's paws, its prints, the bond's words (each put up, and whether it was still up as it was seen), the one up now, and chimes. みかん rolls
+# onto its back past 60, so the treat is licked first and the mood set after it (a second card); ぶち has no 最愛 of its own: five goods tried
+# on earlier days, the sixth (the box) now
 FIFTH = """
   const R0 = Math.random, D = '""" + D_OLD + """', out = {};
-  const begin = async (place, h, id, goods, treats = 0, more = {}) => { await go(place, h); own(goods, treats); NB.bond(id, 4, D, more); await fresh(id); NADE.setPace(0.25); return { id, L: NB.labels(), s: NB.sfx.length }; };
-  const step = (x) => ({ paws: NK.paws(x.id), now: NADE.now().bond, prints: NB.prints(), bond: x.L.filter((l) => l.part === 'bond').map((l) => l.ja), sfx: NB.sfx.slice(x.s), cond: state.neko.bond[x.id].cond,
+  const begin = async (place, h, id, goods, treats = 0, more = {}) => { await go(place, h); own(goods, treats); NB.bond(id, 4, D, more); await fresh(id); NADE.setPace(0.25); return { id, T: NB.tags(), s: NB.sfx.length }; };
+  const step = (x) => ({ paws: NK.paws(x.id), now: NADE.now().bond, prints: NB.prints(), bond: x.T.map((t) => t.ja), up: x.T.every((t) => t.up), tag: NB.tag(), sfx: NB.sfx.slice(x.s), cond: state.neko.bond[x.id].cond,
     bounce: [...document.querySelectorAll('.nade-title .nade-print')].reduce((n, p) => n + p.getAnimations().length, 0) });
   const seventy = async (x) => { NADE.run('mood', 70); await wait(30); return step(x); };
   const lick = async () => { take('oyatsu'); const c = PT.toC(PT.spotXY('chin')); PT.P('pointerdown', ...c); await until(() => sess().plays.oyatsu === 1, 6000); PT.P('pointerup', ...c); await wait(30); };
@@ -720,20 +755,25 @@ def test_the_fifth_paw_per_cat(b):
     # three, おもち's first brushing of two, こてつ's first pounce of five, あずき's first peek of three); both — paw 5, だいすき and the chime,
     # all five prints filled (motion reduced: no bounce), its condition found out where it has one. The mood's 70 counts for the rest of the
     # card (decision 1): ミケ, クロ, おもち, ぎん, こてつ, あずき, ぶち and しお are given it at a play, だいきち at its 10 s (no play then: decision
-    # 2), みかん as its mood rises past 70 after its treat
+    # 2), みかん as its mood rises past 70 after its treat. Fix round 1 (R17): at the page's own size, on an SE and on a phone held sideways,
+    # だいすき is put up and stays up whatever the play's own pops — shown, wholly inside the card and on the screen
     js = "(async () => { " + KITTED + FIFTH + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       """ + "".join("out.%s = await (async () => { %s })(); " % (k, v) for k, v in FIFTH_CATS.items()) + """
-      NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""
-    r = json.loads(ev(b, js))
-    assert r['errs'] == [], r['errs']
-    for cat in FIFTH_CATS:
-        a, b2, c = r[cat]
-        for k, s in (('a', a), ('b', b2)):
-            if s is None: continue
-            assert s['paws'] == 4 and s['now'] == 4 and s['prints'] == ['on'] * 4 + ['off'] and s['bond'] == [] and s['sfx'] == [], (cat, k, s)   # no paw yet
-        assert c['paws'] == 5 and c['now'] == 5 and c['prints'] == ['on'] * 4 + ['got'] and c['bond'] == ['だいすき'] and c['sfx'] == ['up'] and c['bounce'] == 0, (cat, 'c', c)   # paw 5: だいすき
-        assert c['cond'] is (cat in CONDS), (cat, 'its condition found out', c)
-    assert r['tora'][1] is not None and r['kuro'][1] is not None and r['shiro'][1] is not None and r['ko1'][1] is not None and r['ko2'][1] is not None, r   # (b) where there is a condition
+      NADE.close('route'); out.errs = errs; out.size = [innerWidth, innerHeight]; return JSON.stringify(out); })()"""
+    for size in (None, (320, 568), (844, 390)):
+        r = json.loads(ev(b, js, [("metrics", (size[0], size[1], True))] if size else []))
+        assert r['errs'] == [], (size, r['errs'])
+        assert size is None or r['size'] == list(size), (size, r['size'])
+        for cat in FIFTH_CATS:
+            a, b2, c = r[cat]
+            for k, s in (('a', a), ('b', b2)):
+                if s is None: continue
+                assert s['paws'] == 4 and s['now'] == 4 and s['prints'] == ['on'] * 4 + ['off'] and s['bond'] == [] and s['tag'] is None and s['sfx'] == [], (size, cat, k, s)   # no paw yet
+            assert c['paws'] == 5 and c['now'] == 5 and c['prints'] == ['on'] * 4 + ['got'] and c['sfx'] == ['up'] and c['bounce'] == 0, (size, cat, 'c', c)   # paw 5 and the chime
+            t = c['tag']
+            assert c['bond'] == ['だいすき'] and c['up'] and t and t['ja'] == 'だいすき' and t['shown'] and t['inCard'] and t['inView'], (size, cat, 'だいすき up, whole', c)
+            assert c['cond'] is (cat in CONDS), (size, cat, 'its condition found out', c)
+        assert r['tora'][1] is not None and r['kuro'][1] is not None and r['shiro'][1] is not None and r['ko1'][1] is not None and r['ko2'][1] is not None, r   # (b) where there is a condition
 
 def test_a_walk_off_earns_nothing(b):
     # spec §4.2 (decision 3, Ruling R9): ぎん, its mood set to 64 (two hearts), stroked four times in a row up to 80 — the third heart waiting
@@ -742,11 +782,11 @@ def test_a_walk_off_earns_nothing(b):
     # 70, a paw. The next day: a paw at 70, then five strokes in a row — off it walks, and the paw given before it stays
     r = json.loads(ev(b, "(async () => { " + KITTED + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}, D0 = todayStr; await go('nekojima', 12); own(); NB.bond('hai', 0, '');
-      await fresh('hai'); NADE.setPace(0.25); let L = NB.labels(), s = NB.sfx.length;
+      await fresh('hai'); NADE.setPace(0.25); let L = NB.tags(), s = NB.sfx.length;
       NADE.run('mood', 64); for (let i = 0; i < 4; i++) PT.stroke('head', 1); const four = NADE.now(); PT.stroke('head', 1); const five = NADE.now();
       NADE.run('mood', 75); const forced = NADE.now(); await until(() => !card(), 6000); await wait(600);
-      out.off = { four, five, forced, paws: NK.paws('hai'), today: NK.pawToday('hai'), bond: L.filter((l) => l.part === 'bond').length, sfx: NB.sfx.slice(s) };
-      await fresh('hai'); NADE.setPace(0.25); L = NB.labels(); NADE.run('mood', 70); await wait(30); out.later = { paws: NK.paws('hai'), bond: L.filter((l) => l.part === 'bond').map((l) => l.ja) };
+      out.off = { four, five, forced, paws: NK.paws('hai'), today: NK.pawToday('hai'), bond: L.length, sfx: NB.sfx.slice(s) };
+      await fresh('hai'); NADE.setPace(0.25); L = NB.tags(); NADE.run('mood', 70); await wait(30); out.later = { paws: NK.paws('hai'), bond: L.map((l) => l.ja) };
       todayStr = () => '2099-01-02'; await fresh('hai'); NADE.setPace(0.25); NADE.run('mood', 70); await wait(30); const given = NK.paws('hai');
       for (let i = 0; i < 5 && !NADE.now().leaving; i++) PT.stroke('head', 1); const left = NADE.now().leaving; await until(() => !card(), 6000); await wait(300);
       out.kept = { given, left, after: NK.paws('hai') }; todayStr = D0;
@@ -764,11 +804,11 @@ def test_midnight_during_a_session(b):
     # the next paw: two, the second dated the new day; the chime and なかよし each time
     r = json.loads(ev(b, "(async () => { " + KITTED + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}, D0 = todayStr; await go('nekojima', 16); own(['ball']); NB.bond('mike', 0, '');
-      todayStr = () => '2099-03-01'; await fresh('mike'); NADE.setPace(0.25); const L = NB.labels(), s = NB.sfx.length;
+      todayStr = () => '2099-03-01'; await fresh('mike'); NADE.setPace(0.25); const L = NB.tags(), s = NB.sfx.length;
       NADE.run('mood', 80); await wait(30); out.day1 = { paws: NK.paws('mike'), day: state.neko.bond.mike.day };
       todayStr = () => '2099-03-02'; take('ball'); const before = NADE.now().mood; tapAt([300, 410]); await until(() => sess().plays.ball === 1, 4000); await wait(30);
       out.day2 = { before, paws: NK.paws('mike'), day: state.neko.bond.mike.day, now: NADE.now().bond, prints: NB.prints() }; todayStr = D0;
-      out.bond = L.filter((l) => l.part === 'bond').map((l) => l.ja); out.sfx = NB.sfx.slice(s);
+      out.bond = L.map((l) => l.ja); out.sfx = NB.sfx.slice(s);
       NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""))
     assert r['day1'] == {'paws': 1, 'day': '2099-03-01'}, r['day1']   # a paw before midnight
     d = r['day2']
@@ -779,12 +819,15 @@ def test_discoveries_are_kept(b):
     # spec §4.3, §5, §9 (NK.found, NK.tried): what is found out about a cat as it is played with stays found — おもち brushed (its 最愛, and
     # two brushings: its condition), then the ball thrown (its dislike); だいきち on the zabuton (its 最愛) left its 10 s (its condition, met with
     # no play: decision 2), then the teaser (its dislike) — bond.fav, .cond, .hate and tried as each comes, and the same after the page is
-    # loaded again
+    # loaded again. Fix round 1: the card's needs read (NADE_GOODS.needs) finds nothing out itself — おもち's condition met, read with its
+    # record's cond put back to false: { fav, cond, met } all true, the record left as it was
     r = json.loads(ev(b, "(async () => { " + KITTED + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}, R0 = Math.random, got = (id) => { const x = state.neko.bond[id]; return { fav: x.fav, hate: x.hate, cond: x.cond, tried: x.tried.slice() }; };
       await go('nekojima', 16); own(['brush', 'ball', 'zabuton', 'jarashi']);
       await fresh('shiro'); NADE.setPace(0.25); out.s0 = got('shiro'); take('brush'); for (let i = 0; i < 4; i++) PT.stroke('head', 1); out.s1 = got('shiro');
-      for (let i = 0; i < 4; i++) PT.stroke('head', 1); out.s2 = got('shiro'); take('ball'); tapAt([300, 410]); await until(() => state.neko.bond.shiro.hate, 3000); out.s3 = got('shiro');
+      for (let i = 0; i < 4; i++) PT.stroke('head', 1); out.s2 = got('shiro');
+      state.neko.bond.shiro.cond = false; out.pure = { need: NADE_GOODS.needs(), cond: state.neko.bond.shiro.cond }; state.neko.bond.shiro.cond = true;
+      take('ball'); tapAt([300, 410]); await until(() => state.neko.bond.shiro.hate, 3000); out.s3 = got('shiro');
       Math.random = () => 0.9; await go('nekojima', 12); await fresh('tora'); NADE.setPace(0.25); take('zabuton'); await until(() => sess().plays.zabuton === 1, 4000); out.t1 = got('tora');
       await until(() => sess().still10, 6000); out.t2 = got('tora'); take('jarashi'); const g = grip(); await until(() => state.neko.bond.tora.hate, 3000); g.lift(); out.t3 = got('tora'); Math.random = R0;
       NADE.close('route'); await wait(500); out.errs = errs; return JSON.stringify(out); })()"""))
@@ -792,6 +835,7 @@ def test_discoveries_are_kept(b):
     assert r['s0'] == {'fav': False, 'hate': False, 'cond': False, 'tried': []}, r['s0']
     assert r['s1'] == {'fav': True, 'hate': False, 'cond': False, 'tried': ['brush']}, r['s1']   # a brushing: its 最愛
     assert r['s2'] == {'fav': True, 'hate': False, 'cond': True, 'tried': ['brush']}, r['s2']   # the second: its condition
+    assert r['pure'] == {'need': {'fav': True, 'cond': True, 'met': True}, 'cond': False}, r['pure']   # a read: nothing found out by it
     assert r['s3'] == {'fav': True, 'hate': True, 'cond': True, 'tried': ['brush', 'ball']}, r['s3']   # the ball: its dislike
     assert r['t1'] == {'fav': True, 'hate': False, 'cond': False, 'tried': ['zabuton']}, r['t1']
     assert r['t2'] == {'fav': True, 'hate': False, 'cond': True, 'tried': ['zabuton']}, r['t2']   # its 10 s: found with no play
@@ -799,7 +843,7 @@ def test_discoveries_are_kept(b):
     again = json.loads(b.run([("nav", URL), ("wait", READY), ("eval", "JSON.stringify(Object.fromEntries(['shiro', 'tora'].map((id) => { const x = state.neko.bond[id]; return [id, { fav: x.fav, hate: x.hate, cond: x.cond, tried: x.tried }]; })))")], timeout=60)[-1])
     assert again == {'shiro': r['s3'], 'tora': r['t3']}, again   # kept: the same after a reload
 
-TESTS =[f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
+TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":
     srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "tests", "e2e", "serve.py"), str(PORT), "--bind", "127.0.0.1"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

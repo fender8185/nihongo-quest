@@ -33,7 +33,7 @@
 // good out as the cat walks off — out of its box, off its cushion, up from its crouch first (leaving: none carried off). A sleeper is
 // woken by the first use of a good. With motion reduced nothing hops, slides, rolls, wiggles or floats (CSS; the kicked cushion gone at
 // once), the waits are kept (the 1 s, the 0.4 s) and every play counts. The session's counts (session(): the plays of each good, pounces,
-// fetches, brushings, peeks, still10) make the fifth paw's needs (bond(): its 最愛 played, its condition met — NADE asks NK.earn with them)
+// fetches, brushings, peeks, still10) make the fifth paw's needs (needs(): its 最愛 played, its condition met — NADE asks NK.earn with them)
 const NADE_GOODS = (() => {
   const TOMORROW = ['あした', '明天'], NS = 'http://www.w3.org/2000/svg';
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
@@ -449,15 +449,15 @@ const NADE_GOODS = (() => {
     kit.after(g === 'ball' ? 1500 : 1000, () => { if (live(h)) put(); }, 'g-shun');
   }
 
-  // ======== the fifth paw's needs this card (spec §4.2, §4.3; NADE asks NK.earn with them): fav — its 最愛 played (ぶち, none of its own:
-  // its condition); cond — its condition met (none: met): 10 s untouched on the zabuton, three fetches, two brushings, five pounces, three
-  // peeks, every good tried on it (ぶち: over any days); a condition met found out as it is (NK.found: the notebook's ✓) ========
+  // ======== the fifth paw's needs this card (spec §4.2, §4.3; NADE asks NK.earn with them) — a read, nothing found out by it: fav — its 最愛
+  // played (ぶち, none of its own: its condition); cond — its condition met (none: met): 10 s untouched on the zabuton, three fetches, two
+  // brushings, five pounces, three peeks, every good tried on it (ぶち: over any days); met — a condition of its own met (NADE has it found
+  // out: NK.found, the notebook's ✓) ========
   const MET = { still10: (s) => s.still10, fetch3: (s) => s.fetch >= 3, brush2: (s) => s.brushings >= 2, pounce5: (s) => s.pounce >= 5, peek3: (s) => s.peeks >= 3, all6: () => NK.triedAll(kit.id) };
-  function bond() {
-    if (!kit) return { fav: false, cond: false };
-    const c = cat(), cond = c.cond ? Boolean(MET[c.cond] && MET[c.cond](sess)) : true;
-    if (c.cond && cond) NK.found(kit.id, 'cond');
-    return { fav: c.fav ? (sess.plays[c.fav] || 0) >= 1 : cond, cond };
+  function needs() {
+    if (!kit) return { fav: false, cond: false, met: false };
+    const c = cat(), met = Boolean(c.cond && MET[c.cond] && MET[c.cond](sess)), cond = c.cond ? met : true;
+    return { fav: c.fav ? (sess.plays[c.fav] || 0) >= 1 : cond, cond, met };
   }
 
   // the goods with their plays
@@ -471,5 +471,5 @@ const NADE_GOODS = (() => {
   // the card shut: nothing out, nothing kept but the session's counts (read till the next card opens)
   function close() { hand = null; kit = null; tray = null; }
   function session() { const s = sess || fresh(); return Object.assign({}, s, { plays: Object.assign({}, s.plays) }); }
-  return { open, take, held, down: hands('down'), move: hands('move'), up: hands('up'), brushed, leaving, close, session, bond };
+  return { open, take, held, down: hands('down'), move: hands('move'), up: hands('up'), brushed, leaving, close, session, needs };
 })();

@@ -115,12 +115,11 @@ const NADE = (() => {
   // Japanese, its Chinese under it with 中文 on — in clear space off its head as drawn (Task 4's review, R14: its face, its ears as they are,
   // an アホ毛; NADE_ART.headBoxes): the sky above it first, over the ear on the side of at (stage units: the cause's place), then beside the
   // head on that side, then on the other; never over another pop for as long as both are up (D3: each keeps the room it rises through, its
-  // Chinese line in it), a part's name or the hint while it shows; none if there is no such room; stay: up till taken off (a sleeper's
-  // すやすや); none while one of the same is still up — its time not yet out (its cause still happens: one word for it on the stage at a
-  // time; one whose time is out but not yet taken off goes now). label(part, at, words):
-  // TOWN.NADE.part[part] where the finger is (words: its own [Japanese, Chinese] instead — the bond's なかよし) — one at a time (R15: a new
-  // one takes the place of the one showing), just above the point, or just below it where above would cover a pop or leave the stage;
-  // fading ========
+  // Chinese line in it), a part's name, the hint or a paw's word (the bond's) while it shows; none if there is no such room; stay: up till
+  // taken off (a sleeper's すやすや); none while one of the same is still up — its time not yet out (its cause still happens: one word for it
+  // on the stage at a time; one whose time is out but not yet taken off goes now). label(part, at):
+  // TOWN.NADE.part[part] where the finger is — one at a time (R15: a new one takes the place of the one showing), just above the point,
+  // or just below it where above would cover a pop or leave the stage; fading ========
   const RISE = 26;   // px a pop rises (CSS nadeRise)
   const boxIn = (el, host) => { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]; };
   const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
@@ -139,7 +138,7 @@ const NADE = (() => {
     const head = NADE_ART.headBoxes(me.id, me.st).map(([x0, y0, x1, y1]) => [x0 * k - 3, y0 * k - 3, x1 * k + 3, y1 * k + 3]), [, , , earL, earR] = head;
     const top = Math.min(...head.map((q) => q[1])), foot = Math.max(...head.map((q) => q[3]));
     const mid = NADE_ART.head(me.id, me.st)[0] * k, side = at[0] * k < mid ? -1 : 1, hint = me.el.querySelector('.nade-hint:not([hidden])');
-    const taken = rooms(box, '.nade-pop').concat(rooms(me.el.querySelector('.nade-labels'), '.nade-label'), hint ? [boxIn(hint, box)] : []);
+    const word = me.el.querySelector('.nade-bond-label'), taken = rooms(box, '.nade-pop').concat(rooms(me.el.querySelector('.nade-labels'), '.nade-label'), [hint, word].filter(Boolean).map((e) => boxIn(e, box)));
     const ear = side < 0 ? earL : earR, aims = [[(ear[0] + ear[2]) / 2, top - h / 2], [side < 0 ? ear[0] - w / 2 : ear[2] + w / 2, ear[3]], [side < 0 ? earR[2] + w / 2 : earL[0] - w / 2, ear[3]]];
     let best = null;
     for (let cy = h / 2 + up + 1; cy <= H - h / 2 - 1; cy += 6) for (let cx = w / 2 + 2; cx <= W - w / 2 - 2; cx += 6) {
@@ -155,8 +154,8 @@ const NADE = (() => {
     if (!o.stay) { el.dataset.end = t + T(o.ms || 1400); after(o.ms || 1400, () => el.remove()); }
     return el;
   }
-  function label(part, at, words) {
-    const me = cur, box = me && me.el.querySelector('.nade-labels'), l = words || LN('part')[part]; if (!box || !l || !at) return null;
+  function label(part, at) {
+    const me = cur, box = me && me.el.querySelector('.nade-labels'), l = LN('part')[part]; if (!box || !l || !at) return null;
     box.querySelectorAll('.nade-label').forEach((e) => e.remove());   // one at a time
     const el = document.createElement('span'); el.className = 'nade-label'; el.dataset.part = part;
     el.innerHTML = `<b lang="ja">${ruby(l[0])}</b><small class="nade-label-zh nade-measure" lang="zh-Hant">${esc(l[1])}</small>`;
@@ -219,16 +218,33 @@ const NADE = (() => {
   // ======== the bond (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §4; NK, js/71z_nk.js): its paws (0–5)
   // as prints in the title row (got: the one just given — its bounce, CSS: none with motion reduced). A paw asked for (NK.earn: one a day, at
   // its 70 risen this card — r70, kept for the card as its mood falls back —, the fifth with its 最愛 played and its condition met this card:
-  // NADE_GOODS.bond) as the 70 rises, at each play and as a condition is met with no play (だいきち's 10 s: kit.earn); none once it walks off
-  // (one given before is kept, R9). Given: its print filled, a chime, なかよし at the top of the stage — the fifth, だいすき (TOWN.NK.label) ========
+  // NADE_GOODS.needs, a condition of its own met found out here) as the 70 rises, at each play and as a condition is met with no play
+  // (だいきち's 10 s: kit.earn); none once it walks off (one given before is kept, R9). Given: its print filled, a chime, its word ========
   function prints(got) {
     const box = cur.el.querySelector('.nade-bond'), n = NK.paws(cur.id);
-    box.setAttribute('aria-label', `なかよし ${n}/5`); [...box.children].forEach((p, i) => { p.classList.toggle('nade-on', i < n); p.classList.toggle('nade-got', Boolean(got) && i === n - 1); });
+    box.setAttribute('aria-label', `なかよし ${n}/5`); box.querySelectorAll('.nade-print').forEach((p, i) => { p.classList.toggle('nade-on', i < n); p.classList.toggle('nade-got', Boolean(got) && i === n - 1); });
   }
   function earn() {
     const me = cur; if (!me || me.st.leaving) return;
-    const r = NK.earn(me.id, Object.assign({ r70: me.r70 }, NADE_GOODS.bond())); if (!r) return;
-    prints(true); playSfx('up'); label('bond', [180, 64], TOWN.NK.label[r]);
+    const { fav, cond, met } = NADE_GOODS.needs(); if (met) NK.found(me.id, 'cond');
+    const r = NK.earn(me.id, { r70: me.r70, fav, cond }); if (!r) return;
+    prints(true); playSfx('up'); bondWord(TOWN.NK.label[r]);
+  }
+  // its word (R17): なかよし — the fifth, だいすき (TOWN.NK.label), its Chinese with 中文 on — its own, by the prints (CSS: under them, over the
+  // stage's top edge; nothing moved for it), up 2 s; no pop moves it, no part's name takes its place; a new one takes the last one's
+  function bondWord([ja, zh]) {
+    const box = cur.el.querySelector('.nade-bond'), el = document.createElement('span'); box.querySelectorAll('.nade-bond-label').forEach((e) => e.remove());
+    el.className = 'nade-bond-label'; el.innerHTML = `<b lang="ja">${ruby(ja)}</b><small class="nade-label-zh" lang="zh-Hant">${esc(zh)}</small>`;
+    box.appendChild(el); after(2000, () => el.remove());
+  }
+  // 「手帳」 tapped: the notebook at its page over the card (NK.book; CSS: the modal over it), the card inert under it — no Tab to its 「またね」,
+  // no key on it — its own timers running on; shut however (its 關閉, the backdrop, Escape; a page turned is no shutting), the card as it was
+  // and 手帳 in focus again
+  function book(me, bk) {
+    NK.book(me.id); if (!modalOpen() || me.book) return;
+    me.el.inert = true;
+    me.book = new MutationObserver(() => { if (modalOpen()) return; me.book.disconnect(); me.book = null; me.el.inert = false; if (cur === me) bk.focus({ preventScroll: true }); });
+    me.book.observe(document.getElementById('modalRoot'), { childList: true });
   }
   // past a mark: 30 — ゴロゴロ (its eyes half shut, the purr's start); 50 — the hearts rising off its head; 70 — it kneads (a paw it had
   // turned up put down for it: look), blinks slowly now and then, and a paw is asked for (earn); 85 — one スリスリ; its roll (ゴロン). A chatty
@@ -573,7 +589,7 @@ const NADE = (() => {
   // phone); the last one up as it opens or while it is open (CRUISE's word of the day) is kept and shown again, 3 s, as it shuts
   const toastUp = () => { const t = document.getElementById('toast'); return t && t.classList.contains('show') ? t.textContent : ''; };
   const HRT = `<svg class="nade-hrt" viewBox="-12 -13 24 20" aria-hidden="true"><path d="${NADE_ART.HEART}"/></svg>`;
-  const PRINT = '<svg class="nade-print" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.4" rx="5.2" ry="4.4"/><circle cx="3.9" cy="8.2" r="2.1"/><circle cx="7.6" cy="4.6" r="2.2"/><circle cx="12.4" cy="4.6" r="2.2"/><circle cx="16.1" cy="8.2" r="2.1"/></svg>';   // a paw print (the notebook's)
+  const PRINT = NK.PAW.replace('<svg ', '<svg class="nade-print" ');   // a paw print: the notebook's (NK.PAW)
   function open(yard, id) {
     const cat = CATS[id]; if (!cat || !yard || !yard.isConnected) return;
     if (document.querySelector('.eat-scene, .talk-card')) return;   // not over the 円 screens or a talk
@@ -596,7 +612,7 @@ const NADE = (() => {
     cur = { id, cat, ch, el, svg: el.querySelector('.nade-stage svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,
       keys: {}, ids: new Set(), on: {}, fx: {}, seen: {}, cool: {}, run: { n: 0, at: 0 }, leant: false, r70: false,
       asleep, woke: drowsy, touched: false, full: false, held: false, busy: false, bump: 0, ptr: null, lastAt: null, strokes: 0, floor: mood,
-      huffAt: -1e9, markAt: -1e9, buzzAt: -1e9, loop: null, heard: -1, toast: kept,
+      huffAt: -1e9, markAt: -1e9, buzzAt: -1e9, loop: null, heard: -1, toast: kept, book: null,
       st: { mood, pose: belly ? 'belly' : 'loaf', eyes: asleep ? 'shut' : 'rest', ears: 'rest', mouth: 'rest', tail: 'sway', paws: 'rest', tilt: 0, look: null, chin: false, press: false, blush: false, peek: false, leaving: false, purr: 0 } };
     draw();
     const me = cur, ok = el.querySelector('.nade-ok'), zb = el.querySelector('.nade-zh-btn');
@@ -606,7 +622,7 @@ const NADE = (() => {
     hearts(); prints();
     ok.addEventListener('click', () => { if (cur === me) close('bye'); });
     zb.addEventListener('click', () => { if (cur !== me) return; me.zh = !me.zh; zb.setAttribute('aria-pressed', String(me.zh)); el.classList.toggle('nade-zh-on', me.zh); });
-    const bk = el.querySelector('.nade-book'); if (bk) bk.addEventListener('click', () => { if (cur === me) NK.book(id); });   // over the card (CSS), shut back to it
+    const bk = el.querySelector('.nade-book'); if (bk) bk.addEventListener('click', () => { if (cur === me) book(me, bk); });   // the notebook over the card, shut back to it
     me.key = (e) => { if (e.key === 'Escape' && cur === me && !modalOpen()) { e.preventDefault(); e.stopPropagation(); close('bye'); } };   // (the notebook up over it: its Escape)
     me.route = () => { if (cur === me) close('route'); };
     me.move = (e) => { if (cur === me) moved(e); }; me.up = (e) => { if (cur === me) lift(e); }; me.blur = () => { if (cur === me) lift(); }; me.vis = () => { if (cur === me) purr(); };
@@ -639,6 +655,7 @@ const NADE = (() => {
     document.removeEventListener('pointermove', c.move); document.removeEventListener('pointerup', c.up); document.removeEventListener('pointercancel', c.up);
     window.removeEventListener('blur', c.blur); document.removeEventListener('visibilitychange', c.vis);
     if (c.toasts) c.toasts.disconnect();
+    if (c.book) c.book.disconnect();   // shut with the notebook still up over it (a route change): nothing to give back
     c.el.remove();
   }
   // bye: the card gone at once and the cat's doing in the scene by its pose there (a cat walking off: as left); left: the cat walked off

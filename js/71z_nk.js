@@ -203,6 +203,7 @@ const NK = (() => {
     const x0 = Math.min(...bs.map((q) => q[0])), y0 = Math.min(...bs.map((q) => q[1])), x1 = Math.max(...bs.map((q) => q[2])), y1 = Math.max(...bs.map((q) => q[3])), s = Math.max(x1 - x0, y1 - y0) + 16;
     return `<svg viewBox="${Math.round((x0 + x1 - s) / 2)} ${Math.round((y0 + y1 - s) / 2)} ${Math.round(s)} ${Math.round(s)}" aria-hidden="true">${NADE_ART.cat(id, {}, `nkf${id}`)}</svg>`;
   }
+  // a paw print (here and in the card's title row: NADE's prints are drawn with it)
   const PAW = '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="13.4" rx="5.2" ry="4.4"/><circle cx="3.9" cy="8.2" r="2.1"/><circle cx="7.6" cy="4.6" r="2.2"/><circle cx="12.4" cy="4.6" r="2.2"/><circle cx="16.1" cy="8.2" r="2.1"/></svg>';
   function sheet(id) {
     const b = rec(id), where = esc(placeOf(id));
@@ -287,7 +288,7 @@ const NK = (() => {
     if (A.kenji) add('kenji', A.kenji[0]);
   }
   return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
-    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, lines };
+    stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, PAW, lines };
 })();
 // the stall's modals' buttons (data-act): a good bought, the 中文 toggle, the notebook's tabs and ‹ ›
 Object.assign(ACTIONS, { 'nk-buy': (el) => NK.buyTap(el.dataset.good), 'nk-zh': () => NK.toggleZh(), 'nk-page': (el) => NK.toPage(el.dataset.cat), 'nk-turn': (el) => NK.turn(Number(el.dataset.d)) });
