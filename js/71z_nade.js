@@ -76,7 +76,12 @@ const NADE = (() => {
   // a part drawn anew alone (spec §1.3): eyes, ears, mouth, blush, paws (press: its pads squished); the tail and the chin with the rest (the
   // tail moves between behind the body and round its front, and sways about its root there; chin up, its face is raised)
   function redo(k) { const g = catG(), e = g.querySelector('.nade-' + k); if (e) e.innerHTML = NADE_ART.part(cur.id, cur.st, k, cur.uid + (++uidN)); name(g); }
-  function set(k, v) { if (!cur || cur.st[k] === v) return; if (k === 'pose') { pose(v); return; } cur.st[k] = v; if (k === 'tail' || k === 'chin' || k === 'peek') pose(cur.st.pose); else redo(k === 'press' ? 'paws' : k); }
+  function set(k, v) {
+    if (!cur || cur.st[k] === v) return;
+    if (k === 'pose') { const was = free(); pose(v); if (!was && free() && !cur.st.leaving) marks(); return; }   // out of a box, off a cushion: its marks caught up (its roll)
+    cur.st[k] = v; if (k === 'tail' || k === 'chin' || k === 'peek') pose(cur.st.pose); else redo(k === 'press' ? 'paws' : k);
+  }
+  const free = () => ['loaf', 'belly'].includes(cur.st.pose);   // on the ground, free to roll: not in a box nor on a cushion
   // on its back or in its loaf — or with a good (NADE_GOODS: in a box, down in one, stuck in one, on the 座布団) — drawn anew whole (the full
   // purr is its belly's: gone with a change of pose)
   function pose(p) { if (!cur || !NADE_ART.STATES.pose.includes(p)) return; if (p !== cur.st.pose) cur.full = false; cur.st.pose = p; const g = catG(); g.innerHTML = NADE_ART.cat(cur.id, cur.st, cur.uid + (++uidN)); name(g); }
@@ -180,7 +185,7 @@ const NADE = (() => {
   // ======== the mood (spec §1.4, §1.5): a stroke adds the part's gain for the cat's character, half of what of it goes past 50 (raise);
   // past each mark — 30, 50, 70, 85 and where it rolls over (95 for one that never does), lowest first — it answers and a heart fills at its
   // foot, each 1.5 s at least after the last (one due sooner waits its turn: B8); it takes them back only 5 under each; left 2 s, it falls 3
-  // a second to where it began (its floor) ========
+  // a second to where it began (its floor) — asleep on the 座布団, not at all (R15) ========
   const MARKS = [30, 50, 70, 85, 'roll'];
   const rollAt = (ch) => (Number.isFinite(ch.roll) ? ch.roll : 95), markAt = (ch, k) => (k === 'roll' ? rollAt(ch) : k);
   const raise = (g) => { const m = cur.st.mood, to = m + g; return g <= 0 || to <= 50 ? to : m >= 50 ? m + g / 2 : 50 + (to - 50) / 2; };
@@ -192,7 +197,7 @@ const NADE = (() => {
   function marks(now) {
     const me = cur; let rose = false, wait = false;
     MARKS.slice().sort((a, b) => markAt(me.ch, a) - markAt(me.ch, b)).forEach((k) => {
-      if (cur !== me) return;
+      if (cur !== me || (k === 'roll' && !free())) return;   // in a box, on a cushion: its roll kept till it is out
       const at = markAt(me.ch, k), was = Boolean(me.on[k]), is = was ? me.st.mood >= at - 5 : me.st.mood >= at;
       if (is === was) return;
       if (!is) { me.on[k] = false; if (k === 'roll') roll(false); return; }
@@ -203,7 +208,7 @@ const NADE = (() => {
     if (wait) after(1500 - since(me.markAt) / pace, marks, 'mark');
     hearts(); look();
   }
-  function fall() { const me = cur; if (me.st.leaving || me.st.mood <= me.floor) return; setMood(Math.max(me.floor, me.st.mood - 1), 'fall'); after(1000 / 3, fall, 'fall'); }
+  function fall() { const me = cur; if (me.st.leaving || me.st.mood <= me.floor || (me.asleep && me.st.pose === 'zabuton')) return; setMood(Math.max(me.floor, me.st.mood - 1), 'fall'); after(1000 / 3, fall, 'fall'); }
   // the hearts at its foot: one a mark reached
   function hearts() {
     const me = cur, n = MARKS.filter((k) => me.on[k]).length, box = me.el.querySelector('.nade-hearts'); if (!box) return;
@@ -283,7 +288,7 @@ const NADE = (() => {
   }
   // onto its back (へそ天: ゴロン) or back into the loaf — not in a box nor on a cushion; the finger under it finds what is there now
   function roll(on) {
-    const me = cur, g = catG(); if (on === (me.st.pose === 'belly') || !['loaf', 'belly'].includes(me.st.pose)) return;
+    const me = cur, g = catG(); if (on === (me.st.pose === 'belly') || !free()) return;
     stop('belly'); if (me.ptr) { me.ptr.zone = null; me.ptr.group = null; }
     g.classList.remove('nade-rolling'); void g.getBoundingClientRect(); g.classList.add('nade-rolling'); after(500, () => g.classList.remove('nade-rolling'), 'rolling');
     pose(on ? 'belly' : 'loaf');
@@ -441,6 +446,7 @@ const NADE = (() => {
   function leave(at) {
     const me = cur, g = catG(); if (me.st.leaving) return;
     me.st.leaving = true; me.busy = true; me.held = false; me.full = false; me.ptr = null;
+    NADE_GOODS.leaving();   // out of its box, off its cushion first, the good back in the tray: none carried off
     ['still', 'stare', 'belly', 'heart', 'blink', 'fall', 'turn', 'mark', 'yawn'].concat(Object.keys(me.keys).filter((k) => k.startsWith('fx-'))).forEach(stop);
     me.el.querySelector('.nade-ok').disabled = true;
     const away = at && at[0] > atHead(0, 0)[0] ? -1 : 1;
@@ -530,14 +536,16 @@ const NADE = (() => {
   }
 
   // ======== the goods (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §6.1, §10a): NADE_GOODS (js/71z_nade_
-  // goods.js) plays them with this kit of the card's — its state, parts, words, mood (through raise: its marks answer), timers, eyes, a roll,
-  // a sleeper woken or put to sleep —, each a no-op once the card is gone; played: a play's mood (§4.3: its 最愛 +20, liked +10, its
-  // dislike −10; the treat +15, +25 its 最愛) and what that finds out (NK) ========
+  // goods.js) plays them with this kit of the card's — its state, parts, words, mood (through raise: its marks answer), timers, eyes, its head
+  // turned (turnHead), a roll, a kick, all of its purr (R15: as a loved belly's, a tick in the hand where it may), a sleeper woken or put to
+  // sleep —, each a no-op once the card is gone; headBox: the face's box as drawn now (the mouth's area: NADE_ART.face), not the whole head;
+  // headParts: the head's parts' names; played: a play's mood (§4.3: its 最愛 +20, liked +10, its dislike −10; the treat +15, +25 its 最愛)
+  // and what that finds out (NK) ========
   function kitOf(me) {
     const on = (f) => (...a) => (cur === me ? f(...a) : undefined), id = me.id;
-    return { id, ch: me.ch, stage: me.stage, layer: me.svg.querySelector('.nade-goods'), still: me.still, st: () => me.st, T, set: on(set), hold: on(hold), pop: on(pop), label: on(label),
-      after: on(after), stop: on(stop), ready: on(ready), zoneAt: on((at) => zoneAt(at)), headBox: on(() => NADE_ART.face(id, me.st)), follow: on(follow), roll: on(roll),
-      mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep),
+    return { id, ch: me.ch, stage: me.stage, layer: me.svg.querySelector('.nade-goods'), still: me.still, headParts: HEAD, st: () => me.st, T, set: on(set), hold: on(hold), pop: on(pop), label: on(label),
+      after: on(after), stop: on(stop), ready: on(ready), zoneAt: on((at) => zoneAt(at)), headBox: on(() => NADE_ART.face(id, me.st)), follow: on(follow), turn: on(turnHead), roll: on(roll), kick: on(kick),
+      purr: on(() => { me.full = true; purr(); buzz(); }), mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep),
       played: on((g, how) => { const fav = (NK.CATS[id] || {}).fav === g; setMood(how === 'hate' ? me.st.mood - 10 : raise(g === 'oyatsu' ? (fav ? 25 : 15) : fav ? 20 : 10)); NK.tried(id, g); if (how === 'hate') NK.found(id, 'hate'); else if (fav) NK.found(id, 'fav'); }) };
   }
   // asleep again (on the 座布団): its eyes shut, すやすや up till a touch wakes it

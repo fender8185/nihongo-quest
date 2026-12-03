@@ -277,13 +277,13 @@ const NADE_ART = (() => {
     const front = `<path d="${face}" fill="#c8955a" stroke="${L}" stroke-width="2.6" stroke-linejoin="round"/><rect x="171" y="${rim}" width="18" height="${Math.round((436 - rim) * 0.34)}" fill="#ead8b0"/>${S(`M${x0 + 4} ${rim + 3} H${x1 - 4}`, '#e0b47a', 2.4)}`
       + `<g fill="#8a5e36" fill-opacity=".5"><ellipse cx="${px}" cy="${py}" rx="9" ry="7.4"/>${[[-10, -9], [-4, -15], [4, -15], [10, -9]].map(([dx, dy]) => `<circle cx="${px + dx}" cy="${py + dy}" r="3.4"/>`).join('')}</g>`
       + (bow ? S(`M${x0 + 10} ${rim + 14} q8 4 4 12 M${x1 - 10} ${rim + 14} q-8 4 -4 12`, L, 2, 'opacity=".5"') : '');
-    return { behind, front };
+    return { behind: `<g class="nade-box">${behind}</g>`, front: `<g class="nade-box">${front}</g>` };
   }
   const CUSHION = (() => { const L = '#323c6c', gold = '#e6c23a', line = `stroke="${L}" stroke-width="2.4" stroke-linejoin="round"`;
-    return `<ellipse cx="180" cy="436" rx="166" ry="4" fill="#4a3a2a" opacity=".18"/><path d="M20 412 Q22 438 50 438 H310 Q338 438 340 412 Z" fill="#46548a" ${line}/>`
+    return `<g class="nade-cushion"><ellipse cx="180" cy="436" rx="166" ry="4" fill="#4a3a2a" opacity=".18"/><path d="M20 412 Q22 438 50 438 H310 Q338 438 340 412 Z" fill="#46548a" ${line}/>`
       + `<path d="M20 412 Q22 393 56 392 H304 Q338 393 340 412 Q338 429 304 431 H56 Q22 429 20 412 Z" fill="#5a6aa8" ${line}/>${S('M54 400 Q120 396 196 397', '#fff', 2.6, 'opacity=".3"')}`
       + [[20, 412, -1], [340, 412, 1]].map(([x, y, o]) => `${S(`M${x} ${y} l${o * 8} 9 M${x} ${y} l${o * 2} 12`, gold, 2.6)}<circle cx="${x}" cy="${y}" r="4.6" fill="${gold}" stroke="#a8861e" stroke-width="1.2"/>`).join('')
-      + S('M174 406 l12 8 M186 406 l-12 8', gold, 2.2); })();
+      + S('M174 406 l12 8 M186 406 l-12 8', gold, 2.2) + '</g>'; })();
   const SWEAT = '<path d="M270 132 q10 14 0 22 q-10 -8 0 -22 Z M294 160 q7 10 0 16 q-7 -6 0 -16 Z" fill="#a8d4ee" stroke="#5a9ac0" stroke-width="1.6"/>';   // stuck: a drop or two by its head
   // a good as drawn on the stage by itself (NADE_GOODS: the box set down beside the cat, the cushion in front of it): a grown cat's size,
   // else this kitten's (id)
@@ -296,7 +296,8 @@ const NADE_ART = (() => {
   // nade-whiskers in it, nade-paws (kneading), nade-purr (shown while it purrs)
   // With a good (2026-12-03): in its box, the box behind it, its shoulders in the open top, the box's face over the rest of it and its head
   // and paws over the rim (no tail); down in it, its head cut at the rim and behind the face; stuck in one too small, all of it there and the
-  // box's face over its middle, its sides bulging past it, a drop or two of sweat; on the 座布団, the cushion under it and all of it lifted
+  // box's face over its middle, its sides bulging past it, a drop or two of sweat; on the 座布団, the cushion under it and all of it lifted.
+  // ゆず's towel stays where it lies in its loaf, on the ground under the good (the review: not stacked on the cushion)
   function cat(id, state = {}, uid) {
     if (!LOOKS[id]) return '';
     const { P, st, lk, u } = build(id, state, uid), kb = (s) => (lk.kitten && s ? `<g transform="${KB}">${s}</g>` : s);
@@ -305,15 +306,15 @@ const NADE_ART = (() => {
     const head = `<g class="nade-head" transform="${headT(lk, st)}"><g class="nade-ears">${P.ears}</g>${P.skull}${st.chin ? `<g transform="translate(0 -12)">${face}</g>${P.chin}` : face}${P.ahoge}</g>`;
     const paws = kb(`<g class="nade-paws">${P.paws}</g>`), purr = `<g class="nade-purr">${P.purr}</g>`, p = st.pose;
     if (p === 'boxhide' || BOXES[p]) {
-      const B = boxArt(p === 'stuck' ? 'stuck' : 'box'), { x0, x1, rim, bx0, bx1, back } = BOXES.box;
-      if (p === 'boxhide') return `<g class="nade-fig"><defs><clipPath id="r${u}"><rect width="360" height="${f1(rimOf(lk))}"/></clipPath></defs>${kb(B.behind)}<g clip-path="url(#r${u})">${head}</g>${kb(B.front)}${purr}</g>`;
-      if (p === 'stuck') return `<g class="nade-fig">${kb(B.behind + body)}${P.neck}${kb(B.front)}${head}${paws}${SWEAT}${purr}</g>`;
-      return `<g class="nade-fig">${kb(`${B.behind}<defs><clipPath id="o${u}"><path d="M${x0} ${rim} L${bx0} ${back} H${bx1} L${x1} ${rim} Z"/></clipPath></defs><g clip-path="url(#o${u})">${body}</g>`)}${P.neck}${kb(B.front)}${head}${paws}${purr}</g>`;
+      const B = boxArt(p === 'stuck' ? 'stuck' : 'box'), { x0, x1, rim, bx0, bx1, back } = BOXES.box, under = kb(P.towel);
+      if (p === 'boxhide') return `<g class="nade-fig"><defs><clipPath id="r${u}"><rect width="360" height="${f1(rimOf(lk))}"/></clipPath></defs>${under}${kb(B.behind)}<g clip-path="url(#r${u})">${head}</g>${kb(B.front)}${purr}</g>`;
+      if (p === 'stuck') return `<g class="nade-fig">${under}${kb(B.behind + body)}${P.neck}${kb(B.front)}${head}${paws}${SWEAT}${purr}</g>`;
+      return `<g class="nade-fig">${under}${kb(`${B.behind}<defs><clipPath id="o${u}"><path d="M${x0} ${rim} L${bx0} ${back} H${bx1} L${x1} ${rim} Z"/></clipPath></defs><g clip-path="url(#o${u})">${body}</g>`)}${P.neck}${kb(B.front)}${head}${paws}${purr}</g>`;
     }
-    const lift = liftOf(lk, p), all = `${P.shadow}${kb(P.towel)}${kb(`<g class="nade-tail nade-tail-b" ${root}>${P.tailB}</g>${body}<g class="nade-tail nade-tail-f" ${root}>${P.tailF}</g>`)}${P.neck}
+    const lift = liftOf(lk, p), on = p === 'zabuton', all = `${P.shadow}${on ? '' : kb(P.towel)}${kb(`<g class="nade-tail nade-tail-b" ${root}>${P.tailB}</g>${body}<g class="nade-tail nade-tail-f" ${root}>${P.tailF}</g>`)}${P.neck}
       ${head}
       ${paws}${purr}`;
-    return `<g class="nade-fig">${p === 'zabuton' ? kb(CUSHION) : ''}${lift ? `<g transform="translate(0 ${f1(lift)})">${all}</g>` : all}</g>`;
+    return `<g class="nade-fig">${on ? kb(P.towel) + kb(CUSHION) : ''}${lift ? `<g transform="translate(0 ${f1(lift)})">${all}</g>` : all}</g>`;
   }
   // one part drawn anew (what goes inside its group): ears, eyes, mouth, blush, paws, tail-b / tail-f (its two places: behind the body, round
   // its front)

@@ -9,20 +9,20 @@
 //   くんくん, ペロペロ, about 3 s of licking, ペロリ: a treat used (NK.feed: its treat for today), a play; moved over 12 px mid-lick, きょとん,
 //   and the lick waits till it is held still again (what it licked kept); みかん rolls belly-up after it (ゴロン);
 // - the box (hako, set down: the stage's touches left to petting): beside the cat — it looks (じーっ), hops in (ぴょん) and sits in it
-//   (すっぽり: a play), its head over the rim to be petted; ぎん looks away first (ツーン) and gets in 2 s on; あずき goes down out of sight and
-//   peeks (ひょこっ) every 1–2 s, a tap on its head as it peeks a play (once a peek); みかん is stuck (ムギュッ) and climbs out, its dislike;
-//   tapped in the tray again, the box is taken away and the cat comes out;
+//   (すっぽり: a play), its head over the rim to be petted; ぎん looks away first (ツーン, its head turned from it) and gets in 2 s on;
+//   あずき goes down out of sight and peeks (ひょこっ) every 1–2 s, a tap on its head as it peeks a play (once a peek); みかん is stuck
+//   (ムギュッ) and climbs out, its dislike; tapped in the tray again, the box is taken away and the cat comes out;
 // - the 座布団 (zabuton, set down): in front of the cat — it steps on, kneads (ふみふみ) and lies down asleep (すやすや: a play; a touch wakes
-//   it as a sleeper and it stays on it); だいきち, left untouched 10 s from lying down or from the finger's last lift, purrs (ゴロゴロ: still10);
-//   こてつ kicks it away on its back (ケリケリ), its dislike.
-// A good it dislikes goes back in the tray (none is lost: only a treat licked up is used). A sleeper is woken by the first use of a good.
+//   it as a sleeper and it stays on it; asleep there its mood does not fall, R15); だいきち, left untouched 10 s from lying down or from the
+//   finger's last lift, purrs (the card's purr and ゴロゴロ: still10); こてつ kicks it away on its back (ケリケリ), its dislike.
+// A good it dislikes goes back in the tray (none is lost: only a treat licked up is used), and so does the good out as the cat walks off —
+// out of its box, off its cushion first (leaving: none carried off). A sleeper is woken by the first use of a good.
 // With motion reduced nothing hops or slides (CSS; the kicked cushion gone at once), the waits are kept and every play counts. The session's
 // counts (session(): the plays of each good, pounces, fetches, brushings, peeks, still10) are for the paws (Task 5); Task 4 adds the teaser,
 // the brush and the ball to PLAYS
 const NADE_GOODS = (() => {
   const TOMORROW = ['あした', '明天'], NS = 'http://www.w3.org/2000/svg';
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
-  const HEAD = ['head', 'ear', 'cheek', 'chin', 'nose'];
   let kit = null, tray = null, sess = null, hand = null;   // the card's kit, its tray, the session's counts, the good out (its slot lit) and its play's state
   const fresh = () => ({ plays: {}, pounce: 0, fetch: 0, brushings: 0, peeks: 0, still10: false });
   const live = (h) => Boolean(kit) && hand === h && !kit.st().leaving;   // its play still going: the same good out, the cat not walking off
@@ -81,7 +81,7 @@ const NADE_GOODS = (() => {
   }
   const OYATSU = {
     down(h, at, e) {   // (a finger's down: NADE's one primary pointer — a last one whose lift was lost given up)
-      stopLick(h); h.ptr = e.pointerId; h.px = [e.clientX, e.clientY]; h.at = at; h.licked = h.licked || 0;
+      stopLick(h); h.ptr = e.pointerId; h.px = [e.clientX, e.clientY]; h.at = at; h.near = byMouth(at); h.licked = h.licked || 0;
       if (kit.asleep()) kit.wake(tipOf(at));
       stick(h, at); kit.follow(tipOf(at)); still(h); return true;
     },
@@ -89,11 +89,12 @@ const NADE_GOODS = (() => {
       if (h.ptr == null || e.pointerId !== h.ptr) return false;
       if (e.pointerType === 'mouse' && !(e.buttons & 1)) return OYATSU.up(h, at, e);   // its button let go outside the window
       h.at = at; stick(h, at); kit.follow(tipOf(at));
+      const near = byMouth(at), was = h.near; h.near = near;
       if (Math.hypot(e.clientX - h.px[0], e.clientY - h.px[1]) > 12) {   // moved: a new place to be held still at; mid-lick, きょとん
         h.px = [e.clientX, e.clientY];
         if (h.lick) { stopLick(h); kit.hold('eyes', 'wide', 900); kit.pop('kyoton', mouth()); }
         still(h);
-      }
+      } else if (near && !was && !h.lick) { h.px = [e.clientX, e.clientY]; still(h); }   // nudged into the mouth's reach: held still there from now
       return true;
     },
     up(h, at, e) {
@@ -135,11 +136,13 @@ const NADE_GOODS = (() => {
     take(h) {
       if (kit.asleep()) kit.wake(faceAt(0.85, 0));
       h.box = onStage('nade-prop', NADE_ART.prop('hako'), BESIDE);
-      if (kit.id === 'hai') { kit.hold('eyes', 'shut', 2000); kit.hold('mouth', 'pout', 2000); kit.pop('tsun', faceAt(0.9, 0)); kit.after(2000, () => hop(h), 'g-box'); return; }   // ぎん: ツーン, and in all the same
+      if (kit.id === 'hai') {   // ぎん: ツーン, its head turned from the box (on our left), and in all the same
+        kit.turn(8, 2000); kit.hold('eyes', 'shut', 2000); kit.hold('mouth', 'pout', 2000); kit.pop('tsun', faceAt(0.9, 0)); kit.after(2000, () => hop(h), 'g-box'); return;
+      }
       kit.hold('eyes', 'wide', 1000); kit.follow(BOX_AT); kit.pop('jiito', BOX_AT); kit.after(1000, () => hop(h), 'g-box');
     },
     // あずき peeking: a tap on its head a play and a peek (once a peek); the touch petting as well
-    down(h, at) { if (h.peek && !h.tapped && HEAD.includes(kit.zoneAt(at))) { h.tapped = true; sess.peeks++; kit.hold('eyes', 'squint', 600); play('hako', 'play'); } return false; },
+    down(h, at) { if (h.peek && !h.tapped && kit.headParts.includes(kit.zoneAt(at))) { h.tapped = true; sess.peeks++; kit.hold('eyes', 'squint', 600); play('hako', 'play'); } return false; },
     put(h) { if (h.box) h.box.remove(); kit.follow(null); if (['box', 'boxhide', 'stuck'].includes(kit.st().pose)) { kit.set('peek', false); kit.set('pose', 'loaf'); } }
   };
   // in: すっぽり (a play); あずき down out of sight, to peek; a cat it is too small for stuck in it — ムギュッ, its dislike — and out again
@@ -183,17 +186,17 @@ const NADE_GOODS = (() => {
     kit.set('pose', 'zabuton'); kit.hold('paws', 'knead', 1400); kit.pop('fumi', PAWS_AT);
     kit.after(1400, () => { if (!live(h)) return; h.lying = true; kit.sleep(); play('zabuton', 'play'); if (h.touch == null) still10(h); }, 'g-zabu');
   }
-  // だいきち's condition (still10): left untouched 10 s on it, it purrs (ゴロゴロ)
+  // だいきち's condition (still10): left untouched 10 s on it, it purrs — the card's purr, all of it (R15), ゴロゴロ
   function still10(h) {
     if (sess.still10 || cat().cond !== 'still10') return;
-    kit.after(10000, () => { if (!live(h)) return; sess.still10 = true; kit.pop('goro', faceAt(0.9, 0.3)); }, 'g-still10');
+    kit.after(10000, () => { if (!live(h)) return; sess.still10 = true; kit.purr(); kit.pop('goro', faceAt(0.9, 0.3)); }, 'g-still10');
   }
   // こてつ: on its back, its hind legs at it (ケリケリ) — its dislike — the cushion off the stage, back in the tray; in its loaf again
   function kick(h) {
     if (!live(h)) return;
     const was = kit.st().pose, c = h.cush; h.cush = null;
     if (was !== 'belly') kit.set('pose', 'belly');
-    moment('nade-kick', 900); kit.hold('ears', 'flat', 1500); kit.pop('keri', PAWS_AT); play('zabuton', 'hate');
+    kit.kick(); kit.hold('ears', 'flat', 1500); play('zabuton', 'hate');
     if (c) { if (kit.still) c.remove(); else { c.classList.add('nade-kicked'); kit.after(600, () => c.remove(), 'g-kicked'); } }
     put();
     if (was !== 'belly') kit.after(900, () => { if (kit && !kit.st().leaving && kit.st().pose === 'belly') kit.set('pose', was); }, 'g-kick');
@@ -204,8 +207,11 @@ const NADE_GOODS = (() => {
   // the stage's finger, handed over while a good is out: true when its play used it (NADE pets with it otherwise)
   const hands = (k) => (at, e) => { const h = hand, p = h && PLAYS[h.id]; return Boolean(kit && p && p[k] && p[k](h, at, e)); };
   const held = () => (hand ? hand.id : null);
+  // the cat walks off (NADE's leave, as it starts): the good out back in the tray — out of its box, off its cushion first (the review: never
+  // carried off in it)
+  const leaving = () => put();
   // the card shut: nothing out, nothing kept but the session's counts (read till the next card opens)
   function close() { hand = null; kit = null; tray = null; }
   function session() { const s = sess || fresh(); return Object.assign({}, s, { plays: Object.assign({}, s.plays) }); }
-  return { open, take, held, down: hands('down'), move: hands('move'), up: hands('up'), close, session };
+  return { open, take, held, down: hands('down'), move: hands('move'), up: hands('up'), leaving, close, session };
 })();
