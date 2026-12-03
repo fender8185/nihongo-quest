@@ -368,7 +368,7 @@ test('健二\'s boat (FERRY): its lines are checked as an event\'s, who sails wa
 // and the kinds — each well-formed: every kanji marked with a reading in kana (nothing of a mark left over), a word past the first unit
 // glossed, its Chinese there, no 〜 in the Japanese
 const NADE_NAMES = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'];
-const NADE_POPS = ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa'];
+const NADE_POPS = ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku'];
 const NADE_PARTS = ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail'];
 test('嚕貓 v2 (NADE): names, pops and parts are unvoiced text, well-formed — kanji marked, readings in kana, Chinese there, no 〜; every one there; no say', () => {
   const of = (ks, l) => Object.fromEntries(ks.map((k) => [k, l]));
@@ -401,4 +401,55 @@ test('嚕貓 v2 (NADE): events.js has its names, pops and parts, the 公民館 c
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', '71c_town.js'), 'utf8'), body = (/\nfunction talkLines\(\) \{([\s\S]*?)\n\}/.exec(src) || [])[1];
   assert.ok(body && body.includes('CRUISE.lines(add)'), 'talkLines() not found');   // found (so this can fail)
   assert.ok(!/NADE/.test(body), 'talkLines() still reads NADE');
+});
+
+// ねこの会's stall (TOWN.NK, 2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md): the data as the spec has it
+const NK_CATS = { tora: ['zabuton', 'jarashi', 'still10'], mike: ['ball', 'brush', null], kuro: ['ball', null, 'fetch3'], shiro: ['brush', 'ball', 'brush2'], chatora: ['oyatsu', 'hako', null], hai: ['hako', 'jarashi', null],
+  ko1: ['jarashi', 'zabuton', 'pounce5'], ko2: ['hako', 'brush', 'peek3'], ko3: [null, null, 'all6'], minato: ['oyatsu', null, null], sento: ['zabuton', null, null], kominkan: ['ball', null, null], yudori: ['brush', null, null] };
+const ISLAND = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3'];
+test('TOWN.NK (spec §3.1, §4.3): the six goods and their prices, the cats table exactly, two hints for each of the 13 cats', () => {
+  const T = loadTown(), K = T.NK;
+  assert.deepEqual(K.goods.map((g) => [g[0], g[3], g[4]]), [['oyatsu', 100, 'used'], ['jarashi', 300, 'kept'], ['brush', 500, 'kept'], ['hako', 200, 'kept'], ['zabuton', 800, 'kept'], ['ball', 300, 'kept']]);
+  assert.deepEqual(K.goods.map((g) => g[2]), ['貓之會的零食', '逗貓棒', '梳子', '紙箱', '坐墊', '鈴鐺球']);
+  assert.deepEqual(Object.fromEntries(Object.entries(K.cats).map(([id, c]) => [id, [c.fav, c.hate, c.cond]])), NK_CATS);
+  assert.deepEqual(Object.keys(K.hints).sort(), Object.keys(NK_CATS).sort());
+  Object.values(K.hints).forEach((h) => { assert.equal(h.length, 2); h.forEach((l) => assert.ok(l[0] && l[1])); });
+  assert.deepEqual(K.hints.tora[0], ['だいきちは いつも はこの {上|うえ}で ねて いますね。ふかふかの ものが すきなんですよ。', 'だいきち總是在箱子上睡覺吧。牠喜歡軟綿綿的東西喔。']);
+  assert.equal(K.intro.length, 9);
+  ['leave', 'take', 'hero'].forEach((k) => { assert.deepEqual(Object.keys(K.adopt[k]).sort(), [...ISLAND].sort(), k); Object.values(K.adopt[k]).forEach((l) => assert.ok(l[0] && l[1])); });
+  assert.equal(K.adopt.full.length, 3);
+  assert.deepEqual(K.adopt.leave.tora, ['だいきち、あなたから はなれませんね。', '大吉離不開你呢。']);
+  assert.deepEqual(K.adopt.hero.mike, ['ミケ、いっしょに {帰|かえ}ろう。', '小三花，一起回家吧。']);
+  assert.deepEqual(K.label, { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] });
+  assert.ok(K.order.any[0].includes('{N}') && K.price[0].includes('{P}') && K.price[1].includes('{Z}') && K.adopt.family[0].includes('{N}'));
+});
+test('TOWN.NK, the cast: 健二 at the harbour 10–21 and the izakaya 21–23, みお at the stall 10–21 with a voice; the new pops and the island\'s stall spot', () => {
+  const T = loadTown();
+  assert.deepEqual(T.CAST.kenji.hours, [[5, 10, 'beach', 'shore'], [10, 21, 'harbor', 'net'], [21, 23, 'izakaya', 'seat1']]);
+  assert.deepEqual(T.CAST.mio.hours, [[10, 21, 'nekojima', 'stall']]);
+  assert.equal(T.CAST.mio.name, '藤井 みお'); assert.equal(T.CAST.mio.role, 'ねこの会'); assert.ok(T.CAST.mio.look && T.CAST.mio.bio.length === 2);
+  assert.ok(T.SPOTS.nekojima.stall && Number.isFinite(T.SPOTS.nekojima.stall.X));
+  assert.deepEqual(loadTown().NADE.pop.fuwa, ['ふわふわ', '蓬鬆']);   // the brush's ふわふわ is the existing key
+  const voices = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', '80_tts.js'), 'utf8'), vs = [...voices.matchAll(/\b(\w+): \['(\w+(?:-\w)?)', ([\d.]+)(?:, (-?\d+), (-?\d+))?\]/g)].map((m) => `${m[2]} ${m[3]} ${m[4] || ''} ${m[5] || ''}`);
+  const mio = vs[[...voices.matchAll(/\b(\w+): \['(\w+(?:-\w)?)', ([\d.]+)(?:, (-?\d+), (-?\d+))?\]/g)].findIndex((m) => m[1] === 'mio')];
+  assert.ok(mio && vs.filter((v) => v === mio).length === 1, 'mio has a voice and pace no one else has');   // CAST_VOICE read from js/80_tts.js
+});
+test('TOWN.NK checks (scripts/check-events.js): a good with a price that is not whole yen, a cat table with an unknown good or condition, a line with no Chinese or a bare kanji, a missing hint and a missing voice are caught', () => {
+  const real = loadTown(), good = () => JSON.parse(JSON.stringify(real.NK));
+  const run = (f) => { const NK = good(); f(NK); return check(Object.assign({}, real, { NK }), require('../scripts/data-file').load()).filter((p) => /^nk:|^bare-kanji: nk|^level: nk|^unknown: nk/.test(p)); };
+  assert.deepEqual(run(() => {}), []);
+  assert.equal(run((N) => { N.goods[1][3] = 300.5; }).length, 1);
+  assert.equal(run((N) => { N.goods[0][3] = 0; }).length, 1);
+  assert.equal(run((N) => { N.goods[2][4] = 'bought'; }).length, 1);
+  assert.equal(run((N) => { N.cats.tora.fav = 'sofa'; }).length, 1);
+  assert.equal(run((N) => { N.cats.mike.hate = 'bell'; }).length, 1);
+  assert.equal(run((N) => { N.cats.kuro.cond = 'sing9'; }).length, 1);
+  assert.equal(run((N) => { N.cats.zzz = { fav: null, hate: null, cond: null }; }).length, 1);   // not a NADE cat
+  assert.equal(run((N) => { delete N.cats.yudori; }).length, 1);
+  assert.equal(run((N) => { N.hello = ['いらっしゃい！', '']; }).length, 1);
+  assert.equal(run((N) => { N.byeLine = ['また来て。', 'x']; }).length, 1);
+  assert.equal(run((N) => { N.hints.tora.pop(); }).length, 1);
+  assert.equal(run((N) => { delete N.adopt.take.ko3; }).length >= 1, true);
+  assert.equal(run((N) => { N.price[0] = 'はい、です。'; }).length, 1);
+  assert.equal(run((N) => { N.order.any[0] = 'を ください。'; }).length, 1);
 });

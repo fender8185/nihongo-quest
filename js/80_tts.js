@@ -154,6 +154,9 @@ const CAST_VOICE = {
   // the フロント's sumo wrestler (TOWN.GUESTS, 2026-11-24): a guest of 花月's only, so he shares 鉄平's and 王's Algenib (the gravelly
   // one) — neither ever at 湯の花, nor anyone the フロント's other guests' voices are — slower and two semitones down, big and slow-spoken
   rikishi: ['Algenib', 0.88, 0, -2],
+  // 猫島's ねこの会 volunteer 藤井 みお (2026-12-03): gentle and bright, Erinome (清亮, 愛's) a touch quicker than 愛's 1.02, so no
+  // one else has her voice at her pace (no stall on a tour: 愛 and she are never about together)
+  mio: ['Erinome', 1.06],
   ann: ['Kore', 0.96]   // みなと線's announcements in the car (2026-11-20); やまなみ線's too (2026-11-23)
 };
 // ムギ (2026-11-12, the user, by ear): a boy's voice pitched up, a mascot's — a grown man saying ワン, or a real bark beside a

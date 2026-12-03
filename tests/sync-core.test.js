@@ -389,3 +389,45 @@ test('mergeStates of 1.21.0 (892885c) and of this build keep the onsen jobs\' re
     }
   }
 });
+
+// 猫島 (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §9): state.neko, merged rule by rule
+const nk = (neko, at = '2026-12-03T01:00:00.000Z') => ({ v: 3, updatedAt: at, neko });
+const lat = (a, b) => C.mergeStates(nk(a, '2026-12-03T01:00:00.000Z'), nk(b, '2026-12-03T02:00:00.000Z')).neko;
+test('neko merge: met is the earlier non-empty day', () => {
+  assert.equal(lat({ met: '2026-12-05' }, { met: '2026-12-03' }).met, '2026-12-03');
+  assert.equal(lat({ met: '2026-12-03' }, { met: '' }).met, '2026-12-03');
+  assert.equal(lat({ met: '' }, { met: '2026-12-04' }).met, '2026-12-04');
+  assert.equal(lat({ met: '' }, { met: '' }).met, '');
+});
+test('neko merge: goods are a union, each on its earlier day', () => {
+  assert.deepEqual(lat({ goods: { ball: '2026-12-04', brush: '2026-12-03' } }, { goods: { ball: '2026-12-02', hako: '2026-12-05' } }).goods, { ball: '2026-12-02', brush: '2026-12-03', hako: '2026-12-05' });
+});
+test('neko merge: treats are the larger of each device\'s got and used', () => {
+  assert.deepEqual(lat({ treats: { got: { A: 3 }, used: { A: 1 } } }, { treats: { got: { A: 2, B: 4 }, used: { A: 2, B: 1 } } }).treats, { got: { A: 3, B: 4 }, used: { A: 2, B: 1 } });
+});
+test('neko merge: fed is the later day of each cat', () => {
+  assert.deepEqual(lat({ fed: { tora: '2026-12-04', mike: '2026-12-01' } }, { fed: { tora: '2026-12-03', kuro: '2026-12-02' } }).fed, { tora: '2026-12-04', mike: '2026-12-01', kuro: '2026-12-02' });
+});
+test('neko merge: a bond takes the larger paws, the later days, any discovery, the tried goods of both, the more fluff and hints', () => {
+  const b = lat({ bond: { tora: { paws: 3, fav: true }, mike: { paws: 1, day: '2026-12-01', fluff: 2, fluffDay: '2026-12-02', hints: 1, tried: ['ball'], hate: false, cond: true } } },
+    { bond: { tora: { paws: 4, tried: ['ball'] }, mike: { paws: 0, day: '2026-12-03', fluff: 1, fluffDay: '2026-12-01', hints: 2, tried: ['brush', 'ball'], hate: true, cond: false }, kuro: { paws: 2 } } }).bond;
+  assert.deepEqual(b.tora, { paws: 4, fav: true, tried: ['ball'] });
+  assert.deepEqual(b.mike, { paws: 1, day: '2026-12-03', fluff: 2, fluffDay: '2026-12-02', hints: 2, tried: ['ball', 'brush'], hate: true, cond: true });
+  assert.deepEqual(b.kuro, { paws: 2 });
+});
+test('neko merge: home is the union by id in the order adopted, the first two kept', () => {
+  const h = lat({ home: [{ id: 'tora', on: '2026-12-01' }, { id: 'mike', on: '2026-12-02' }] }, { home: [{ id: 'tora', on: '2026-12-01' }, { id: 'kuro', on: '2026-12-03' }] }).home;
+  assert.deepEqual(h.map((x) => x.id), ['tora', 'mike']);
+  assert.deepEqual(h, [{ id: 'tora', on: '2026-12-01' }, { id: 'mike', on: '2026-12-02' }]);
+  assert.deepEqual(lat({ home: [{ id: 'kuro', on: '2026-12-03' }] }, { home: [{ id: 'kuro', on: '2026-12-02' }] }).home, [{ id: 'kuro', on: '2026-12-02' }]);   // the same cat: the earlier day
+});
+test('neko merge: hint is the later day\'s; a copy with no neko leaves the other\'s whole; neither leaves none', () => {
+  assert.deepEqual(lat({ hint: { day: '2026-12-03', id: 'tora', n: 0 } }, { hint: { day: '2026-12-04', id: 'mike', n: 1 } }).hint, { day: '2026-12-04', id: 'mike', n: 1 });
+  assert.deepEqual(lat({ hint: { day: '2026-12-05', id: 'tora', n: 0 } }, { hint: { day: '2026-12-04', id: 'mike', n: 1 } }).hint, { day: '2026-12-05', id: 'tora', n: 0 });
+  const only = { met: '2026-12-03', home: [{ id: 'tora', on: '2026-12-03' }] };
+  assert.deepEqual(C.mergeStates(nk(only), { v: 3, updatedAt: '2026-12-03T02:00:00.000Z' }).neko, only);
+  assert.equal(C.mergeStates({ v: 3 }, { v: 3 }).neko, undefined);
+});
+test('neko merge: the older copy\'s paws are never lost to a newer one with fewer', () => {
+  assert.equal(C.mergeStates(nk({ bond: { tora: { paws: 5 } } }, '2026-12-03T01:00:00.000Z'), nk({ bond: { tora: { paws: 2 } } }, '2026-12-03T05:00:00.000Z')).neko.bond.tora.paws, 5);
+});

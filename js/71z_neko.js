@@ -603,7 +603,7 @@ const NEKO = (() => {
   // back at the harbour in his boat: 健二 comes off it with the hero, a step behind him by the boat, then over to his net in his hours there
   // or off along the quay out of them (TOWNLIFE.land; 2026-12-02, A12: he stood at his net off the screen already, or was gone after 14:00)
   function ashore() { const F2 = TOWN.FERRY, way = WAYS['boat>harbor']; if (!F2 || !way || touring()) return; const [X, Y] = way.in()[0]; TOWNLIFE.land(F2.who, [X - 30, Y - 6]); }
-  // 健二's question, when he has one (TOWNEV.talk): at the harbour in his hours there (10–14 by CAST.kenji.hours, asked of now — not
+  // 健二's question, when he has one (TOWNEV.talk): at the harbour in his hours there (10–21 by CAST.kenji.hours, asked of now — not
   // merely that he is drawn there) once that trip is done, to sail over; on the island he brought the hero to, to sail back; none on a
   // tour — the hero's replies picked as a keeper's are, each on to his word ([Japanese, 中文]: TOWN.FERRY)
   function ask(id, place) {
@@ -620,7 +620,7 @@ const NEKO = (() => {
     if (away() && k) { TOWNEV.talk(k); return; }
     toast('健二的漁船：導覽的最後，大家一起坐這艘船回みなと漁港。', 3600);
   }
-  const shutSay = () => (sailed() ? '猫島只能坐健二的船去：10:00〜14:00 到漁港找他。' : '猫島只能坐船去。');
+  const shutSay = () => (sailed() ? '猫島只能坐健二的船去：10:00〜21:00 到漁港找他。' : '猫島只能坐船去。');
   // what is said aloud here, for the generator (talkLines): 健二's and the hero's replies
   function lines(add) { const F2 = TOWN.FERRY; if (!F2) return; [F2.ask, F2.back, F2.go, F2.fine, F2.waits].forEach((l) => add(F2.who, l[0])); [F2.yes, F2.no, F2.notYet].forEach((l) => add('hero', l[0])); }
   return { F, BOAT, BOLLARDS, WALL, PINE, BENCH, HAKO, HAKO_TOP, NET, POLE, SIGN, HOUSES, STONE, STEPS, BELL, STATUES, LANTERN, CAT_AT, ARRIVE, FX, catBox, GROUND_CATS,

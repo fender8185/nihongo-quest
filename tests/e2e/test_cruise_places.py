@@ -250,14 +250,14 @@ def test_a_boat_trip_goes_out_and_comes_back_by_sea(b):
     assert r['done'] == ['tn'] and r['errs'] == [], r
 
 def test_kenji_takes_you_to_the_cat_island_after_trip_nine_in_his_hours(b):
-    # spec §2.3: t9 done, 健二 at the harbour in his hours there (10–14) asks 「ねこじま、いくか？」 — はい: over in his boat (⛵, free);
-    # いいえ: he lets it be and the hero stays. Before t9, or anywhere else (the beach at 8), his ordinary word; at 16 he is not there
+    # spec §2.3: t9 done, 健二 at the harbour in his hours there (10–21) asks 「ねこじま、いくか？」 — はい: over in his boat (⛵, free);
+    # いいえ: he lets it be and the hero stays. Before t9, or anywhere else (the beach at 8), his ordinary word; at 21 he is not there
     r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       state.town.seen = { kenji: 1 }; saveState();
       await go('harbor', 12); const before = await ask(); TALK.close();
       state.cruise.done.t9 = '2026-11-09'; saveState();
       await go('beach', 8); const beach = await ask(); TALK.close();
-      await go('harbor', 16); const late = !!kenji();
+      await go('harbor', 21); const late = !!kenji();
       await go('harbor', 12); const offer = await ask(); const no = await reply('later'); const after = { ja: said(), hash: location.hash, neko: localStorage.getItem('nq_neko') }; TALK.close(); await wait(300);
       const stays = { hash: location.hash, place: y().dataset.place };
       const yen = yenBalance(); await ask(); const yes = await reply('boat'); const go1 = said(); document.querySelector('.talk').click();
@@ -265,13 +265,32 @@ def test_kenji_takes_you_to_the_cat_island_after_trip_nine_in_his_hours(b):
       return JSON.stringify({ before, beach, late, offer, no, after, stays, yes, go1, caps, hash: location.hash, place: y().dataset.place, neko: localStorage.getItem('nq_neko'), paid: yen - yenBalance(), hero: [Math.round(yh.X), Math.round(yh.Y)], errs }); })()"""))
     assert 'ねこじま' not in r['before']['ja'] and r['before']['replies'] == [], r   # before t9: his own word
     assert 'ねこじま' not in r['beach']['ja'] and r['beach']['replies'] == [], r   # on the beach at 8: not there to sail
-    assert not r['late'], r   # at 16 he is not at the harbour
+    assert not r['late'], r   # at 21 he is not at the harbour (his hours there end then)
     assert r['offer']['ja'] == 'ねこじま、いくか？' and r['offer']['replies'] == ['boat:はい、おねがいします。', 'later:いいえ、また こんど。'], r
     assert r['no'] == 'いいえ、また こんど。' and r['after']['ja'] == 'そうか。' and r['after']['hash'] == '#/harbor' and not r['after']['neko'], r
     assert r['stays'] == {'hash': '#/harbor', 'place': 'harbor'}, r   # いいえ: still at the harbour
     assert r['yes'] == 'はい、おねがいします。' and r['go1'] == '乗れ。' and r['caps'] and r['caps'][-1].startswith('⛵') and '猫島' in r['caps'][-1], r
     assert r['hash'] == '#/nekojima' and r['place'] == 'nekojima' and r['neko'] == '1' and r['paid'] == 0, r   # over in his boat, free
     assert r['hero'][0] < -250 and r['errs'] == [], r   # up off the pier at the island's left
+
+def test_kenji_ferries_10_to_21(b):
+    # 2026-12-03 (spec §1.4): 健二 takes the hero over from the harbour 10:00-21:00 (was 10-14): at 20:00 he stands there and offers
+    # 「ねこじま、いくか？」; at 21:00 he is not at the harbour and is at the izakaya (21-23); the beach at 8 is his as ever; and the
+    # shut island's note says 10:00〜21:00
+    r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      state.town.seen = { kenji: 1 }; state.cruise.done.t9 = '2026-11-09'; saveState();
+      await go('harbor', 20); const evening = { kenji: !!kenji(), offer: await ask() }; TALK.close();
+      await go('harbor', 21); const nine = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
+      await go('izakaya', 21); const izakaya = !!kenji();
+      await go('beach', 8); const beach = !!kenji();
+      const hours = TOWN.CAST.kenji.hours.map((h) => h.slice(0, 3)), at = (h) => (TOWNEV.whereIs('kenji', h, new Date(2026, 10, 10)) || {}).place;
+      return JSON.stringify({ evening, nine, izakaya, beach, hours, places: [at(9.9), at(10), at(20.9), at(21), at(22.9)], shut: NEKO.shutSay(), errs }); })()"""))
+    assert r['evening']['kenji'] and r['evening']['offer']['ja'] == 'ねこじま、いくか？', r   # 20:00: at the harbour, offering the ride
+    assert r['nine'] == {'kenji': False, 'ask': None}, r   # 21:00: not at the harbour, no offer
+    assert r['izakaya'] and r['beach'], r   # at the izakaya from 21; the beach at 8 is his morning
+    assert r['hours'] == [[5, 10, 'beach'], [10, 21, 'harbor'], [21, 23, 'izakaya']] and r['places'] == ['beach', 'harbor', 'harbor', 'izakaya', 'izakaya'], r
+    assert '10:00〜21:00' in r['shut'] and '14:00' not in r['shut'], r   # the shut island's note
+    assert r['errs'] == [], r
 
 def test_on_the_island_kenji_waits_by_his_boat_and_takes_you_back_at_any_hour(b):
     # spec §2.3: on the island off a tour 健二 waits by his boat whatever the hour (20:00: none of his hours); a reload keeps the hero
@@ -412,14 +431,14 @@ def test_on_a_tour_kenji_is_the_trips_and_never_sails_the_hero_off_alone(b):
 def test_kenji_counts_as_met_at_the_harbour_once_trip_nine_is_done_and_offers_only_in_his_hours(b):
     # ruling R8: with none of his town events had (nothing seen), 健二 is drawn at the harbour by his hours once t9 is done and offers the
     # ride — before t9 he is not there for this learner; met at the harbour only (not on the beach). His offer goes by his hours there
-    # itself (10:00–14:00): 13:30 yes, 14:00 none. One ride at a time: a second asked for while the first fades is let be
+    # itself (10:00–21:00): 20:30 yes, 21:00 none. One ride at a time: a second asked for while the first fades is let be
     r = json.loads(ev(b, "(async () => { " + FRESH + SHIP + NJ + NJKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       state.town.seen = {}; saveState();
       await go('harbor', 12); const before = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
       state.cruise.done.t9 = '2026-11-09'; saveState();
       await go('harbor', 12); const noon = Object.assign({ kenji: !!kenji() }, await ask()); TALK.close();
-      await go('harbor', 13.5); const late = { kenji: !!kenji(), ask: !!NEKO.ask('kenji', 'harbor') };
-      await go('harbor', 14); const closing = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
+      await go('harbor', 20.5); const late = { kenji: !!kenji(), ask: !!NEKO.ask('kenji', 'harbor') };
+      await go('harbor', 21); const closing = { kenji: !!kenji(), ask: NEKO.ask('kenji', 'harbor') };
       await go('beach', 8); const beach = { kenji: !!kenji() };
       await go('harbor', 12); const c0 = caps.length; NEKO.ride('nekojima'); NEKO.ride('harbor');   // the second while the first fades
       await until(() => y() && y().dataset.place === 'nekojima', 8000); await wait(500);
@@ -427,7 +446,7 @@ def test_kenji_counts_as_met_at_the_harbour_once_trip_nine_is_done_and_offers_on
       return JSON.stringify({ before, noon, late, closing, beach, once, errs }); })()"""))
     assert r['before'] == {'kenji': False, 'ask': None}, r   # t9 not done, nothing seen: not there for this learner
     assert r['noon']['kenji'] and r['noon']['ja'] == 'ねこじま、いくか？' and r['noon']['replies'] == ['boat:はい、おねがいします。', 'later:いいえ、また こんど。'], r
-    assert r['late'] == {'kenji': True, 'ask': True} and r['closing'] == {'kenji': False, 'ask': None}, r   # 13:30 still; at 14:00 gone, no offer
+    assert r['late'] == {'kenji': True, 'ask': True} and r['closing'] == {'kenji': False, 'ask': None}, r   # 20:30 still; at 21:00 gone, no offer
     assert r['beach'] == {'kenji': False}, r   # met at the harbour only
     assert r['once'] == {'caps': ['⛵ 搭健二的船去猫島'], 'place': 'nekojima', 'hash': '#/nekojima', 'neko': '1'}, r   # one ride, the first
     assert r['errs'] == [], r
@@ -642,20 +661,20 @@ def test_kenji_landing_is_not_left_halfway_by_a_hidden_page(b):
 
 def test_kenji_lands_with_you_back_from_the_island(b):
     # A12: back from 猫島 in 健二's boat (the boat>harbor arrival), he comes off it with the hero — by the boat as the harbour is drawn — then
-    # walks over to his net in his hours there (12:00), or off along the quay out of them (16:00: gone a while later)
+    # walks over to his net in his hours there (12:00), or off along the quay out of them (21:00: gone a while later)
     r = json.loads(ev(b, "(async () => { " + FRESH + NJKIT + """ window.matchMedia = mm; TOWNLIFE.still = false;   // real motion, the town's people about
       state.town.seen = { kenji: 1 }; state.cruise.done.t9 = '2026-11-09'; saveState(); const net = TOWN.SPOTS.harbor.net, land = WAYS['boat>harbor'].in()[0], out = {};
-      for (const h of [12, 16]) {
+      for (const h of [12, 21]) {
         localStorage.setItem('nq_neko', '1'); await go('nekojima', h); NEKO.ride('harbor');
         await until(() => y() && y().dataset.place === 'harbor', 8000); await wait(80); const first = on();
         await wait(5000); out[h] = { first, later: on(), hero: [Math.round(yh.X), Math.round(yh.Y)] };
       }
       return JSON.stringify({ out, net: [net.X, net.Y], land }); })()"""))
-    noon, late, net, land = r['out']['12'], r['out']['16'], r['net'], r['land']
+    noon, late, net, land = r['out']['12'], r['out']['21'], r['net'], r['land']
     for x in (noon, late):
         assert x['first'] and abs(x['first'][0] - land[0]) < 70 and abs(x['first'][1] - land[1]) < 40, r   # off the boat with the hero
     assert noon['later'] and abs(noon['later'][0] - net[0]) <= 20 and abs(noon['later'][1] - net[1]) <= 14, r   # then over to his net (12:00: his hours there)
-    assert late['later'] is None, r   # 16:00: off along the quay, gone
+    assert late['later'] is None, r   # 21:00: off along the quay, gone
 
 def test_no_gulls_on_the_island_at_night(b):
     # A11: 猫島's gulls fly over its sea by day only (as its gulls' cries do: SND's day layer) — by the light the island is drawn in

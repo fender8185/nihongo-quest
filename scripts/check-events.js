@@ -17,9 +17,12 @@ const MARK = /\{([^|}]+)\|([^|}]+)(?:\|([^}]+))?\}/g;
 // finger finds — each must be in TOWN.NADE
 const NADE_NEED = {
   name: ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'],
-  pop: ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa'],
+  pop: ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku'],
   part: ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail']
 };
+
+// the conditions for a cat's fifth paw (TOWN.NK.cats, spec §4.3)
+const NK_CONDS = ['still10', 'fetch3', 'brush2', 'pounce5', 'peek3', 'all6'];
 
 function loadTown(file = FILE) { return new Function(fs.readFileSync(file, 'utf8') + '\n;return TOWN;')(); }
 
@@ -270,7 +273,7 @@ function check(T, D, opts = {}) {
   }));
   // everyone has things to say, two of them as soon as they are met (by their first event's unit; 小春, ムギ come to the door first)
   if (opts.chatMin) Object.entries(cast).forEach(([id, c]) => {
-    if (!(c.hours || []).length) return;   // the grandmother: in her letters only
+    if (!(c.hours || []).length || c.own) return;   // the grandmother: in her letters only; one whose talk is a module's own (own: みお's, TOWN.NK)
     const ls = (T.CHAT || {})[id] || [], ev = (T.EVENTS || []).find((e) => e.who === id || (e.lines || []).some((l) => Array.isArray(l) && l[0] === id));
     const first = c.art === 'npc' ? 0 : ev ? unitIdx(ev.u) : Infinity, plain = ls.filter((l) => !l[3] && unitIdx(l[0]) <= first).length;
     if (ls.length < opts.chatMin || plain < 2) bad('chat-min', `chat ${id}`, `${ls.length} lines, ${plain} with no condition by their first unit: at least ${opts.chatMin} and 2`);
@@ -449,6 +452,57 @@ function check(T, D, opts = {}) {
     if (nd.say !== undefined) bad('nade', 'nade say', 'the card says nothing aloud: no hero lines');
     Object.entries(NADE_NEED).forEach(([g, ks]) => ks.forEach((k) => { if (!(nd[g] || {})[k]) bad('nade', `nade ${g} ${k}`, 'missing'); }));
     ['name', 'pop', 'part', 'kind'].forEach((g) => Object.entries(nd[g] || {}).forEach(([k, l]) => pair(l, `nade ${g} ${k}`)));
+  }
+  // ねこの会's stall on 猫島 (TOWN.NK, 2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §3.1, §4.3, §7, §8.2;
+  // js/71z_nk.js): the goods (a whole yen price, used up or kept), the cats table (the thirteen of NADE; the 最愛 and the dislike a good, the
+  // condition one of NK_CONDS), every line [Japanese, 中文] with its marks checked at the trip's unit (t9, m9), the placeholders each
+  // line fills ({N} a good's name, {P} and {Z} a price), the hints (two a cat), the nine adoptable cats' own lines, and みお's voice
+  const nk = T.NK;
+  if (nk) {
+    const NKU = units.includes('m9') ? 'm9' : units[units.length - 1], KANA = /^[\u3041-\u3096\u30a1-\u30fa\u30fc]+$/, nadeIds = Object.keys((T.NADE || {}).name || {});
+    const line = (l, at, need = []) => {
+      if (!Array.isArray(l) || typeof l[0] !== 'string' || !l[0] || typeof l[1] !== 'string' || !l[1]) { bad('nk', at, 'a line is [Japanese, 中文]'); return; }
+      text(l[0], NKU, at);
+      if (/[{}|]/.test(l[0].replace(MARK, '').replace(/\{[NPZ]\}/g, '')) || [...l[0].matchAll(MARK)].some((m) => !KANA.test(m[2]))) bad('nk', at, `a reading is not well-formed (kana in a whole mark): ${l[0]}`);
+      if (/[〜～]/.test(l[0])) bad('nk', at, `no 〜 in it: ${l[0]}`);
+      need.forEach((k) => { if (!l[0].includes(k.ja || '') && k.ja) bad('nk', at, `${k.ja} missing from the Japanese`); if (k.zh && !l[1].includes(k.zh)) bad('nk', at, `${k.zh} missing from the Chinese`); });
+    };
+    const goods = Array.isArray(nk.goods) ? nk.goods : [], goodIds = goods.map((g) => g[0]);
+    if (!goods.length) bad('nk', 'nk goods', 'there are goods');
+    goods.forEach(([id, ja, zh, price, kind], i) => {
+      const at = `nk good ${id || i}`;
+      if (typeof id !== 'string' || !id || goodIds.indexOf(id) !== i) bad('nk', at, 'an id of its own');
+      if (!Number.isInteger(price) || price <= 0) bad('nk', at, `${price} is not a whole yen`);
+      if (kind !== 'used' && kind !== 'kept') bad('nk', at, `kind ${kind} is used or kept`);
+      line([ja, zh], at);
+    });
+    Object.entries(nk.cats || {}).forEach(([id, c]) => {
+      const at = `nk cat ${id}`;
+      if (!nadeIds.includes(id)) bad('nk', at, 'not one of the cats of TOWN.NADE');
+      ['fav', 'hate'].forEach((k) => { if (c[k] !== null && !goodIds.includes(c[k])) bad('nk', at, `${k} ${c[k]} is not a good`); });
+      if (c.cond !== null && !NK_CONDS.includes(c.cond)) bad('nk', at, `cond ${c.cond} is none of ${NK_CONDS.join(' ')}`);
+    });
+    nadeIds.forEach((id) => { if (!(nk.cats || {})[id]) bad('nk', `nk cat ${id}`, 'no row in the cats table'); if (!(((nk.hints || {})[id] || []).length === 2)) bad('nk', `nk hints ${id}`, 'two hints a cat'); });
+    Object.entries(nk.hints || {}).forEach(([id, hs]) => { if (!nadeIds.includes(id)) bad('nk', `nk hints ${id}`, 'not one of the cats of TOWN.NADE'); (hs || []).forEach((h, i) => line(h, `nk hints ${id}#${i}`)); });
+    if (!Array.isArray(nk.intro) || nk.intro.length !== 9) bad('nk', 'nk intro', 'nine lines');
+    (nk.intro || []).forEach((l, i) => line(l, `nk intro#${i}`));
+    ['hello', 'byeLine', 'full', 'allTold'].forEach((k) => line(nk[k], `nk ${k}`));
+    ['goods', 'book', 'hint', 'bye'].forEach((k) => line((nk.picks || {})[k], `nk picks ${k}`));
+    line((nk.order || {}).oyatsu, 'nk order oyatsu'); line((nk.order || {}).any, 'nk order any', [{ ja: '{N}', zh: '{N}' }]);
+    line(nk.price, 'nk price', [{ ja: '{P}' }, { zh: '{Z}' }]);
+    const ad = nk.adopt || {};
+    ['kenji', 'ask', 'yes', 'wait', 'waitAns'].forEach((k) => line(ad[k], `nk adopt ${k}`));
+    line(ad.family, 'nk adopt family', [{ ja: '{N}', zh: '{N}' }]);
+    if (!Array.isArray(ad.full) || ad.full.length !== 3) bad('nk', 'nk adopt full', 'three lines'); (ad.full || []).forEach((l, i) => line(l, `nk adopt full#${i}`));
+    const own = Object.keys(ad.leave || {});
+    if (own.length !== 9) bad('nk', 'nk adopt leave', 'a line for each of the nine island cats');
+    ['leave', 'take', 'hero'].forEach((k) => {
+      if (Object.keys(ad[k] || {}).sort().join() !== own.slice().sort().join()) bad('nk', `nk adopt ${k}`, `not the same nine cats as leave`);
+      Object.entries(ad[k] || {}).forEach(([id, l]) => { if (!nadeIds.includes(id)) bad('nk', `nk adopt ${k} ${id}`, 'not one of the cats of TOWN.NADE'); line(l, `nk adopt ${k} ${id}`, [{ ja: ((T.NADE.name || {})[id] || [])[0] || '', zh: ((T.NADE.name || {})[id] || [])[1] || '' }]); });
+    });
+    ['paw', 'last'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`));
+    if (!cast.mio) bad('ref', 'nk', 'no one called mio keeps the stall');
+    else if (VOICES.size && !VOICES.has('mio')) bad('nk', 'cast mio', 'mio has no voice (CAST_VOICE)');
   }
   // a job's guests (TOWN.GUESTS, 2026-11-24: the フロント's sumo wrestler) — a name and a look, none of the town's, the cruise's or a
   // stall's ids, a voice

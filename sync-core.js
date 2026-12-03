@@ -169,6 +169,37 @@
     const seenSteps = Object.assign({}, o.seenSteps); Object.entries(n.seenSteps || {}).forEach(([k, v]) => { seenSteps[k] = Math.max(Number(seenSteps[k]) || 0, Number(v) || 0); });   // 包包子's steps answered right: the more of each
     return { res, seenSteps };
   }
+  // 猫島 (2026-12-03, spec §9): state.neko, merged by what each part means — only ever more of anything: the earlier day of when
+  // みお was met and each good bought, each device's larger sum of treats, the later day of a treat given or a paw earned, the larger
+  // paws, any thing found, every good tried; two cats home at most (the first adopted on either device), a third stays at paw 5
+  function mergeNeko(olderN, newerN) {
+    const o = olderN || {}, n = newerN || {}, out = Object.assign({}, o, n), has = (x, k) => x[k] !== undefined && x[k] !== null;
+    const early = (a, b) => (a && b ? (a < b ? a : b) : a || b || ''), late = (a, b) => (a && b ? (a > b ? a : b) : a || b || '');
+    const pick = (k, f) => { if (has(o, k) || has(n, k)) out[k] = f(o[k], n[k]); };
+    const byKey = (a, b, f) => { const r = Object.assign({}, a); Object.entries(b || {}).forEach(([k, v]) => { r[k] = k in r ? f(r[k], v) : v; }); return r; };
+    pick('met', early);
+    pick('goods', (a, b) => byKey(a, b, early));
+    if (has(o, 'treats') || has(n, 'treats')) {
+      const ot = o.treats || {}, nt = n.treats || {};
+      out.treats = Object.assign({}, ot, nt, { got: maxBy(ot.got, nt.got), used: maxBy(ot.used, nt.used) });
+    }
+    pick('fed', (a, b) => byKey(a, b, late));
+    pick('bond', (a, b) => byKey(a, b, (x, y) => {
+      const r = Object.assign({}, x, y), top = (k) => { if (has(x, k) || has(y, k)) r[k] = Math.max(Number(x[k]) || 0, Number(y[k]) || 0); };
+      top('paws'); top('fluff'); top('hints');
+      ['day', 'fluffDay'].forEach((k) => { if (has(x, k) || has(y, k)) r[k] = late(x[k], y[k]); });
+      ['fav', 'hate', 'cond'].forEach((k) => { if (has(x, k) || has(y, k)) r[k] = Boolean(x[k] || y[k]); });
+      if (has(x, 'tried') || has(y, 'tried')) r.tried = [...new Set([...(x.tried || []), ...(y.tried || [])])];
+      return r;
+    }));
+    if (has(o, 'home') || has(n, 'home')) {
+      const by = new Map();
+      [...(o.home || []), ...(n.home || [])].forEach((h) => { if (h && h.id && (!by.has(h.id) || early(h.on, by.get(h.id).on) !== by.get(h.id).on)) by.set(h.id, h); });
+      out.home = [...by.values()].sort((a, b) => (a.on === b.on ? 0 : a.on < b.on ? -1 : 1)).slice(0, 2);
+    }
+    pick('hint', (a, b) => (a && b ? (late(a.day, b.day) === b.day ? b : a) : a || b));
+    return out;
+  }
   function mergeStates(a, b) {
     const [newer, older] = (stampOf(a) >= stampOf(b) ? [a, b] : [b, a]).map(clone);
     const out = Object.assign({}, older, newer);
@@ -220,6 +251,7 @@
       const back = Object.assign({}, older.refunds); Object.entries(newer.refunds || {}).forEach(([d, v]) => { back[d] = Math.max(Number(back[d]) || 0, Number(v) || 0); });
       out.refunds = back;
     }
+    if (older.neko || newer.neko) out.neko = mergeNeko(older.neko, newer.neko);
     if (older.cruise || newer.cruise) out.cruise = mergeCruise(older.cruise, newer.cruise);
     if (older.work || newer.work) out.work = mergeWork(older.work, newer.work);
     if (older.purse || newer.purse) {   // 円 spent: each device's sum only grows (the larger kept); 美食手帳: everything had, on the day first had

@@ -376,7 +376,8 @@ function defaultState() {
     town: { done: {}, seen: {}, stops: {}, talks: {} },   // test (2026-11-09): the town's events (TOWNEV): done { id: day }, people met { id: 1 }, bus stops opened { id: 1 }; talks { id: chats with them } (2026-11-12)
     placed: {},             // where owned things stand in 書房: { id: { w: 'F', x, y, r } | { w: 'L'|'R', u, v } }; not here = in the storage box
     wear: {},               // what the hero wears, by part: { head, face, neck, back, body }
-    house: ''               // the yard's house: '' the cottage, or a look bought at 古道具屋 (1.2.0)
+    house: '',              // the yard's house: '' the cottage, or a look bought at 古道具屋 (1.2.0)
+    neko: { met: '', goods: {}, treats: { got: {}, used: {} }, fed: {}, bond: {}, home: [], hint: null }   // 猫島's ねこの会 (2026-12-03; NK, js/71z_nk.js): met: the day みお was met; goods { id: the day bought }; treats: held = Σgot − Σused per device; fed { cat: the day it had its treat }; bond { cat: { paws 0–5, day, fav, hate, cond, tried, fluff, fluffDay, hints } }; home [{ id, on }] the cats adopted (two at most); hint { day, id, n } today's. Top-level: the purse is rebuilt key by key on a 1.21.0 device
   };
 }
 
@@ -464,6 +465,14 @@ function normalizeState(s) {
     r.yen !== undefined && r.yen !== null ? { yen: num(r.yen), grade: typeof r.grade === 'string' ? r.grade : 'E', tip: num(r.tip) } : r.keep && typeof r.keep === 'object' ? { keep: r.keep } : {})])) };   // keep: what a runner needs back after a break (the taxi's おつり, 外場's stars), till paid
   if (wk.seenSteps && typeof wk.seenSteps === 'object') out.work.seenSteps = Object.fromEntries(Object.entries(wk.seenSteps).map(([k, v]) => [k, num(v)]));   // 包包子's steps answered right, each
   out.cruise = { done: obj(cr.done), on: on && !obj(cr.done)[on.trip] ? { trip: on.trip, step: num(on.step), stop: typeof on.stop === 'string' ? on.stop : '', place: typeof on.place === 'string' ? on.place : 'harbor', score: score(on.score) } : null, res };
+  // 猫島's ねこの会 (2026-12-03, NK): each part rebuilt as it should be, a key this build does not know kept (a later one's)
+  const nk = obj(out.neko), nkDay = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''), nkSums = (m) => Object.fromEntries(Object.entries(obj(m)).map(([d, n]) => [d, num(n)]));
+  const nkDays = (m) => Object.fromEntries(Object.entries(obj(m)).filter(([, v]) => nkDay(v)));
+  const nkHome = []; (Array.isArray(nk.home) ? nk.home : []).forEach((h) => { if (h && typeof h.id === 'string' && h.id && !nkHome.some((x) => x.id === h.id)) nkHome.push(Object.assign({}, h, { on: nkDay(h.on) })); });
+  out.neko = Object.assign({}, nk, { met: nkDay(nk.met), goods: nkDays(nk.goods), treats: { got: nkSums(obj(nk.treats).got), used: nkSums(obj(nk.treats).used) }, fed: nkDays(nk.fed),
+    bond: Object.fromEntries(Object.entries(obj(nk.bond)).filter(([, b]) => b && typeof b === 'object' && !Array.isArray(b)).map(([id, b]) => [id, Object.assign({}, b, { paws: Math.min(5, num(b.paws)), day: nkDay(b.day), fav: b.fav === true, hate: b.hate === true, cond: b.cond === true,
+      tried: Array.isArray(b.tried) ? [...new Set(b.tried.filter((g) => typeof g === 'string'))] : [], fluff: num(b.fluff), fluffDay: nkDay(b.fluffDay), hints: Math.min(2, num(b.hints)) })])),
+    home: nkHome.slice(0, 2), hint: nk.hint && typeof nk.hint === 'object' && nkDay(nk.hint.day) ? { day: nk.hint.day, id: typeof nk.hint.id === 'string' ? nk.hint.id : null, n: num(nk.hint.n) } : null });
   out.mail = out.mail && typeof out.mail === 'object' && !Array.isArray(out.mail) ? { got: obj(out.mail.got), read: obj(out.mail.read) } : null;
   if (typeof out.resetAt !== 'string') out.resetAt = '';   // 1.9.1: when 重設所有進度 was last pressed (the cloud's guard lets that one shrink through)
   ['owned', 'placed', 'wear', 'look', 'lampsOff', 'met'].forEach(k => { if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {}; });   // look: how the hero looks (HERO.norm fills the rest)

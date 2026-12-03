@@ -1,4 +1,4 @@
-/* Nihongo Quest town events. EVENTS_VERSION 103 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
+/* Nihongo Quest town events. EVENTS_VERSION 104 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
    The people of the town (CAST: look, who they are, where they are by the hour), what they say when there is nothing on (CHAT, by
    the unit from which it can be said), and the events that open as the course goes on (EVENTS, in order, one a line).
    Japanese: every kanji in {漢字|かな}; a word above the event's level or not in the course glossed {漢字|かな|中文}.
@@ -9,7 +9,7 @@ const TOWN = {
   // drawn since 2026-11-14 — with t5's stops there, 2026-11-23)
   PLACES: ['beach', 'town', 'shokudo', 'izakaya', 'street', 'station', 'sento', 'shrine', 'castle', 'harbor', 'park', 'kominkan', 'kyoshitsu', 'chinatown', 'chinadori', 'rairai', 'platform', 'sushi', 'oku', 'onsen', 'yudori', 'yubatake', 'ryokan', 'washitsu', 'deck', 'dining', 'nekojima', 'soba'],
   // names of people, shops and places: no gloss needed
-  NAMES: ['浜田', 'ハル', '白鷺', '美玖', '健太', '森', '陽菜', '日向', '林', '美玲', '小春', '台湾', '東京', '渚', '健二', '鉄平', '剛', '大山', 'タロウ', '原田', '小林', 'みなと', '駅前', '松', '源三', '月の湯', '美咲', '中村', '佐藤', '鈴木', '茂', 'アレックス', 'ドイツ', '千早', 'タツ', '稲荷', '白鷺城', '沖縄', '高橋', 'ソフィア', 'フランス', '西村', 'あかり', '和子', '佐野', '金田', '梅子', '吉本', '健', '愛', '道山', '大阪', 'ロイヤル・かもめ', '影山', '水野', '星野', '味村', '陳', '宇翔', 'チェン', 'マリア', 'サントス', 'ルーカス', 'ブラジル', '堀', '文蔵', '公民館', '王', '福明', '龍鳳', '中華街', '源', '湯の花', '森下', '花月', 'ゆのはな堂', '湯けむり通り', '湯畑', '花村', '千代', '竹内', '桜の間', '菊の間', '松の間', '湯の花の湯', '金子', '吉川', '岸本', '水田', '水口', '木村', '野村'],
+  NAMES: ['藤井', '浜田', 'ハル', '白鷺', '美玖', '健太', '森', '陽菜', '日向', '林', '美玲', '小春', '台湾', '東京', '渚', '健二', '鉄平', '剛', '大山', 'タロウ', '原田', '小林', 'みなと', '駅前', '松', '源三', '月の湯', '美咲', '中村', '佐藤', '鈴木', '茂', 'アレックス', 'ドイツ', '千早', 'タツ', '稲荷', '白鷺城', '沖縄', '高橋', 'ソフィア', 'フランス', '西村', 'あかり', '和子', '佐野', '金田', '梅子', '吉本', '健', '愛', '道山', '大阪', 'ロイヤル・かもめ', '影山', '水野', '星野', '味村', '陳', '宇翔', 'チェン', 'マリア', 'サントス', 'ルーカス', 'ブラジル', '堀', '文蔵', '公民館', '王', '福明', '龍鳳', '中華街', '源', '湯の花', '森下', '花月', 'ゆのはな堂', '湯けむり通り', '湯畑', '花村', '千代', '竹内', '桜の間', '菊の間', '松の間', '湯の花の湯', '金子', '吉川', '岸本', '水田', '水口', '木村', '野村'],
   // the shops' hours (the world's time: the phone's, or where a sleep moved it on; to < from runs past midnight)
   HOURS: { salon: [10, 19], bakery: [6, 14], shokudo: [11, 20], cafe: [8, 18], flowers: [10, 19], izakaya: [18, 1], goods: [10, 18], ennichi: [18, 23], chaya: [9, 17], kominkan: [9, 22], butaman: [10, 20], ryuho: [11, 21], dori: [10, 19], rairai: [10, 20], yunohanado: [9, 21], shateki: [10, 23], yukataya: [9, 18] },   // ゆのはな堂 (湯けむり通り, 2026-11-23): 竹内's hours too (CAST.makoto, the same: test_onsen pins them); its 射的 and ゆかた屋 (2026-11-24, rulings 21, 26: the 観光案内所's boards say the same)
   // the hours a sleep in bed wakes to (早上, 中午, 傍晚, 晚上): every event's person is at its place at one of them, weekdays and weekends
@@ -42,7 +42,7 @@ const TOWN = {
     yudori: { yunohanado: { X: -66, Y: 126, roam: [8, 3] } },   // 湯けむり通り (2026-11-23): before ゆのはな堂 by its steamers (竹内, 9–21: TOWN.HOURS.yunohanado; YUDORI)
     ryokan: { desk: { u: 6.6, v: 1.35 }, lobby: { u: 8.4, v: 9.2 } },   // 旅館「花月」 (2026-11-24), at 45° as the town's rooms: 佐藤 behind the front desk, 千代 in the lobby (RYOKAN)
     washitsu: { nakai: { u: 18.4, v: 8.2 } },   // 桜の間 (2026-11-24): 千代 by the 押し入れ while a 仲居 shift's card is up (CAST.chiyo.shift)
-    nekojima: { boat: { X: -334, Y: 118, roam: 0 } },   // 猫島 (2026-12-01): 健二 on the quay by his boat, waiting to take the hero back (CAST.kenji.ferry)
+    nekojima: { boat: { X: -334, Y: 118, roam: 0 }, stall: { X: -270, Y: 122, roam: 0 } },   // 猫島 (2026-12-01): 健二 on the quay by his boat, waiting to take the hero back (CAST.kenji.ferry); stall (2026-12-03): みお behind ねこの会's table by the landing (placed by eye, Task 2)
     soba: { kitchen: { u: 10.2, v: 1.75 } },   // そば処しらさぎ (2026-12-01): 源三 behind his counter at lunch, his hands at the noodles over it (SOBA)
     kyoshitsu: { teach: { u: 4.6, v: 3.6 }, desk1: { u: 5.6, v: 5.85, sit: 1, pose: 'turn flip' }, desk2: { u: 13, v: 5.85, sit: 1, pose: 'turn flip' }, desk3: { u: 16.6, v: 5.85, sit: 1, pose: 'turn flip' }, tatami: { u: 19.4, v: 12.4, h: 0.5, kneel: 1, pose: 'turn flip' } }
   },
@@ -107,7 +107,10 @@ const TOWN = {
       hours: [[7, 9, 'station', 'plaza'], [19, 24, 'izakaya', 'seat2']] },
     kenji: { name: '林 健二', kana: 'はやし けんじ', role: '漁師', look: { face: 'pointed', skin: '#a9714d', cheeks: 'none', fringe: 'none', sides: 'above', hairBack: 'short', hairTop: 'none', hairColor: '#2a2524', eyes: 'sharp', eyeColor: '#2a2730', brows: 'thick', mouth: 'flat', beard: 'stubble', topStyle: 'tee', top: '#4f6f9e', bottomStyle: 'wide', bottom: '#6b7a45', shoeStyle: 'boots', shoe: '#2b2b33' }, wear: { head: 'nejiri', body: 'apron', apron: '#4f7a4a' },
       bio: ['林美玲的先生，46 歲，漁夫。話很少，一開口就是常體短句。', '以前跟鉄平一起出海。天還沒亮就在海邊整理漁網。'],
-      hours: [[5, 10, 'beach', 'shore'], [10, 14, 'harbor', 'net'], [19, 23, 'izakaya', 'seat1']], ferry: ['nekojima', 'boat'] },
+      hours: [[5, 10, 'beach', 'shore'], [10, 21, 'harbor', 'net'], [21, 23, 'izakaya', 'seat1']], ferry: ['nekojima', 'boat'] },   // 2026-12-03: at the harbour to 21:00 (was 14:00), the 猫島 boat's hours; the izakaya from 21
+    mio: { name: '藤井 みお', kana: 'ふじい みお', role: 'ねこの会', look: { face: 'oval', skin: '#f8dcc8', cheeks: 'soft', fringe: 'sidepart', sides: 'short', hairBack: 'short', hairTop: 'none', hairColor: '#5a3d2e', eyes: 'happy', eyeColor: '#5a3a28', brows: 'soft', mouth: 'smile', beard: 'none', topStyle: 'tee', top: '#e9a8a0', bottomStyle: 'pants', bottom: '#4a5a78', shoeStyle: 'sneaker', shoe: '#ecebe6' }, wear: { head: 'cap', cap: '#5f9a8c', body: 'apron', apron: '#f0e6d2', mark: 'ねこ' }, own: 'NK',   // own: what she says is her own module's (NK: TOWN.NK, her stall's talk), no CHAT lines
+      bio: ['貓之會的志工，三十多歲。搭健二的船來猫島，在碼頭擺攤，照顧島上的貓。', '說話是客氣又開朗的敬體，關於貓的事問她就對了。'],
+      hours: [[10, 21, 'nekojima', 'stall']] },   // 2026-12-03: ねこの会's stall on the quay (js/71z_nk.js; spec §1)
     suzuki: { name: '鈴木 茂', kana: 'すずき しげる', role: 'タクシー運転手', look: { face: 'chubby', skin: '#e8bd98', cheeks: 'none', fringe: 'swept', sides: 'above', hairBack: 'short', hairTop: 'none', hairColor: '#3b2f2a', eyes: 'happy', eyeColor: '#2a2730', brows: 'thick', mouth: 'grin', beard: 'mustache', topStyle: 'shirt', top: '#ecebe6', bottomStyle: 'pants', bottom: '#3f4660', shoeStyle: 'loafer', shoe: '#2b2b33' }, wear: { head: 'cap', cap: '#2b2b33', neck: 'necktie', tie: '#3f4660' },
       bio: ['計程車司機，56 歲。這一帶每條路都熟，最愛教人怎麼走。', '每天中午在まんぷく食堂吃同一份炸雞定食。說話是大叔常體。'],
       hours: [[8, 12, 'station', 'taxi'], [12, 15, 'shokudo', 'table2'], [15, 19, 'station', 'taxi']] },
@@ -2397,6 +2400,57 @@ const TOWN = {
   // waits (waits). [Japanese, 中文]; his terse plain words, the hero's polite replies; all in kana but 乗 and 待 (N5)
   FERRY: { who: 'kenji', after: 't9', ask: ['ねこじま、いくか？', '要去貓島嗎？'], back: ['かえるか？', '要回去了嗎？'], go: ['{乗|の}れ。', '上船吧。'], fine: ['そうか。', '這樣啊。'], waits: ['おう。{待|ま}ってる。', '好。我等你。'],
     yes: ['はい、おねがいします。', '好，麻煩你了。'], no: ['いいえ、また こんど。', '不了，下次吧。'], notYet: ['いいえ、もう すこし います。', '不了，我再待一下。'] },
+  // ねこの会's stall on 猫島 (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md; js/71z_nk.js): the six goods
+  // [id, Japanese, 中文, 円, kind used|kept], each cat's 最愛 / dislike / condition for the fifth paw (the 13 of NADE), and みお's lines —
+  // [Japanese, 中文], all voiced (hers; the hero's: order, picks, answers), spec §7 and §8.2. {N}: the good's name, {P}: a price read out
+  // as YEN does, {Z}: it in 中文. The nine island cats' lines (leave, take, hero) have each name in place of (name)
+  NK: {
+    goods: [['oyatsu', 'ねこの{会|かい}の おやつ', '貓之會的零食', 100, 'used'], ['jarashi', 'ねこじゃらし', '逗貓棒', 300, 'kept'], ['brush', 'ブラシ', '梳子', 500, 'kept'], ['hako', '{段|だん|紙箱}ボール{箱|ばこ}', '紙箱', 200, 'kept'], ['zabuton', '{座布団|ざぶとん|坐墊}', '坐墊', 800, 'kept'], ['ball', '{鈴|すず|鈴鐺}の ボール', '鈴鐺球', 300, 'kept']],
+    cats: { tora: { fav: 'zabuton', hate: 'jarashi', cond: 'still10' }, mike: { fav: 'ball', hate: 'brush', cond: null }, kuro: { fav: 'ball', hate: null, cond: 'fetch3' }, shiro: { fav: 'brush', hate: 'ball', cond: 'brush2' }, chatora: { fav: 'oyatsu', hate: 'hako', cond: null }, hai: { fav: 'hako', hate: 'jarashi', cond: null }, ko1: { fav: 'jarashi', hate: 'zabuton', cond: 'pounce5' }, ko2: { fav: 'hako', hate: 'brush', cond: 'peek3' }, ko3: { fav: null, hate: null, cond: 'all6' }, minato: { fav: 'oyatsu', hate: null, cond: null }, sento: { fav: 'zabuton', hate: null, cond: null }, kominkan: { fav: 'ball', hate: null, cond: null }, yudori: { fav: 'brush', hate: null, cond: null } },
+    intro: [
+      ['こんにちは！ ねこの{会|かい}の {藤井|ふじい}です。', '你好！我是貓之會的藤井。'],
+      ['この {島|しま}の ねこの おせわを して います。', '我在照顧這座島上的貓。'],
+      ['{人|ひと}の {食|た}べものは、ねこの からだに よくないんです。', '人吃的東西對貓的身體不好。'],
+      ['でも、ねこの{会|かい}の おやつなら、{一日|いちにち} {一本|いっぽん} あげても いいですよ。', '不過貓之會的零食，一天可以給一條喔。'],
+      ['それから、ふつうは ねこを {連|つ}れて {帰|かえ}れません。', '還有，一般是不能把貓帶回家的。'],
+      ['でも、ねこが あなたを えらんだら、{家族|かぞく}に なれます。', '不過，如果貓選了你，就能成為家人。'],
+      ['ひとり {二|ふた}ひきまで ですけどね。', '不過一個人最多兩隻就是了。'],
+      ['これ、ねこ{手帳|てちょう|手帳}です。どうぞ！', '這是貓手帳，請收下！'],
+      ['ねこの ことで わからない ことが あったら、{聞|き}いて くださいね。', '關於貓有什麼不懂的，就來問我喔。']],
+    hello: ['いらっしゃい！ ねこたち、{元気|げんき}ですよ。', '歡迎！貓咪們都很好喔。'],
+    picks: { goods: ['おもちゃを {見|み}せて ください。', '請讓我看看玩具。'], book: ['ねこ{手帳|てちょう|手帳}を {見|み}せて ください。', '請讓我看看貓手帳。'],
+      hint: ['ねこの こと、{教|おし}えて ください。', '請告訴我關於貓的事。'], bye: ['ちょっと よっただけです。', '我只是順路過來看看。'] },
+    byeLine: ['また いつでも どうぞ。', '歡迎隨時再來。'],
+    order: { oyatsu: ['おやつを {一本|いっぽん} ください。', '請給我一條零食。'], any: ['{N}を ください。', '請給我{N}。'] },
+    price: ['はい、{P}です。どうぞ。', '好的，{Z}。請拿去。'],
+    full: ['おやつは もう たくさん ありますよ。', '零食已經有很多囉。'],
+    hints: {
+      tora: [['だいきちは いつも はこの {上|うえ}で ねて いますね。ふかふかの ものが すきなんですよ。', 'だいきち總是在箱子上睡覺吧。牠喜歡軟綿綿的東西喔。'], ['だいきちが ねる ときは、さわらないで {見|み}て いて あげて ください。', 'だいきち要睡的時候，請別摸牠，在旁邊看著就好。']],
+      mike: [['ミケは {音|おと}が {出|で}る おもちゃが {大好|だいす}き。チリンって {鳴|な}る ものとか。', 'ミケ最喜歡會發出聲音的玩具，像是會叮鈴響的東西。'], ['ミケは あごの {下|した}を なでられるのが すきですよ。', 'ミケ喜歡被摸下巴下面喔。']],
+      kuro: [['クロは ボールを {投|な}げると、{持|も}って きて くれるんですよ。{犬|いぬ}みたいでしょう。', '丟球給クロ，牠會叼回來喔，很像狗吧。'], ['クロは {三回|さんかい|三次}くらい {持|も}って くると、{満足|まんぞく|滿足}するんです。', 'クロ大概叼回來三次就會滿足了。']],
+      shiro: [['おもちは {毛|け}が {長|なが}いから、ブラシで とかして あげると {喜|よろこ}びますよ。', 'おもち的毛很長，用梳子幫牠梳，牠會很開心喔。'], ['{毛|け}の {流|なが|流向}れに そって、ゆっくり とかして あげて くださいね。', '請順著毛的方向慢慢梳喔。']],
+      chatora: [['みかんは {食|た}べるのが {大好|だいす}き。おやつを あげたら、きっと おなかを {見|み}せますよ。', 'みかん最愛吃了。給牠零食，牠一定會露出肚子喔。'], ['みかんは おなかを なでても {怒|おこ}らない、めずらしい ねこなんです。', 'みかん是摸肚子也不會生氣的稀有貓。']],
+      hai: [['ぎんは せまい ところが すきなんです。はことか。', 'ぎん喜歡窄窄的地方，像是箱子。'], ['ぎんは、さわられすぎると いなくなっちゃうんです。{少|すこ}しだけに して あげて ください。', 'ぎん被摸太多就會跑掉，請只摸一點點就好。']],
+      ko1: [['こてつは うごく ものを {追|お|追趕}いかけるのが {大好|だいす}き。ねこじゃらしで あそんで あげて ください。', 'こてつ最喜歡追會動的東西，請用逗貓棒陪牠玩。'], ['こてつは つかれるまで あそぶと、こてんって ねちゃうんですよ。', 'こてつ玩到累了，就會咚一聲睡著喔。']],
+      ko2: [['あずきは かくれんぼが すきなんです。はこが あると、すぐ {入|はい}りますよ。', 'あずき喜歡玩捉迷藏，有箱子就會馬上鑽進去喔。'], ['かくれた あずきが {顔|かお}を {出|だ}したら、なでて あげて ください。', '躲起來的あずき探出頭的時候，請摸摸牠。']],
+      ko3: [['ぶちは {新|あたら}しい ものが {大好|だいす}き。いろいろな おもちゃを {見|み}せて あげて ください。', 'ぶち最喜歡新東西，請給牠看看各種玩具。'], ['ぶちは、ぜんぶの おもちゃで あそんだら、きっと なかよしに なれますよ。', '用全部的玩具陪ぶち玩過，一定能變成好朋友喔。']],
+      minato: [['{港|みなと}の しおは、おやつが {大好|だいす}きなんですって。', '聽說港口的しお最喜歡零食了。'], ['しおは あごの {下|した}が すきみたいですよ。', 'しお好像喜歡下巴下面喔。']],
+      sento: [['{月|つき}の{湯|ゆ}の ゆずは、ふかふかの {上|うえ}で ねるのが すきらしいですよ。', '聽說月の湯的ゆず喜歡睡在軟綿綿的東西上。'], ['ゆずは {頭|あたま}を なでられるのが すきみたいです。', 'ゆず好像喜歡被摸頭。']],
+      kominkan: [['{公民館|こうみんかん}の ちゃちゃは、{鈴|すず|鈴鐺}の {音|おと}が すきみたいです。', '公民館的ちゃちゃ好像喜歡鈴鐺的聲音。'], ['ちゃちゃは ほっぺを なでられるのが すきなんですって。', '聽說ちゃちゃ喜歡被摸臉頰。']],
+      yudori: [['ゆかた{屋|や|店}の なつは、ブラシで とかされるのが すきだそうです。', '聽說ゆかた屋的なつ喜歡被梳毛。'], ['なつは {頭|あたま}を なでられるのが すきみたいです。', 'なつ好像喜歡被摸頭。']],
+    },
+    allTold: ['みんな、あなたに {会|あ}えるのを {楽|たの}しみに して いますよ。', '大家都很期待見到你喔。'],
+    adopt: {
+      kenji: ['お、その ねこ、ついて きたぞ。', '喔，那隻貓跟過來了。'],
+      leave: { tora: ['だいきち、あなたから はなれませんね。', '大吉離不開你呢。'], mike: ['ミケ、あなたから はなれませんね。', '小三花離不開你呢。'], kuro: ['クロ、あなたから はなれませんね。', '小黑離不開你呢。'], shiro: ['おもち、あなたから はなれませんね。', '麻糬離不開你呢。'], chatora: ['みかん、あなたから はなれませんね。', '橘子離不開你呢。'], hai: ['ぎん、あなたから はなれませんね。', '小銀離不開你呢。'], ko1: ['こてつ、あなたから はなれませんね。', '虎鐵離不開你呢。'], ko2: ['あずき、あなたから はなれませんね。', '紅豆離不開你呢。'], ko3: ['ぶち、あなたから はなれませんね。', '小斑離不開你呢。'] },
+      ask: ['ねこが あなたを えらんだんです。いっしょに {帰|かえ}りますか？', '是貓選了你。要一起回去嗎？'], yes: ['はい、いっしょに {帰|かえ}ります。', '好，一起回去。'], wait: ['もう {少|すこ}し {待|ま}って ください。', '請再等一下。'],
+      take: { tora: ['だいきちを、よろしく おねがいします。', '大吉就拜託你了。'], mike: ['ミケを、よろしく おねがいします。', '小三花就拜託你了。'], kuro: ['クロを、よろしく おねがいします。', '小黑就拜託你了。'], shiro: ['おもちを、よろしく おねがいします。', '麻糬就拜託你了。'], chatora: ['みかんを、よろしく おねがいします。', '橘子就拜託你了。'], hai: ['ぎんを、よろしく おねがいします。', '小銀就拜託你了。'], ko1: ['こてつを、よろしく おねがいします。', '虎鐵就拜託你了。'], ko2: ['あずきを、よろしく おねがいします。', '紅豆就拜託你了。'], ko3: ['ぶちを、よろしく おねがいします。', '小斑就拜託你了。'] },
+      waitAns: ['わかりました。また {来|き|來}て あげて くださいね。', '好的。請再來看牠喔。'],
+      full: [['この{子|こ}、ついて きちゃいましたね。', '這孩子跟過來了呢。'], ['でも、ねこの{会|かい}の きまりで、ひとり {二|ふた}ひきまで なんです。', '可是貓之會的規定，一個人最多兩隻。'], ['ごめんなさい。また {会|あ}いに {来|き|來}て あげて くださいね。', '對不起，請再來看看牠喔。']],
+      hero: { tora: ['だいきち、いっしょに {帰|かえ}ろう。', '大吉，一起回家吧。'], mike: ['ミケ、いっしょに {帰|かえ}ろう。', '小三花，一起回家吧。'], kuro: ['クロ、いっしょに {帰|かえ}ろう。', '小黑，一起回家吧。'], shiro: ['おもち、いっしょに {帰|かえ}ろう。', '麻糬，一起回家吧。'], chatora: ['みかん、いっしょに {帰|かえ}ろう。', '橘子，一起回家吧。'], hai: ['ぎん、いっしょに {帰|かえ}ろう。', '小銀，一起回家吧。'], ko1: ['こてつ、いっしょに {帰|かえ}ろう。', '虎鐵，一起回家吧。'], ko2: ['あずき、いっしょに {帰|かえ}ろう。', '紅豆，一起回家吧。'], ko3: ['ぶち、いっしょに {帰|かえ}ろう。', '小斑，一起回家吧。'] },
+      family: ['{N}が {家族|かぞく}に なりました！', '{N}成為家人了！'] },
+    label: { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] }
+  },
   // 嚕貓 (なでなで, 2026-12-02; v2 the same day, docs/superpowers/specs/2026-12-02-nade-v2-review-fixes-design.md §1.6, §5): a cat within
   // reach tapped opens a close-up of it alone (NADE, js/71z_nade.js) — nothing in it is said aloud. [Japanese, 中文], never voiced: name —
   // the thirteen cats' names, its title (C1: t9 calls the island's black cat クロ; C2: t1 the harbour's しお; C9: none alike); pop — what
@@ -2413,7 +2467,9 @@ const TOWN = {
     pop: { goro: ['ゴロゴロ', '呼嚕呼嚕'], uttori: ['うっとり', '陶醉'], fumi: ['ふみふみ', '踩奶'], suri: ['スリスリ', '蹭蹭'], goron: ['ゴロン', '翻肚'], kunkun: ['くんくん', '嗅嗅'],
       kushun: ['クシュン', '哈啾'], pero: ['ペロッ', '舔一下'], piku: ['ピクッ', '抖一下'], puni: ['ぷにぷに', '軟Q軟Q'], sa: ['サッ', '縮回去'], peshi: ['ペシッ', '啪'], kapu: ['カプッ', '咬一口'],
       keri: ['ケリケリ', '踢踢'], patan: ['パタンパタン', '甩尾巴'], fuwaa: ['ふわぁ', '打哈欠'], suya: ['すやすや', '睡得香'], tsun: ['ツーン', '哼，不理你'], pui: ['プイッ', '別過頭'],
-      suta: ['スタスタ', '走掉了'], nya: ['ニャー', '喵～'], mya: ['ミャッ', '喵！'], koten: ['こてん', '歪頭'], chirin: ['チリン', '叮鈴'], nuku: ['ぬくぬく', '暖呼呼'], fuwa: ['ふわふわ', '蓬鬆'] },
+      suta: ['スタスタ', '走掉了'], nya: ['ニャー', '喵～'], mya: ['ミャッ', '喵！'], koten: ['こてん', '歪頭'], chirin: ['チリン', '叮鈴'], nuku: ['ぬくぬく', '暖呼呼'], fuwa: ['ふわふわ', '蓬鬆'],
+      // the goods' plays (2026-12-03, spec §6.1; ふわふわ is the brush's too: fuwa, ゴロン goron)
+      furi: ['フリフリ', '扭屁股'], shu: ['シュッ', '撲過去'], suka: ['スカッ', '撲空'], pashi: ['パシッ', '抓到了'], kapukapu: ['カプカプ', '啃啃'], perope: ['ペロペロ', '舔舔'], perori: ['ペロリ', '舔光了'], kyoton: ['きょとん', '愣住'], jiito: ['じーっ', '盯著看'], pyon: ['ぴょん', '跳進去'], suppori: ['すっぽり', '剛剛好'], hyokko: ['ひょこっ', '探出頭'], mugyu: ['ムギュッ', '卡住了'], korokoro: ['コロコロ', '滾來滾去'], paku: ['パクッ', '叼起來'], poto: ['ポトッ', '放下'], biku: ['ビクッ', '嚇一跳'] },
     part: { head: ['あたま', '頭'], ear: ['みみ', '耳朵'], cheek: ['ほっぺ', '臉頰'], chin: ['あご', '下巴'], nose: ['{鼻|はな}', '鼻子'], back: ['せなか', '背'], chest: ['むね', '胸口'],
       paw: ['まえあし', '前腳'], pads: ['にくきゅう', '肉球'], belly: ['おなか', '肚子'], tail: ['しっぽ', '尾巴'] },
     // by coat (spec §1.3): 猫島's from NEKO.COAT; the town's from their drawings — the harbour's white with grey tabby patches (サバ白),
