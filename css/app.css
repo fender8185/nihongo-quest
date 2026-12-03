@@ -3672,7 +3672,9 @@ body { --dn-out: var(--day); }
 .sky .land.yc-cat { left: 50%; bottom: -6px; width: 68px; height: 52px; margin-left: -34px; overflow: visible; transform-origin: 34px 46px; pointer-events: none; }
 .sky .land .yc-fly { transform-box: fill-box; animation: ycFly 1.8s ease-in-out infinite alternate; } @keyframes ycFly { from { translate: 0 0; } to { translate: -2.4px -2px; } }
 .sky .land .yc-wing { transform-box: fill-box; transform-origin: 50% 70%; animation: ycWing .18s ease-in-out infinite alternate; } @keyframes ycWing { to { scale: 1 .3; } }
-@media (prefers-reduced-motion: reduce) { .sky .land :is(.yc-fly, .yc-wing) { animation: none; } }
+/* down off the 縁台 as it sets off (YCATS hopDown, fix round 1): its layer on the ground, its drawing from up there (--yc-up) down with a hop */
+.sky .land .yc-down { animation: ycDown .52s both; } @keyframes ycDown { 0% { translate: 0 calc(-1 * var(--yc-up, 0px)); animation-timing-function: ease-out; } 28% { translate: 0 calc(-1 * var(--yc-up, 0px) - 6px); animation-timing-function: ease-in; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.yc-fly, .yc-wing, .yc-down) { animation: none; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
    looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own

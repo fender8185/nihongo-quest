@@ -56,6 +56,15 @@ FRESH = """state.stage = 'main'; state.kanaKnown = true; state.introSeen = true;
   // the poses a cat goes through from now on, each with its time (ms from now) and the spot it is at then
   const poses = (id) => { const r = [], t0 = performance.now(); let last = null; const tick = () => { const n = now(id); if (n && n.pose + n.spot !== last) { last = n.pose + n.spot; r.push([n.pose, Math.round(performance.now() - t0), n.spot]); } r.timer = setTimeout(tick, 15); }; tick(); return r; };
   const TWO = ['ko1', 'kuro'], errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+  // (fix round 1) boxes on the screen: R(el), touching(a, b) — overlapping by more than half a pixel; lands(el): a finger at its middle lands on
+  // it; onPath(id): on the path (LANE) itself; hide(h): the page hidden or shown (as the browser tells YCATS); feet(id): how high its drawing's
+  // feet are over the ground at its X, Y (the hero's px: up on a thing, or hopping down off it)
+  const R = (e) => e.getBoundingClientRect(), touching = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+  const lands = (el) => { const q = R(el), hit = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); return Boolean(hit) && el.contains(hit); };
+  const onPath = (id) => { const n = now(id), [c, w] = stripAt(LANE, n.Y); return Math.abs(n.X - c) < w; };
+  const hide = (h) => { if (h) Object.defineProperty(document, 'hidden', { value: true, configurable: true }); else delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); };
+  const feet = (id) => { const s = layer(id), r = R(s), k = new DOMMatrix(getComputedStyle(s).transform).a, z = r.height / (52 * k), ground = r.top + r.height * 46 / 52 + now(id).lift * z;
+    return (ground - R(s.querySelector('.nj-cat')).bottom) / z; };
   """
 OVERRIDE = "const mm = window.matchMedia; window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: true } : mm.call(window, q));"
 MOTION = FRESH.replace(OVERRIDE, "")   # the cats walk: motion as the page has it
@@ -156,7 +165,7 @@ def test_at_night_they_curl_by_the_door(b):
     # page at 18:00 each walks to the door step and curls up; one whose card is open as the clock passes 18:00 stays where it is under it, and
     # once 「またね」 has had its answer there goes to the door step too
     r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(0.1); await out(20, 'night'); await wait(400);
-      const night = TWO.map((id) => ({ pose: now(id).pose, door: door(id) })); await wait(4000); const later = TWO.map((id) => ({ pose: now(id).pose, door: door(id) }));
+      const night = TWO.map((id) => ({ pose: now(id).pose, door: door(id), enter: touching(R(btn(id)), R(y().querySelector('.house .enter'))), lands: lands(btn(id)) })); await wait(4000); const later = TWO.map((id) => ({ pose: now(id).pose, door: door(id) }));
       await out(17.9995); await still(TWO); const P = poses('ko1');
       NADE.open(y(), 'kuro', { at: 'yard' }); await until(() => card(), 3000); const kuroAt = YCATS.where('kuro');
       TOWNEV.clock = { h: 18, day: new Date(2026, 10, 10) }; await until(() => now('ko1').pose === 'curl' && door('ko1') < 80, 20000); clearTimeout(P.timer);
@@ -167,12 +176,117 @@ def test_at_night_they_curl_by_the_door(b):
       return JSON.stringify({ night, later, P, under, left, end: TWO.map((id) => ({ pose: now(id).pose, door: door(id) })), errs }); })()"""))
     for k in ('night', 'later'):
         assert all(x['pose'] == 'curl' and x['door'] < 80 for x in r[k]), (k, r[k])   # curled up by the door step all night
+    assert all(not x['enter'] and x['lands'] for x in r['night']), r['night']   # (fix round 1, Minor 7) each button clear of 進屋's, taking a finger's tap
     assert any(e[0] == 'walk' for e in r['P']), r['P']   # by day it was elsewhere: at 18:00 it walked there
     u = r['under']
     assert u['open'] == 'kuro' and u['ko1'] == {'pose': 'curl', 'door': u['ko1']['door']} and u['ko1']['door'] < 80, u   # the other one at the door
     assert abs(u['kuro'][0] - u['kuroAt'][0]) < 0.5 and abs(u['kuro'][1] - u['kuroAt'][1]) < 0.5, u   # kept where it is under its card
     assert not r['left']['card'] and any(c for c in r['left']['fx'] if c.startswith('nj-')), r['left']   # its answer to またね in the yard, then off to the door
     assert all(x['pose'] == 'curl' and x['door'] < 80 for x in r['end']), r['end']
+    assert r['errs'] == [], r['errs']
+
+def test_wares_over_the_beds(b):
+    # fix round 1 (Important 1, Minor 7): each bed by night is on open lawn by the door step. The stone lantern put over the step's bed and the
+    # tanuki over the lawn's below it (both where 擺設 lets them stand): both cats still curl up within 80 px of the door step, each its button
+    # clear of the wares (their drawing, their tap) and of 進屋's, a finger at its middle landing on it, the wares' own taps free. Put out by
+    # night with the yard on the page (擺設, another device: the wares drawn anew), one over a bed: the cat there off to a bed still open
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ wares({ stonelantern: [-40, 170], tanuki: [-55, 140] }); home('ko1', 'kuro'); YCATS.setPace(0.1); await out(20, 'night'); await wait(400);
+      const look = () => TWO.map((id) => { const r0 = R(btn(id)), art = R(layer(id).querySelector('.nj-cat')), ws = [...y().querySelectorAll('.yware')];
+        return { id, pose: now(id).pose, door: door(id), at: YCATS.where(id), ware: ws.filter((w) => touching(r0, R(w))).map((w) => w.dataset.ware), art: ws.filter((w) => touching(art, R(w))).map((w) => w.dataset.ware),
+          enter: touching(r0, R(y().querySelector('.house .enter'))), lands: lands(btn(id)) }; });
+      const taps = () => [...y().querySelectorAll('.yware')].map((w) => [w.dataset.ware, lands(w)]);
+      const put = { cats: look(), taps: taps() };
+      delete state.placed.stonelantern; delete state.placed.tanuki; saveState(); yardDraw(y()); await wait(300); await until(() => TWO.every((id) => now(id).pose === 'curl'), 20000);
+      const open = TWO.map((id) => YCATS.where(id)), P = TWO.map(poses);
+      wares({ stonelantern: [-40, 170] }); yardDraw(y()); await wait(300); await until(() => TWO.every((id) => now(id).pose === 'curl'), 20000); P.forEach((q) => clearTimeout(q.timer));
+      return JSON.stringify({ put, open, moved: look(), taps: taps(), P, errs }); })()"""))
+    for x in r['put']['cats'] + r['moved']:
+        assert x['pose'] == 'curl' and x['door'] < 80, x   # curled up by the door step
+        assert x['ware'] == [] and x['art'] == [] and not x['enter'] and x['lands'], x   # clear of the wares and 進屋, its button taking a tap
+    assert all(ok for _, ok in r['put']['taps'] + r['taps']), (r['put']['taps'], r['taps'])   # the wares' taps free
+    a, c = r['put']['cats'][0]['at'], r['put']['cats'][1]['at']
+    assert ((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** 0.5 >= 30, (a, c)   # 30 px apart
+    assert any(e[0] == 'walk' for q in r['P'] for e in q), r['P']   # the lantern put over a bed: off to another, walking there
+    assert r['errs'] == [], r['errs']
+
+def test_doings_where_they_rest(b):
+    # fix round 1 (Ruling R18; Minors 1, 5): by day a cat curled up at a spot gets up for its own doing (decision 2: こてつ bats at its
+    # butterfly) — but one asleep on the 縁台 only stirs in its sleep (an ear, its tail's tip or a resettle), and by night all only stir; one by
+    # the pond stays sat watching the koi: だいきち's purr played sat there, never curled up (YCATS.doNow: one's doing now, as its timer would)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ wares({ engawa: [-250, 70], pond: [260, 60] }); home('ko1', 'tora'); YCATS.setPace(0.1); await out(12); await still(['ko1', 'tora']);
+      const hold = (id, on) => YCATS.el(id).classList.toggle('nqt-held', on);
+      while (['engawa', 'pond'].includes(now('tora').spot)) { await stroll('tora'); await still(['ko1', 'tora']); }   // (だいきち off the wares' spots: こてつ's, then its own)
+      const fxs = (id) => { const r0 = []; new MutationObserver(() => r0.push(YCATS.el(id).getAttribute('class') || '')).observe(YCATS.el(id), { attributes: true, attributeFilter: ['class'] }); return r0; };
+      // its doing now, its timers begun anew at full pace first (the page hidden and shown: no stroll nor doing of its own meanwhile), one of
+      // its own caught playing done first
+      const play = async (id, ms = 3000) => { YCATS.setPace(1); hide(true); hide(false); await until(() => !YCATS.el(id).getAttribute('class'), 4000); const F = fxs(id), P = poses(id); let did = false; await until(() => did || (did = YCATS.doNow(id)), 5000); await wait(ms);
+        clearTimeout(P.timer); YCATS.setPace(0.1); return { did, fx: F.filter((c) => c), P, end: now(id).pose }; };
+      hold('tora', true); await stroll('ko1', 'engawa'); await until(() => now('ko1').spot === 'engawa' && now('ko1').pose === 'curl', 20000); const onE = await play('ko1');
+      const sp = YCATS.spots(), t = YCATS.where('tora'), to = ['lawn', 'door', 'tree', 'mailbox'].find((k) => sp[k] && Math.hypot(sp[k].X - t[0], sp[k].Y - t[1]) >= 60);
+      await stroll('ko1', to); await until(() => now('ko1').spot === to && now('ko1').pose === 'curl', 20000); const lawn = await play('ko1');
+      hold('ko1', true); hold('tora', false); await stroll('tora', 'pond'); await until(() => now('tora').spot === 'pond' && now('tora').pose === 'sit', 20000); const pond = await play('tora', 3600);
+      await out(20, 'night'); await wait(300); const night = await play('ko1');
+      return JSON.stringify({ onE, lawn, pond, night, errs }); })()"""))
+    STIR = ('nj-flick', 'nj-twitch', 'nj-settle')
+    for k in ('onE', 'night'):
+        x = r[k]
+        assert x['did'] and x['fx'] and x['fx'][0].split()[0] in STIR and all(e[0] == 'curl' for e in x['P']) and x['end'] == 'curl', (k, x)   # a stir in its sleep
+    x = r['lawn']
+    assert x['did'] and 'nj-bat' in x['fx'][0].split() and [e[0] for e in x['P']][:2] == ['curl', 'home'] and x['end'] == 'curl', x   # up for its doing, curled again
+    x = r['pond']
+    assert x['did'] and 'nj-purr' in x['fx'][0].split() and all(e[0] == 'sit' for e in x['P']) and x['end'] == 'sit', x   # purring sat, still sat
+    assert r['errs'] == [], r['errs']
+
+def test_gin_walks_off_its_card(b):
+    # fix round 1 (Minor 2): ぎん walking off its card (NADE's nj-away on its part in the yard, as on 猫島) gets up and walks off to the
+    # yard's spot furthest from the hero (of those open to it: 60 px from the other cat)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('hai', 'kuro'); YCATS.setPace(0.1); await out(12); await still(['hai', 'kuro']); YCATS.el('kuro').classList.add('nqt-held');
+      const from = now('hai'), k = YCATS.where('kuro'), far = (s) => Math.hypot(s.X - yh.X, s.Y - yh.Y);
+      const want = Object.entries(YCATS.spots()).filter(([key, s]) => key !== from.spot && Math.hypot(s.X - k[0], s.Y - k[1]) >= 60).sort((p, q) => far(q[1]) - far(p[1]))[0][0];
+      NADE.open(y(), 'hai', { at: 'yard' }); await until(() => card(), 3000); const P = poses('hai'); NADE.close('left');
+      await until(() => now('hai').pose === 'walk', 3000); const walked = now('hai').pose === 'walk'; await until(() => now('hai').pose !== 'walk', 15000); clearTimeout(P.timer);
+      return JSON.stringify({ from, want, walked, end: now('hai'), P, hero: [yh.X, yh.Y], errs }); })()"""))
+    assert r['walked'] and r['end']['spot'] == r['want'], r   # walked off to the spot furthest from him
+    assert r['errs'] == [], r['errs']
+
+def test_down_off_the_engawa_with_a_hop(b):
+    # fix round 1 (Minor 3): off the 縁台 こてつ hops down as it hopped up — its drawing from up on the seat down to the lawn over a moment, no
+    # drop in one frame — its layer (and so its button) on the ground from its first step
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ wares({ engawa: [-250, 70] }); home('ko1', 'kuro'); YCATS.setPace(0.1); await out(12); await still(TWO);
+      while (now('kuro').spot === 'engawa') { await stroll('kuro'); await still(TWO); } YCATS.el('kuro').classList.add('nqt-held');   // (クロ off the 縁台, then held)
+      await stroll('ko1', 'engawa'); await until(() => now('ko1').spot === 'engawa' && now('ko1').pose === 'curl', 20000);
+      YCATS.setPace(1); hide(true); hide(false); await wait(100);   // (its timers begun anew at full pace: no stroll of its own before this one)
+      const up = { feet: feet('ko1'), lift: now('ko1').lift }, track = []; let went = false; await until(() => went || (went = YCATS.strollNow('ko1')), 5000);
+      const t0 = performance.now(); while (performance.now() - t0 < 900) { track.push([Math.round(performance.now() - t0), feet('ko1'), now('ko1').lift, now('ko1').pose]); await new Promise((q) => requestAnimationFrame(q)); }
+      return JSON.stringify({ up, went, track, errs }); })()"""))
+    up, tr = r['up'], r['track']
+    assert r['went'] and up['lift'] > 10 and abs(up['feet'] - up['lift']) < 4, up   # up on the seat
+    assert tr[0][1] > 0.7 * up['lift'] and all(e[2] == 0 for e in tr), tr[:4]   # still up as it sets off, its layer on the ground
+    steps = [tr[i][1] - tr[i + 1][1] for i in range(len(tr) - 1)]
+    assert max(steps) < 0.6 * up['lift'] and any(0.25 * up['lift'] < e[1] < 0.75 * up['lift'] for e in tr), (steps, tr)   # down over a moment, not in a frame
+    assert all(abs(e[1]) < 4 for e in tr if e[0] >= 700), tr[-4:]   # on the lawn (its walking legs' feet: a px or two off its X, Y)
+    assert r['errs'] == [], r['errs']
+
+def test_one_stopped_on_the_path_goes_on(b):
+    # fix round 1 (Minor 4): one stopped on its way on the path — the page hidden meanwhile, or tapped (a finger) — sits there; the page shown
+    # again, or its card shut and it free again, it walks off the path to a spot of the yard's at once (not at some stroll later on)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1'); YCATS.setPace(0.1); await out(12); await still(['ko1']);
+      const across = async () => { if (now('ko1').spot !== 'mailbox') { await stroll('ko1', 'mailbox'); await until(() => now('ko1').spot === 'mailbox' && now('ko1').pose !== 'walk', 20000); }
+        let went = false; await until(() => went || (went = YCATS.strollNow('ko1')), 20000); return until(() => onPath('ko1'), 10000); };
+      const hid = { path: await across() }; hide(true); Object.assign(hid, { on: onPath('ko1'), stopped: now('ko1') }); await wait(400); hid.still = now('ko1');
+      hide(false); await until(() => now('ko1').pose === 'walk', 1000); hid.walked = now('ko1').pose === 'walk'; await until(() => now('ko1').pose !== 'walk', 15000); hid.end = now('ko1'); hid.off = !onPath('ko1');
+      const tap = { path: await across() }; Math.random = () => 0.999; YCATS.setPace(1);   // (no stroll of its own from here on: its timer 45 s off)
+      finger(btn('ko1')); Object.assign(tap, { on: onPath('ko1'), stopped: now('ko1') }); await until(() => card(), 8000); tap.card = Boolean(card()); await wait(300); tap.held = now('ko1');
+      document.querySelector('.nade-ok').click(); await until(() => now('ko1').pose === 'walk', 12000); tap.walked = now('ko1').pose === 'walk'; await until(() => now('ko1').pose !== 'walk', 15000); tap.end = now('ko1'); tap.off = !onPath('ko1');
+      return JSON.stringify({ hid, tap, spots: Object.keys(YCATS.spots()), errs }); })()"""))
+    for k in ('hid', 'tap'):
+        x = r[k]
+        assert x['path'] and x['on'] and x['stopped']['pose'] == 'sit', (k, x)   # stopped on the path, sat
+        assert x['walked'] and x['end']['spot'] in r['spots'] and x['off'], (k, x)   # then off to a spot
+    h = r['hid']
+    assert abs(h['still']['X'] - h['stopped']['X']) < 0.5 and abs(h['still']['Y'] - h['stopped']['Y']) < 0.5, h   # still there while hidden
+    t = r['tap']
+    assert t['card'] and abs(t['held']['X'] - t['stopped']['X']) < 0.5 and abs(t['held']['Y'] - t['stopped']['Y']) < 0.5, t   # kept there under its card
     assert r['errs'] == [], r['errs']
 
 def test_a_greeting_when_the_hero_comes_out(b):
@@ -224,9 +338,14 @@ def test_a_tap_opens_the_card_over_the_yard(b):
       window.__fx = []; new MutationObserver(() => window.__fx.push(YCATS.el('ko1').getAttribute('class') || '')).observe(YCATS.el('ko1'), { attributes: true, attributeFilter: ['class'] });
       return JSON.stringify(out); })()"""
     bye = """(async () => { await new Promise((q) => setTimeout(q, 300)); return JSON.stringify({ card: Boolean(document.querySelector('.nade-card')), fx: window.__fx, pose: YCATS.now('ko1').pose, errs: window.__e || [] }); })()"""
+    # (fix round 1, Minor 6) a second treat the same day: its slot greyed with あした, a finger's tap on it taking nothing, none used
+    again = """(async () => { await new Promise((q) => setTimeout(q, 300)); const b0 = document.querySelector('.nade-slot[data-good="oyatsu"]'), t = b0 && b0.querySelector('.nade-tmr b');
+      const take = NADE.run('goods', 'take', 'oyatsu');
+      return JSON.stringify({ off: Boolean(b0 && b0.disabled), tmr: t ? t.textContent.trim() : '', held: NADE_GOODS.held(), treats: NK.treats(), fed: NK.fedToday('ko1'), card: Boolean(document.querySelector('.nade-card')) }); })()"""
     res = b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", "window.__e = []; window.addEventListener('error', (e) => window.__e.push(String(e.message))); 1"), ("eval", setup),
-                 ("tap", "mid('.use-btn[data-use=\"ko1\"]')"), ("eval", look), ("eval", rest), ("tap", "mid('.nade-ok')"), ("eval", bye)], timeout=150)
-    s, o, x, e = json.loads(res[1]), json.loads(res[2]), json.loads(res[3]), json.loads(res[4])
+                 ("tap", "mid('.use-btn[data-use=\"ko1\"]')"), ("eval", look), ("eval", rest), ("tap", "mid('.nade-slot[data-good=\"oyatsu\"]')"), ("eval", again), ("tap", "mid('.nade-ok')"), ("eval", bye)], timeout=150)
+    s, o, x, g, e = json.loads(res[1]), json.loads(res[2]), json.loads(res[3]), json.loads(res[4]), json.loads(res[5])
+    assert g == {'off': True, 'tmr': 'あした', 'held': None, 'treats': 2, 'fed': True, 'card': True}, g   # (Minor 6) none the second time
     assert s['pose'] == 'curl', s   # (motion reduced: as it lies at its spot)
     assert o['card'] and o['back'] == o['want'] != o['isle'] and o['now']['id'] == 'ko1' and o['now']['asleep'] is True, {k: v for k, v in o.items() if k not in ('back', 'want', 'isle')}   # over the yard, asleep as drawn there
     assert o['at'] == o['was'] and abs(o['hero'][0] - o['at'][0]) < 60 and abs(o['hero'][1] - o['at'][1]) < 30, o   # he beside it, it held where it was
@@ -257,14 +376,22 @@ def test_reduced_motion_keeps_them_still(b):
 
 def test_a_redraw_keeps_them_where_they_are(b):
     # the yard drawn anew (a minute's tick with who is about changed): each cat drawn where it was, as it was (one at its doing as it was
-    # before it) — one on its way at its way's end, sat down — its layer and button in the new yard
+    # before it) — one on its way at its way's end, sat down — its layer and button in the new yard. (Fix round 1, Minor 6) no greeting
+    # again: the one that came to him as he came out, strolled off to a spot meanwhile, stays there as the yard is drawn anew (nor does the
+    # other come; none walks the moment after — a stroll's timer begun anew is seconds off)
     r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(0.1); await out(12); await still(TWO);
       const redraw = async () => { const old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() && y() !== old, 4000); await wait(60); return !old.isConnected; };
+      const greeter = TWO.find((id) => now(id).spot === null && apart(id) < 80), sp = YCATS.spots(), o2 = YCATS.where(TWO.find((id) => id !== greeter));
+      const far = ['tree', 'mailbox'].find((k) => sp[k] && Math.hypot(sp[k].X - o2[0], sp[k].Y - o2[1]) >= 60); await stroll(greeter, far); await until(() => now(greeter).spot === far && now(greeter).pose !== 'walk', 20000); await still(TWO);
+      const off = { greeter, at: now(greeter), apart: apart(greeter) }; const G = TWO.map(poses); off.gone = await redraw(); await wait(1500); G.forEach((P) => clearTimeout(P.timer)); off.P = G; off.after = now(greeter);
       await stroll('kuro'); await still(TWO); TWO.forEach((id) => YCATS.el(id).classList.add('nqt-held'));   // (held: no stroll of its own between this look and the redraw; the new yard's parts are fresh)
       const was = TWO.map((id) => now(id)); const gone = await redraw(); const kept = TWO.map((id) => now(id));
       const drawn = TWO.map((id) => Boolean(YCATS.el(id)) && y().contains(YCATS.el(id)) && Boolean(btn(id)));
       await stroll('kuro'); await wait(150); const to = YCATS.now('kuro').goal; await redraw(); const mid = now('kuro');
-      return JSON.stringify({ was, gone, kept, drawn, to, mid, errs }); })()"""))
+      return JSON.stringify({ off, was, gone, kept, drawn, to, mid, errs }); })()"""))
+    o = r['off']
+    assert o['greeter'] and o['gone'] and o['at']['spot'] and o['apart'] > 80, o   # it came to him, then strolled off to a spot
+    assert all(e[0] != 'walk' for P in o['P'] for e in P) and abs(o['after']['X'] - o['at']['X']) < 0.5 and abs(o['after']['Y'] - o['at']['Y']) < 0.5, o   # no greeting again
     assert r['gone'], r
     for a, k in zip(r['was'], r['kept']):
         assert abs(a['X'] - k['X']) < 0.5 and abs(a['Y'] - k['Y']) < 0.5 and a['spot'] == k['spot'], (a, k)   # where it was
