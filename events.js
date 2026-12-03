@@ -2449,8 +2449,13 @@ const TOWN = {
       later: ['また {来|く|來}るね。', '我會再來看你的。'],   // the hero's own to the cat after みお's hours (ruling R14): it stays
       full: [['この{子|こ}、ついて きちゃいましたね。', '這孩子跟過來了呢。'], ['でも、ねこの{会|かい}の きまりで、ひとり {二|ふた}ひきまで なんです。', '可是貓之會的規定，一個人最多兩隻。'], ['ごめんなさい。また {会|あ}いに {来|き|來}て あげて くださいね。', '對不起，請再來看看牠喔。']],
       hero: { tora: ['だいきち、いっしょに {帰|かえ}ろう。', '大吉，一起回家吧。'], mike: ['ミケ、いっしょに {帰|かえ}ろう。', '小三花，一起回家吧。'], kuro: ['クロ、いっしょに {帰|かえ}ろう。', '小黑，一起回家吧。'], shiro: ['おもち、いっしょに {帰|かえ}ろう。', '麻糬，一起回家吧。'], chatora: ['みかん、いっしょに {帰|かえ}ろう。', '橘子，一起回家吧。'], hai: ['ぎん、いっしょに {帰|かえ}ろう。', '小銀，一起回家吧。'], ko1: ['こてつ、いっしょに {帰|かえ}ろう。', '虎鐵，一起回家吧。'], ko2: ['あずき、いっしょに {帰|かえ}ろう。', '紅豆，一起回家吧。'], ko3: ['ぶち、いっしょに {帰|かえ}ろう。', '小斑，一起回家吧。'] },
-      family: ['{N}が {家族|かぞく}に なりました！', '{N}成為家人了！'] },
-    label: { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] },
+      family: ['{N}が {家族|かぞく}に なりました！', '{N}成為家人了！'],
+      // the family card's line under its Chinese (not said aloud; the screen review round 2, 2026-12-04: the hero is at the harbour, the cat
+      // will be in the yard at home)
+      lives: ['うちの {庭|にわ}で くらします。', '牠會住在你家的院子。'] },
+    // the 嚕貓 card's words (not said aloud): a paw — なかよし, the fifth だいすき; and at its 70 with none given, why (the screen review round
+    // 2): today's given already — また あした, four and the fifth's needs not met in this card — あと すこし
+    label: { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'], today: ['また あした', '爪印一天一個，明天再來'], more: ['あと すこし', '還差一步，看看手帳'] },
     // ねこ手帳's place for a cat come home (not said aloud): the yard named as a Japanese page names it, its Chinese with 中文 on (the screen
     // review, 2026-12-04: the map's 院子 read wrong among the page's Japanese places)
     yard: ['うちの {庭|にわ}', '我家院子']

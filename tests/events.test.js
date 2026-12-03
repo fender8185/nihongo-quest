@@ -420,7 +420,8 @@ test('TOWN.NK (spec §3.1, §4.3): the six goods and their prices, the cats tabl
   assert.equal(K.adopt.full.length, 3);
   assert.deepEqual(K.adopt.leave.tora, ['だいきち、あなたから はなれませんね。', '大吉離不開你呢。']);
   assert.deepEqual(K.adopt.hero.mike, ['ミケ、いっしょに {帰|かえ}ろう。', '小三花，一起回家吧。']);
-  assert.deepEqual(K.label, { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'] });
+  assert.deepEqual(K.label, { paw: ['なかよし', '感情變好了'], last: ['だいすき', '最喜歡你了'], today: ['また あした', '爪印一天一個，明天再來'], more: ['あと すこし', '還差一步，看看手帳'] });   // (today, more: why no paw came — the screen review round 2)
+  assert.deepEqual(K.adopt.lives, ['うちの {庭|にわ}で くらします。', '牠會住在你家的院子。']);   // the family card: where it will live (the screen review round 2)
   assert.ok(K.order.any[0].includes('{N}') && K.price[0].includes('{P}') && K.price[1].includes('{Z}') && K.adopt.family[0].includes('{N}'));
 });
 test('TOWN.NK, the cast: 健二 at the harbour 10–21 and the izakaya 21–23, みお at the stall 10–21 with a voice; the new pops and the island\'s stall spot', () => {
@@ -452,6 +453,12 @@ test('TOWN.NK checks (scripts/check-events.js): a good with a price that is not 
   assert.equal(run((N) => { delete N.adopt.take.ko3; }).length >= 1, true);
   assert.equal(run((N) => { N.price[0] = 'はい、です。'; }).length, 1);
   assert.equal(run((N) => { N.order.any[0] = 'を ください。'; }).length, 1);
+  // the screen review round 2: the card's words why no paw came (label today, more) and the family card's line where the cat will live
+  // (adopt.lives) — each there, [Japanese, 中文], its kanji marked
+  assert.equal(run((N) => { delete N.label.today; }).length, 1);
+  assert.equal(run((N) => { N.label.more = ['あと すこし', '']; }).length, 1);
+  assert.equal(run((N) => { delete N.adopt.lives; }).length, 1);
+  assert.equal(run((N) => { N.adopt.lives = ['うちの 庭で くらします。', '牠會住在你家的院子。']; }).length, 1);   // 庭 bare
 });
 test('TOWN.NK: a voiced line opens with no exclamation followed by 、 ！ or … (お、 あっ！ ほら…) — answer words (はい、 うん、 ええ、) are fine, and the unvoiced (a good\'s name, the family card, the card\'s words) are not checked for it (2026-12-03, the final review: ruling R19)', () => {
   const real = loadTown(), D = require('../scripts/data-file').load();

@@ -34,11 +34,13 @@
 // good out as the cat walks off — out of its box, off its cushion, up from its crouch first (leaving: none carried off). A sleeper is
 // woken by the first use of a good. With motion reduced nothing hops, slides, rolls, wiggles or floats (CSS; the kicked cushion gone at
 // once), the waits are kept (the 1 s, the 0.4 s) and every play counts. The session's counts (session(): the plays of each good, pounces,
-// fetches, brushings, peeks, still10) make the fifth paw's needs (needs(): its 最愛 played, its condition met — NADE asks NK.earn with them)
+// fetches, brushings, peeks, still10) make the fifth paw's needs (needs(): its 最愛 played, its condition met — NADE asks NK.earn with them).
+// The screen review round 2 (2026-12-04): a good taken that wants a way of holding it has its tip in the card's top pill (TIPS) till it works
 const NADE_GOODS = (() => {
   const TOMORROW = ['あした', '明天'], NS = 'http://www.w3.org/2000/svg';
   const f1 = (v) => (Math.round(v * 10) / 10).toString();
   let kit = null, tray = null, sess = null, hand = null, combed = 0;   // the card's kit, its tray, the session's counts, the good out (its slot lit) and its play's state, the session's brush strokes with the fur
+  let taught = {}, tipped = null;   // the goods that have worked in this card (their tips not shown again in it); the good whose tip is up
   const fresh = () => ({ plays: {}, pounce: 0, fetch: 0, brushings: 0, peeks: 0, still10: false });
   const live = (h) => Boolean(kit) && hand === h && !kit.st().leaving;   // its play still going: the same good out, the cat not walking off
   const cat = () => NK.CATS[kit.id] || {};
@@ -67,7 +69,7 @@ const NADE_GOODS = (() => {
 
   // ======== the tray ========
   function open(k) {
-    close(); kit = k; sess = fresh(); combed = 0;
+    close(); kit = k; sess = fresh(); combed = 0; taught = {}; tipped = null;
     const have = NK.GOODS.filter((g) => NK.has(g.id)); if (!have.length) return null;
     tray = document.createElement('div'); tray.className = 'nade-tray'; tray.setAttribute('role', 'group'); tray.setAttribute('aria-label', '道具');
     tray.innerHTML = have.map((g) => `<button type="button" class="nade-slot" data-good="${g.id}" aria-pressed="false"></button>`).join('');
@@ -90,11 +92,18 @@ const NADE_GOODS = (() => {
     const b = tray.querySelector(`.nade-slot[data-good="${id}"]`); if (!b || b.disabled) return;
     const was = hand && hand.id; put();
     if (was === id) return;
-    hand = { id }; mark();
+    hand = { id }; mark(); if (TIPS[id] && !taught[id]) { tipped = id; kit.tip(TIPS[id]); }
     const p = PLAYS[id]; if (p && p.take) p.take(hand);
   }
-  // the good out put back in the tray: its play over (the box taken away, the cushion, the stick), the cat's moments with it settled
-  function put() { const h = hand; if (!h) return; hand = null; const p = PLAYS[h.id]; if (p && p.put) p.put(h); settle(); mark(); }
+  // the good out put back in the tray: its play over (the box taken away, the cushion, the stick), the cat's moments with it settled, its tip off
+  function put() { const h = hand; if (!h) return; hand = null; untip(); const p = PLAYS[h.id]; if (p && p.put) p.put(h); settle(); mark(); }
+  // the tips (Chinese, as the card's own 「摸摸看」): how to use a good a first-time player would not guess, up (kit.tip: NADE's pill) from
+  // its taking till it first works in this card (worked: the treat's sniff — or its lick —, the teaser's crouch, a brush stroke with the fur,
+  // a throw, or the cat's dislike answer to it); taken again in this card, none (nothing kept: the next card teaches again); put back or
+  // another taken, off. The box and the cushion play by themselves: none
+  const TIPS = { oyatsu: '按住，拿到牠嘴邊不要動', jarashi: '在牠面前晃一晃', brush: '順著毛，從頭往後梳', ball: '點一下地上，把球滾過去' };
+  const untip = () => { if (tipped) { tipped = null; kit.tip(null); } };
+  function worked(id) { taught[id] = true; if (tipped === id) untip(); }
 
   // ======== the treat: in the hand ========
   const TIP = [-9, -35];   // the stick's tip from the finger (stage units): up by it, toward the mouth
@@ -131,12 +140,12 @@ const NADE_GOODS = (() => {
     kit.after(500, () => {
       if (!live(h) || h.ptr == null || !byMouth(h.at)) return;
       if (h.sniffed) { lick(h); return; }
-      h.sniffed = true; kit.hold('eyes', 'wide', 600); kit.pop('kunkun', mouth());
+      h.sniffed = true; worked('oyatsu'); kit.hold('eyes', 'wide', 600); kit.pop('kunkun', mouth());
       kit.after(600, () => { if (live(h) && h.ptr != null && byMouth(h.at)) lick(h); }, 'g-still');
     }, 'g-still');
   }
   function lick(h) {
-    const left = 3000 - h.licked; h.lick = performance.now();
+    const left = 3000 - h.licked; h.lick = performance.now(); worked('oyatsu');
     kit.hold('mouth', 'lick', left + 300); kit.hold('eyes', 'squint', left + 300); kit.pop('perope', mouth());
     kit.after(left, () => { if (live(h)) licked(h); }, 'g-lick');
   }
@@ -303,7 +312,7 @@ const NADE_GOODS = (() => {
   }
   // it springs: crouched (low, its rump up, its eyes wide) unless it is already, its rump wiggled (フリフリ), then シュッ
   function spring(h) {
-    h.busy = true; kit.stop('g-stand');
+    h.busy = true; kit.stop('g-stand'); worked('jarashi');
     if (kit.st().pose === 'crouch') { furi(h); return; }
     kit.set('pose', 'crouch'); kit.after(300, () => furi(h), 'g-pounce');
   }
@@ -374,7 +383,7 @@ const NADE_GOODS = (() => {
   function brushed(zone, k, at) {
     const h = hand; if (!kit || !h || h.id !== 'brush' || h.hated || !BRUSHED.includes(zone)) return '';
     if (k < 1) return 'against';
-    tufts(at); kit.pop('fuwa', at);
+    worked('brush'); tufts(at); kit.pop('fuwa', at);
     if (++combed % 4 === 0) { sess.brushings++; NK.fluff(kit.id); play('brush', 'play'); }
     return 'with';
   }
@@ -414,7 +423,7 @@ const NADE_GOODS = (() => {
   // thrown (the finger let go: where, on the floor): rolled there (コロコロ, its bell) — a sleeper woken by it —, then after it; おもち
   // startled a moment on (its dislike)
   function toss(h, at) {
-    const to = onFloor(at); h.busy = true;
+    const to = onFloor(at); h.busy = true; worked('ball');
     rouse(to);
     ballTo(h, to, ROLL); kit.pop('korokoro', to); bell(); kit.follow(to);
     if (cat().hate === 'ball') { kit.after(250, () => { if (live(h)) shun(h, 'ball', to); }, 'g-ball'); return; }
@@ -459,7 +468,7 @@ const NADE_GOODS = (() => {
     shiro: () => { kit.set('fur', 'puff'); kit.hold('eyes', 'wide', 1500); kit.hold('ears', 'flat', 1500); moment('nade-biku', 400); kit.pop('biku', faceAt(0.1, 0)); }
   };
   function shun(h, g, at) {
-    h.hated = true; (SHUN[kit.id] || (() => {}))(at); play(g, 'hate');
+    h.hated = true; worked(g); (SHUN[kit.id] || (() => {}))(at); play(g, 'hate');
     kit.after(g === 'ball' ? 1500 : 1000, () => { if (live(h)) put(); }, 'g-shun');
   }
 
@@ -483,7 +492,7 @@ const NADE_GOODS = (() => {
   // fur flat first (the review: never carried off in it)
   const leaving = () => put();
   // the card shut: nothing out, nothing kept but the session's counts (read till the next card opens)
-  function close() { hand = null; kit = null; tray = null; }
+  function close() { hand = null; kit = null; tray = null; tipped = null; }
   function session() { const s = sess || fresh(); return Object.assign({}, s, { plays: Object.assign({}, s.plays) }); }
   return { open, take, held, down: hands('down'), move: hands('move'), up: hands('up'), brushed, leaving, close, session, needs };
 })();

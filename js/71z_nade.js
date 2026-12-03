@@ -119,7 +119,7 @@ const NADE = (() => {
   // taken off (a sleeper's すやすや); none while one of the same is still up — its time not yet out (its cause still happens: one word for it
   // on the stage at a time; one whose time is out but not yet taken off goes now). label(part, at):
   // TOWN.NADE.part[part] where the finger is — one at a time (R15: a new one takes the place of the one showing), just above the point,
-  // or just below it where above would cover a pop or leave the stage; fading ========
+  // or just below it where above would cover a pop (or the pill over the stage) or leave the stage; fading ========
   const RISE = 26;   // px a pop rises (CSS nadeRise)
   const boxIn = (el, host) => { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.right - b.left, a.bottom - b.top]; };
   const meets = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
@@ -162,7 +162,7 @@ const NADE = (() => {
     box.appendChild(el);
     const W = box.clientWidth, H = box.clientHeight, k = W / 360, w = el.offsetWidth, h = el.offsetHeight;   // its most: its Chinese shown
     el.querySelector('.nade-measure').classList.remove('nade-measure');
-    const pops = rooms(me.el.querySelector('.nade-pops'), '.nade-pop'), x = Math.max(2, Math.min(W - w - 2, at[0] * k - w / 2));
+    const pops = rooms(me.el.querySelector('.nade-pops'), '.nade-pop').concat([...me.el.querySelectorAll('.nade-hint:not([hidden])')].map((e) => boxIn(e, box))), x = Math.max(2, Math.min(W - w - 2, at[0] * k - w / 2));   // (and the pill: a good's tip up as it pets)
     const fits = (y) => y >= 2 && y + h <= H - 2 && !pops.some((q) => meets([x, y, x + w, y + h], q));
     const y = [(at[1] - 40) * k - h / 2, (at[1] + 40) * k - h / 2].find(fits);   // just above the finger, else just below it
     if (y === undefined) { el.remove(); return null; }
@@ -219,28 +219,33 @@ const NADE = (() => {
   // as prints in the title row (got: the one just given — its bounce, CSS: none with motion reduced). A paw asked for (NK.earn: one a day, at
   // its 70 risen this card — r70, kept for the card as its mood falls back —, the fifth with its 最愛 played and its condition met this card:
   // NADE_GOODS.needs, a condition of its own met found out here) as the 70 rises, at each play and as a condition is met with no play
-  // (だいきち's 10 s: kit.earn); none once it walks off (one given before is kept, R9). Given: its print filled, a chime, its word ========
+  // (だいきち's 10 s: kit.earn); none once it walks off (one given before is kept, R9). Given: its print filled, a chime, its word. None at
+  // its first 70 in a card (first; the screen review round 2): why (NK.why — today's given, the fifth's needs), its word 3 s ========
   function prints(got) {
     const box = cur.el.querySelector('.nade-bond'), n = NK.paws(cur.id);
     box.setAttribute('aria-label', `なかよし ${n}/5`); box.querySelectorAll('.nade-print').forEach((p, i) => { p.classList.toggle('nade-on', i < n); p.classList.toggle('nade-got', Boolean(got) && i === n - 1); });
   }
-  function earn() {
+  function earn(first) {
     const me = cur; if (!me || me.st.leaving) return;
-    const { fav, cond, met } = NADE_GOODS.needs(); if (met) NK.found(me.id, 'cond');
-    const r = NK.earn(me.id, { r70: me.r70, fav, cond }); if (!r) return;
-    prints(true); playSfx('up'); bondWord(TOWN.NK.label[r]);
+    const { fav, cond, met } = NADE_GOODS.needs(), s = { r70: me.r70, fav, cond }; if (met) NK.found(me.id, 'cond');
+    const r = NK.earn(me.id, s), w = !r && first && NK.why(me.id, s);
+    if (r) { prints(true); playSfx('up'); bondWord(TOWN.NK.label[r]); } else if (w) bondWord(TOWN.NK.label[w], 3000);
   }
-  // its word (R17): なかよし — the fifth, だいすき (TOWN.NK.label), its Chinese with 中文 on — its own, up 2 s (nothing moved for it); no pop
-  // moves it, no part's name takes its place; a new one takes the last one's. Upright in the stage's top-left corner, its sky (the screen
-  // review, 2026-12-04: dropped under the prints it covered the kind line's start — しお's サバ白 at 320 with 中文 on); a phone held sideways
-  // (SIDE: the card's own layout, css) under the prints in the right column
+  // its word (R17): なかよし — the fifth, だいすき (TOWN.NK.label), its Chinese with 中文 on — its own, up 2 s (why none came: ms, 3 s), nothing
+  // moved for it, no pop or part's name over it; a new one takes the last one's place. Upright in the stage's top-left corner, its sky (the
+  // screen review: under the prints it hid the kind line's start), or just under the pill where it would cover it there (place); a phone held
+  // sideways (SIDE: the card's own layout, css) under the prints and 手帳, in the middle of the right column (the title's)
   const SIDE = '(orientation: landscape) and (max-height: 499px)';
-  function bondWord([ja, zh]) {
+  function bondWord([ja, zh], ms = 2000) {
     const side = Boolean(window.matchMedia && matchMedia(SIDE).matches), el = document.createElement('span');
     cur.el.querySelectorAll('.nade-bond-label').forEach((e) => e.remove());
     el.className = 'nade-bond-label'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<b lang="ja">${ruby(ja)}</b><small class="nade-label-zh" lang="zh-Hant">${esc(zh)}</small>`;
-    cur.el.querySelector(side ? '.nade-bond' : '.nade-stage').appendChild(el); after(2000, () => el.remove());
+    el.style.animationDuration = `${ms / 1000}s`; cur.el.querySelector(side ? '.nade-title' : '.nade-stage').appendChild(el); place(); after(ms, () => el.remove());
   }
+  function place() { const w = cur.el.querySelector('.nade-stage > .nade-bond-label'), p = cur.el.querySelector('.nade-hint:not([hidden])'), q = p && boxIn(p, cur.stage); if (!w) return; w.style.top = ''; if (q && meets(boxIn(w, cur.stage), q)) w.style.top = `${Math.ceil(q[3]) + 4}px`; }
+  // the pill over the stage (the screen review round 2): 「摸摸看」 (TRY) till the first touch, or a good's tip as NADE_GOODS has it (t: up till
+  // that good first works in this card; none: TRY again on a stage never touched, else hidden)
+  const TRY = '摸摸看', tip = (t) => { const el = cur.el.querySelector('.nade-hint'); el.textContent = t || TRY; el.classList.toggle('nade-tip', Boolean(t)); el.hidden = !t && cur.touched; place(); };
   // 「手帳」 tapped: the notebook at its page over the card (NK.book; CSS: the modal over it), the card inert under it — no Tab to its 「またね」,
   // no key on it — its own timers running on; shut however (its 關閉, the backdrop, Escape; a page turned is no shutting), the card as it was
   // and 手帳 in focus again
@@ -257,7 +262,7 @@ const NADE = (() => {
     const me = cur;
     if (k === 30) pop('goro', atHead(70, 12));
     if (k === 50) heart();
-    if (k === 70) { if (me.fx.paws === 'up' || me.fx.paws === 'upR') { delete me.fx.paws; stop('fx-paws'); set('press', false); } blinkSoon(); me.r70 = true; earn(); }
+    if (k === 70) { if (me.fx.paws === 'up' || me.fx.paws === 'upR') { delete me.fx.paws; stop('fx-paws'); set('press', false); } blinkSoon(); const first = !me.r70; me.r70 = true; earn(first); }
     if (k === 85) suri();
     if (k === 'roll' && Number.isFinite(me.ch.roll)) roll(true);
     if ((me.cat.char === 'chatty' || me.kit) && (k === 50 || k === 70 || k === 85)) meow();
@@ -514,7 +519,7 @@ const NADE = (() => {
     e.preventDefault();
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer holds */ }
     const at = stageXY(e.clientX, e.clientY), hint = me.el.querySelector('.nade-hint'); me.touched = true;
-    if (hint) hint.hidden = true;   // 「摸摸看」 till the first touch
+    if (hint && !hint.classList.contains('nade-tip')) hint.hidden = true;   // 「摸摸看」 till the first touch (a good's tip: till it works, tip)
     if (NADE_GOODS.held() && NADE_GOODS.down(at, e)) return;   // a good in the hand takes the finger (one set down only looks)
     me.ptr = { id: e.pointerId, at, zone: null, group: null, ways: {}, still: at, in: true };
     const woke = me.asleep;
@@ -583,7 +588,7 @@ const NADE = (() => {
       after: on(after), stop: on(stop), ready: on(ready), zoneAt: on((at) => zoneAt(at)), headBox: on(() => NADE_ART.face(id, me.st)), follow: on(follow), turn: on(turnHead), roll: on(roll), kick: on(kick),
       purr: on(() => { me.full = true; purr(); buzz(); }), mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep), drop: on(() => lift(null, true)),
       played: on((g, how) => { const fav = (NK.CATS[id] || {}).fav === g; setMood(how === 'hate' ? me.st.mood - 10 : raise(g === 'oyatsu' ? (fav ? 25 : 15) : fav ? 20 : 10)); NK.tried(id, g); if (how === 'hate') NK.found(id, 'hate'); else if (fav) NK.found(id, 'fav'); earn(); }),
-      earn: on(earn) };
+      earn: on(() => earn()), tip: on(tip) };   // (tip: the pill's words for the good taken, or none)
   }
   // asleep again (on the 座布団): its eyes shut, すやすや up till a touch wakes it
   function sleep() { const me = cur; me.asleep = true; look(); if (!me.zz) me.zz = pop('suya', atHead(70, -40), { stay: true }); }
@@ -610,7 +615,7 @@ const NADE = (() => {
     el.innerHTML = `<div class="nade-card" role="dialog" aria-modal="true" aria-label="摸貓"><div class="nade-title"><p class="nade-name" lang="ja">${esc(nm[0])}</p><p class="nade-kind"><span lang="ja">${ruby(kind[0])}</span><span class="nade-tzh" lang="zh-Hant">${esc(zh)}</span></p>
         <p class="nade-bond" role="img">${PRINT.repeat(5)}</p>${NK.met() ? `<button type="button" class="nade-book" lang="ja" aria-label="ねこ手帳">${NK.pic('techo')}手帳</button>` : ''}</div>
       <div class="nade-stage"><svg viewBox="0 0 360 440" role="img" aria-label="${esc(nm[0])}"></svg><div class="nade-floats" aria-hidden="true"></div><div class="nade-pops" aria-hidden="true"></div><div class="nade-labels" aria-hidden="true"></div>
-        <span class="nade-ring" hidden></span><span class="nade-hint">摸摸看</span></div>
+        <span class="nade-ring" hidden></span><span class="nade-hint">${TRY}</span></div>
       <div class="nade-foot"><button type="button" class="zh-btn nade-zh-btn" aria-pressed="false">中文</button><span class="nade-hearts" role="img" aria-label="心情 0/5">${HRT.repeat(5)}</span><button type="button" class="nade-ok" lang="ja">またね</button></div></div>`;
     document.body.appendChild(el);
     cur = { id, cat, at, ch, el, svg: el.querySelector('.nade-stage svg'), stage: el.querySelector('.nade-stage'), uid: `nd${++uidN}`, kit: cat.char === 'kitten', still, zh: false,

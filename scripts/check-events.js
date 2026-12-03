@@ -498,6 +498,7 @@ function check(T, D, opts = {}) {
     const ad = nk.adopt || {};
     ['kenji', 'ask', 'yes', 'wait', 'waitAns', 'later'].forEach((k) => line(ad[k], `nk adopt ${k}`));   // later: the hero's 「また 来るね。」 after みお's hours (ruling R14)
     line(ad.family, 'nk adopt family', [{ ja: '{N}', zh: '{N}' }], false);
+    line(ad.lives, 'nk adopt lives', [], false);   // the family card's line where the cat will live (not said aloud; the screen review round 2)
     if (!Array.isArray(ad.full) || ad.full.length !== 3) bad('nk', 'nk adopt full', 'three lines'); (ad.full || []).forEach((l, i) => line(l, `nk adopt full#${i}`));
     const own = Object.keys(ad.leave || {});
     if (own.length !== 9) bad('nk', 'nk adopt leave', 'a line for each of the nine island cats');
@@ -505,7 +506,7 @@ function check(T, D, opts = {}) {
       if (Object.keys(ad[k] || {}).sort().join() !== own.slice().sort().join()) bad('nk', `nk adopt ${k}`, `not the same nine cats as leave`);
       Object.entries(ad[k] || {}).forEach(([id, l]) => { if (!nadeIds.includes(id)) bad('nk', `nk adopt ${k} ${id}`, 'not one of the cats of TOWN.NADE'); line(l, `nk adopt ${k} ${id}`, [{ ja: ((T.NADE.name || {})[id] || [])[0] || '', zh: ((T.NADE.name || {})[id] || [])[1] || '' }]); });
     });
-    ['paw', 'last'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`, [], false));
+    ['paw', 'last', 'today', 'more'].forEach((k) => line((nk.label || {})[k], `nk label ${k}`, [], false));   // (today, more: why no paw came at its 70 — the screen review round 2)
     line(nk.yard, 'nk yard', [], false);   // the notebook's place of a cat come home (not said aloud)
     if (!cast.mio) bad('ref', 'nk', 'no one called mio keeps the stall');
     else if (VOICES.size && !VOICES.has('mio')) bad('nk', 'cast mio', 'mio has no voice (CAST_VOICE)');

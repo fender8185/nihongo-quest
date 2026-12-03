@@ -272,6 +272,55 @@ def test_buying_the_goods(b):
     assert r['none']['note'] == '錢包裡還沒有円。帶一趟郵輪導覽，就能拿到導遊費。' and r['none']['rows'] == [True] * 6, r['none']   # no 円 earned: all shut, YEN's note
     assert r['errs'] == [], r
 
+def test_the_goods_list_comes_back_after_a_purchase(b):
+    # the screen review round 2 (item 3): a row bought — the list shut for the hero's order and her price (or, ten treats held, her 「もう
+    # たくさん」) as ever, then the goods list again as it is now: the wallet down by the price, a kept good's row もってる, the treats' ×n; 中文
+    # as it was as the row was tapped; till × — a kept good's 獲得 over it (a finger on a row finds the popup), tapped away the list under it as
+    # it was; the treats' toast. Past her hours as the talk ends (21:00): no list, みお gone and her table packed at once — the 獲得 all the same
+    r = json.loads(ev(b, "(async () => { " + FRESH + NKKIT + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const out = {}, row = (g) => document.querySelector(`#modalRoot .nk-item[data-good="${g}"]`);
+      const list = () => { const m = document.querySelector('#modalRoot .nk-shop'); if (!m) return null;
+        return { purse: text(document.querySelector('#modalRoot .mc-purse')), jarashi: text(row('jarashi')), jaOff: row('jarashi').disabled, held: text(row('oyatsu').querySelector('.nk-held')),
+          zh: m.classList.contains('zh'), pressed: document.querySelector('#modalRoot .zh-btn').getAttribute('aria-pressed') }; };
+      const onRow = () => { const e = row('ball'); if (!e) return null; const q = e.getBoundingClientRect(), h = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2); return !h ? null : h.closest('.got') ? 'popup' : e.contains(h) ? 'list' : 'other'; };
+      const shown = () => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.textContent : ''; };
+      // a row tapped: the talk (the list meanwhile), its two lines, then what is up as it ends
+      const buy = async (g) => { if (!row(g)) return { missing: g, after: null }; press(row(g)); await until(() => card(), 3000); await wait(40); const during = { list: list(), modal: modalOpen() }, lines = [said()]; await on(); lines.push(said()); await on(); await wait(150);
+        return { during, lines, after: list(), popup: Boolean(document.querySelector('.got.nk-got')), on: onRow(), toast: shown() }; };
+      const away = async () => { const p = document.querySelector('.got.nk-got'); if (p) { p.click(); await until(() => !document.querySelector('.got'), 2000); await wait(60); } };
+      clean(5000); state.neko.met = todayStr(); saveState(); await go('nekojima', 12);
+      await visit(); await pick('goods'); out.first = list();
+      out.teaser = await buy('jarashi'); await away(); out.teaser.then = { list: list(), on: onRow() };
+      out.treat = await buy('oyatsu');
+      if (list()) press(document.querySelector('#modalRoot .zh-btn')); await wait(40); out.zhOn = list(); out.ball = await buy('ball'); await away();
+      while (NK.treats() < 10) NK.buy('oyatsu'); const paid = yenSpent(); closeModal(); NK.shop(); await wait(40);
+      out.full = await buy('oyatsu'); Object.assign(out.full, { paid: yenSpent() - paid, held10: NK.treats(), line: plain(TOWN.NK.full[0]) });
+      closeModal(); await wait(60);
+      // 20:58, her hours ending: the box bought, and 21:00 as the talk ends
+      await go('nekojima', 20.98); const y0 = y(); await visit(); await pick('goods');
+      press(row('hako')); await until(() => card(), 3000); await wait(40); TOWNEV.clock = { h: 21.0, day: new Date(2026, 10, 10) }; await on(); await on();
+      await until(() => y() !== y0, 1500); await wait(120);
+      out.late = { list: list(), modal: modalOpen(), redrawn: y() !== y0, mio: Boolean(y().querySelector('.npc-mio')), packed: Boolean(y().querySelector('.nk-stall.nk-packed')), popup: Boolean(document.querySelector('.got.nk-got')), had: NK.has('hako') };
+      shut(); out.errs = errs; return JSON.stringify(out); })()"""))
+    f = r['first']
+    assert f and '5,000' in f['purse'] and 'もってる' not in f['jarashi'] and not f['jaOff'] and f['held'] == '' and not f['zh'], f
+    t = r['teaser']
+    assert t['during'] == {'list': None, 'modal': False} and len(t['lines']) == 2, t   # shut for the talk, as ever
+    a = t['after']
+    assert a and 'もってる' in a['jarashi'] and a['jaOff'] and '4,700' in a['purse'], t   # the list again: the teaser had, the wallet 300 down
+    assert t['popup'] and t['on'] == 'popup', t   # its 獲得 over the list
+    assert t['then'] == {'list': a, 'on': 'list'}, t['then']   # tapped away: the list under it as it was
+    tr = r['treat']
+    assert tr['during']['list'] is None and tr['after'] and tr['after']['held'] == '×1' and '4,600' in tr['after']['purse'] and tr['toast'] == 'おやつ ×1' and not tr['popup'], tr   # the list back with ×1
+    assert r['zhOn']['zh'] and r['zhOn']['pressed'] == 'true', r['zhOn']
+    bl = r['ball']
+    assert bl['after'] and bl['after']['zh'] and bl['after']['pressed'] == 'true' and '4,300' in bl['after']['purse'] and bl['popup'], bl   # 中文 as it was
+    fu = r['full']
+    assert fu['lines'][1] == fu['line'] and fu['paid'] == 0 and fu['held10'] == 10 and fu['after'] and fu['after']['held'] == '×10' and not fu['popup'], fu   # her line, then the list
+    l = r['late']
+    assert l == {'list': None, 'modal': False, 'redrawn': True, 'mio': False, 'packed': True, 'popup': True, 'had': True}, l   # past her hours: no list, she is gone
+    assert r['errs'] == [], r['errs']
+
 def test_the_notebook(b):
     # spec §5: the notebook's thirteen pages in the cats' order (its tabs, and ‹ › through them); a cat never met in a card only 「？」 and its
     # place; one met — its face, its name, five paws (as many filled as it has), its 最愛 「？？？」 till found, then its picture (だいきち's

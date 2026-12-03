@@ -68,6 +68,13 @@ const NK = (() => {
     b.paws = p + 1; b.day = todayStr(); tell();
     return b.paws === PAWS_MAX ? 'last' : 'paw';
   }
+  // why a paw asked for at its 70 was not given (the screen review round 2, 2026-12-04; NADE says it, once a card): 'today' — today's
+  // given already, under five (first); 'more' — four, the fifth's needs not met in this card (sess, as earn's); null — five (full, or come
+  // home), or none in the way. A read: nothing kept
+  function why(cat, sess) {
+    const p = paws(cat), s = sess || {}; if (!CATS[cat] || p >= PAWS_MAX) return null;
+    return pawToday(cat) ? 'today' : p + 1 === PAWS_MAX && !(s.fav && s.cond) ? 'more' : null;
+  }
   // what the hero has found out about a cat: its 最愛 ('fav'), its dislike ('hate'), its condition ('cond')
   function found(cat, what) {
     const b = make(cat); if (!b || !['fav', 'hate', 'cond'].includes(what) || b[what] === true) return;
@@ -156,19 +163,23 @@ const NK = (() => {
       head: `<div class="mc-top nk-top"><span class="mc-purse">${yenIcon()}${yenStr(Math.max(0, bal))} 円</span>${zhBtn('nk-zh')}</div>` });
     YEN.fitNames(document.querySelector('#modalRoot .nk-shop'));
   }
-  // a row tapped: the list shut, the hero's order and her price (its reading over it, coins) — paid — then the good's popup, or for the
-  // treats their count; ten treats held: his order and her 「もう たくさん」, nothing paid. Bought meanwhile elsewhere: the list as it is now
+  // a row tapped: the list shut, the hero's order and her price (its reading over it, coins) — paid — then the list again as it is now,
+  // 中文 as it was (the screen review round 2, 2026-12-04: each purchase ended the shopping, six taps a treat), and over it the good's popup,
+  // or for the treats their count; ten treats held: his order and her 「もう たくさん」, nothing paid, then the list. Her stall shut as the
+  // talk ends (21:00): none — 猫島 drawn as the hour has it (TALK's close). Bought meanwhile elsewhere: the list as it is now
   function buyTap(id) {
     const g = good(id); if (!g) return;
     const r = buy(id); if (r !== 'ok' && r !== 'full') { drawShop(); return; }
     closeModal(); shown = null;
+    const again = () => { const y = yardNow(); if (y && y.dataset.place === 'nekojima' && stallOpen()) drawShop(); };
     const [o, oz] = orderLine(id), ls = [['hero', o, oz]];
-    if (r === 'full') { ls.push(['mio', K().full[0], K().full[1]]); say(yardNow(), ls); return; }
+    if (r === 'full') { ls.push(['mio', K().full[0], K().full[1]]); say(yardNow(), ls, again); return; }
     const [p, pz] = priceLine(id); ls.push(['mio', p, pz, { snd: 'coins' }]);
-    say(yardNow(), ls, () => (g.kind === 'kept' ? got(id) : toast(`おやつ ×${treats()}`, 2600)));
+    say(yardNow(), ls, () => { again(); if (g.kind === 'kept') got(id); else toast(`おやつ ×${treats()}`, 2600); });
   }
   // a good had, or the notebook given: gotItem's look (a WARE's only), its own — the burst, the sparkles, its picture, 獲得 and its name;
-  // a cat come home (2026-12-03, spec §8.2: at the harbour off 健二's boat): its face, 「(name)が 家族に なりました！」 and its Chinese. A tap
+  // a cat come home (2026-12-03, spec §8.2: at the harbour off 健二's boat): its face, 「(name)が 家族に なりました！」 and its Chinese — and
+  // under them, quieter, where it will live: 「うちの 庭で くらします。」 and its Chinese (TOWN.NK.adopt.lives; the screen review round 2). A tap
   // or 3.2 s shuts it
   const SPARKS = [[-120, -90, 0], [130, -70, 0.3], [-90, 80, 0.6], [110, 100, 0.15], [0, -150, 0.45], [-160, 10, 0.75], [160, 20, 0.9]];
   const BOOK = ['ねこ{手帳|てちょう}', '貓手帳'];
@@ -183,8 +194,9 @@ const NK = (() => {
   }
   function got(id) { const g = good(id), [ja, zh2] = g ? [g.ja, g.zh] : BOOK; popup('nk-got', `獲得${zh2}`, pic(id), `<span>獲得</span><b lang="ja">${ruby(ja)}</b><small>${esc(zh2)}</small>`); }
   function familyCard(cat) {
-    const [ja, zh2] = K().adopt.family, [nj, nz] = name(cat), line = [ja.replace('{N}', nj), zh2.replace('{N}', nz)];
-    popup('nk-family', line[1], face(cat), `<b lang="ja">${ruby(line[0])}</b><small>${esc(line[1])}</small>`);
+    const [ja, zh2] = K().adopt.family, [nj, nz] = name(cat), line = [ja.replace('{N}', nj), zh2.replace('{N}', nz)], [lj, lz] = K().adopt.lives;
+    popup('nk-family', `${line[1]}${lz}`, face(cat), `<b lang="ja">${ruby(line[0])}</b><small>${esc(line[1])}</small>
+      <p class="nk-lives" lang="ja">${ruby(lj)}</p><small class="nk-lives-zh" lang="zh-Hant">${esc(lz)}</small>`);
   }
 
   // ---- a cat come along as the hero leaves by boat (2026-12-03, Task 6: spec §8.2; NEKOBOND's leave, before 健二's 乗れ): 健二 sees it;
@@ -311,7 +323,7 @@ const NK = (() => {
     [A.yes, A.wait, A.later, ...Object.values(A.hero || {})].forEach((l) => l && add('hero', l[0]));
     if (A.kenji) add('kenji', A.kenji[0]);
   }
-  return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
+  return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, why, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
     stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, PAW, lines,
     adoptTalk, familyCard };   // a cat come along as the hero leaves by boat; one come home, its card (2026-12-03, spec §8.2)
 })();

@@ -164,7 +164,10 @@ def test_adoption_with_room(b):
     # §8.2: こてつ at 5 paws following; the boat tapped, 健二's 「かえるか？」, yes — 健二's 「その ねこ、ついて きたぞ。」 (R19), then みお's line for
     # こてつ and her question (the hero's yes and wait), each in its speaker's voice; yes: the hero's 「はい、いっしょに 帰ります。」, her goodbye to
     # こてつ, こてつ into the boat, 健二's 乗れ and the ride with こてつ aboard (the fade's picture); at the harbour the family card —
-    # こてつが 家族に なりました！, its Chinese, its face; NK.home() has it, and back on 猫島 it is not drawn and has no button
+    # こてつが 家族に なりました！, its Chinese, its face; NK.home() has it, and back on 猫島 it is not drawn and has no button. The screen review
+    # round 2 (item 4): under its Chinese, where it will live — 「うちの 庭で くらします。」 and 「牠會住在你家的院子。」 (TOWN.NK.adopt.lives, not
+    # said aloud), quieter than the name line (smaller); the whole card in sight on an SE upright and sideways (320 × 568, 568 × 320): its face,
+    # then its four lines in order under it, none over another nor over the face
     A = nk(b)
     r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ ko1: 5 });
       await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); await settled('ko1');
@@ -175,9 +178,11 @@ def test_adoption_with_room(b):
       const go1 = said(); await next();
       await until(() => y() && y().dataset.place === 'harbor', 8000); await until(() => document.querySelector('.got.nk-family'), 4000);
       const fam = document.querySelector('.got.nk-family'), famText = fam && text(fam.querySelector('.got-text b')), famZh = fam && text(fam.querySelector('.got-text small')), famFace = Boolean(fam && fam.querySelector('.got-art svg'));
+      const famLines = fam ? [...fam.querySelector('.got-text').children].map((e) => text(e)) : [], famSizes = fam ? [...fam.querySelector('.got-text').children].map((e) => parseFloat(getComputedStyle(e).fontSize)) : [];
       fam && fam.click(); await wait(400);
       const ride = caps.slice(), home = NK.home(); await land(12); const isle = { drawn: Boolean(part('ko1')), button: Boolean(btn('ko1')), others: Boolean(part('ko2')) };
-      return JSON.stringify({ asked, talk, picks, yes, take, adoptedThen, inBoat, go1, ride, famText, famZh, famFace, home, isle, spoken, errs }); })()"""))
+      const lives = TOWN.NK.adopt.lives, livesSaid = talkLines().some(([, ja]) => Boolean(lives) && ja === lives[0]);
+      return JSON.stringify({ asked, talk, picks, yes, take, adoptedThen, inBoat, go1, ride, famText, famZh, famFace, famLines, famSizes, lives, livesSaid, home, isle, spoken, errs }); })()"""))
     assert r['asked']['ja'] == 'かえるか？' and r['asked']['replies'][0].startswith('boat:'), r['asked']
     assert r['talk'] == [plain(A['kenji'][0]), plain(A['leave']['ko1'][0]), plain(A['ask'][0])], r['talk']   # 健二, then みお's for こてつ, then her question
     assert r['picks'] == ['adopt:' + plain(A['yes'][0]), 'wait:' + plain(A['wait'][0])], r['picks']
@@ -189,8 +194,29 @@ def test_adoption_with_room(b):
     assert abs(ib['at'][0] - (ib['boat'][0] - 24)) <= 2 and abs(ib['at'][1] - ib['boat'][1]) <= 4 and not ib['btn'], ib   # into the boat, no button on it
     assert r['go1'] == '乗れ。' and r['ride'][-1] == {'text': '⛵ 搭健二的船回みなと漁港', 'aboard': 'ko1', 'hero': True}, r['ride']   # the ride with it aboard, the hero with it
     assert r['famText'] == 'こてつが 家族に なりました！' and r['famZh'] == '虎鐵成為家人了！' and r['famFace'], r   # its family card
+    assert r['famLines'] == ['こてつが 家族に なりました！', '虎鐵成為家人了！', 'うちの 庭で くらします。', '牠會住在你家的院子。'], r['famLines']   # under its Chinese, its own Chinese under it
+    sz = r['famSizes']
+    assert len(sz) == 4 and abs(sz[2] - 15) <= 1 and abs(sz[3] - 13) <= 1 and sz[2] < sz[0], sz   # quieter than the name line: about 15 px, its Chinese 13
     assert r['home'] == ['ko1'] and r['isle'] == {'drawn': False, 'button': False, 'others': True}, r   # home; gone from the island
+    assert r.get('lives') == ['うちの {庭|にわ}で くらします。', '牠會住在你家的院子。'] and r['livesSaid'] is False, (r.get('lives'), r['livesSaid'])   # where it lives: not said aloud
     assert r['errs'] == [], r['errs']
+    # the whole card in sight on an SE upright and sideways: its face and its four lines inside the screen, the lines in order under the face,
+    # none over another nor over it; nothing to scroll sideways
+    fit = """(async () => { document.querySelectorAll('.got').forEach((g) => g.remove()); NK.familyCard('ko1'); await new Promise((q) => setTimeout(q, 900));
+      const c = document.querySelector('.got.nk-family'), R = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map((v) => Math.round(v * 10) / 10); };
+      const out = { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, face: R(c.querySelector('.got-art > svg')), lines: [...c.querySelector('.got-text').children].map(R) }; c.click(); return JSON.stringify(out); })()"""
+    sizes = [(320, 568), (568, 320)]
+    steps = [("nav", URL), ("wait", READY)]
+    for w, h in sizes:
+        steps += [("metrics", (w, h, True)), ("eval", fit)]
+    out = b.run(steps, timeout=60)
+    for (w, h), s in zip(sizes, out):
+        x = json.loads(s)
+        inside = lambda q: q[0] >= -0.5 and q[1] >= -0.5 and q[2] <= x['vw'] + 0.5 and q[3] <= x['vh'] + 0.5
+        assert x['vw'] == w and x['sw'] <= w and len(x['lines']) == 4, (w, h, x)
+        assert inside(x['face']) and all(inside(q) for q in x['lines']), (w, h, 'in sight', x)
+        assert x['face'][3] <= x['lines'][0][1] + 0.5, (w, h, 'its lines under its face, clear of it', x)
+        assert all(x['lines'][i][3] <= x['lines'][i + 1][1] + 0.5 for i in range(3)), (w, h, 'its lines in order, none over another', x)
 
 def test_adoption_wait(b):
     # §8.2: the hero's 「もう 少し 待って ください。」 — みお's 「わかりました。また 来て あげて くださいね。」, こてつ sits on the quay as the boat
