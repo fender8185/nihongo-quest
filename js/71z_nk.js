@@ -180,23 +180,23 @@ const NK = (() => {
   // a good had, or the notebook given: gotItem's look (a WARE's only), its own — the burst, the sparkles, its picture, 獲得 and its name;
   // a cat come home (2026-12-03, spec §8.2: at the harbour off 健二's boat): its face, 「(name)が 家族に なりました！」 and its Chinese — and
   // under them, quieter, where it will live: 「うちの 庭で くらします。」 and its Chinese (TOWN.NK.adopt.lives; the screen review round 2). A tap
-  // or 3.2 s shuts it
+  // or 3.2 s shuts it (ms) — the family card's four lines 5 s
   const SPARKS = [[-120, -90, 0], [130, -70, 0.3], [-90, 80, 0.6], [110, 100, 0.15], [0, -150, 0.45], [-160, 10, 0.75], [160, 20, 0.9]];
   const BOOK = ['ねこ{手帳|てちょう}', '貓手帳'];
-  function popup(cls, label, art, words) {
+  function popup(cls, label, art, words, ms = 3200) {
     document.querySelectorAll('.got').forEach((x) => x.remove());
     const el = document.createElement('div'); el.className = `got ${cls}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', label);
     el.innerHTML = `<div class="got-burst" aria-hidden="true"></div><div class="got-art">${art}</div>${SPARKS.map(([x, y, d]) => `<i class="got-spark" style="--x:${x}px;--y:${y}px;--w:${d}s"></i>`).join('')}
       <div class="got-text">${words}</div>`;
     document.body.appendChild(el); playSfx('up');
     let gone = false; const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 260); };
-    el.addEventListener('click', close); setTimeout(close, 3200);
+    el.addEventListener('click', close); setTimeout(close, ms);
   }
   function got(id) { const g = good(id), [ja, zh2] = g ? [g.ja, g.zh] : BOOK; popup('nk-got', `獲得${zh2}`, pic(id), `<span>獲得</span><b lang="ja">${ruby(ja)}</b><small>${esc(zh2)}</small>`); }
   function familyCard(cat) {
     const [ja, zh2] = K().adopt.family, [nj, nz] = name(cat), line = [ja.replace('{N}', nj), zh2.replace('{N}', nz)], [lj, lz] = K().adopt.lives;
     popup('nk-family', `${line[1]}${lz}`, face(cat), `<b lang="ja">${ruby(line[0])}</b><small>${esc(line[1])}</small>
-      <p class="nk-lives" lang="ja">${ruby(lj)}</p><small class="nk-lives-zh" lang="zh-Hant">${esc(lz)}</small>`);
+      <p class="nk-lives" lang="ja">${ruby(lj)}</p><small class="nk-lives-zh" lang="zh-Hant">${esc(lz)}</small>`, 5000);
   }
 
   // ---- a cat come along as the hero leaves by boat (2026-12-03, Task 6: spec §8.2; NEKOBOND's leave, before 健二's 乗れ): 健二 sees it;

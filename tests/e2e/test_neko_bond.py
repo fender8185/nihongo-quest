@@ -58,7 +58,7 @@ FRESH = """state.stage = 'main'; state.kanaKnown = true; state.introSeen = true;
   const leave = async (via = 'boat') => { spoken.length = 0;
     if (via === 'boat') press(btn('fune')); else press(y().querySelector('.npc[data-npc="kenji"]'));
     await until(() => card(), 8000); await wait(60); const asked = { ja: said(), replies: replies() }; await pick('boat'); await next(); return asked; };
-  // at the harbour with a cat come home: its family card up (over whatever comes next, till a tap or 3.2 s) — seen and tapped shut
+  // at the harbour with a cat come home: its family card up (over whatever comes next, till a tap or 5 s) — seen and tapped shut
   const ashore = async () => { await until(() => y() && y().dataset.place === 'harbor', 8000); const c = await until(() => document.querySelector('.got.nk-family'), 4000);
     if (c) { c.click(); await until(() => !document.querySelector('.got.nk-family'), 2000); } return Boolean(c); };
   """
@@ -217,6 +217,13 @@ def test_adoption_with_room(b):
         assert inside(x['face']) and all(inside(q) for q in x['lines']), (w, h, 'in sight', x)
         assert x['face'][3] <= x['lines'][0][1] + 0.5, (w, h, 'its lines under its face, clear of it', x)
         assert all(x['lines'][i][3] <= x['lines'][i + 1][1] + 0.5 for i in range(3)), (w, h, 'its lines in order, none over another', x)
+    # its four lines get time to be read (the screen review, round 2): still up at 4.5 s, shut by itself by 5.6 s (a 獲得 popup: 3.2 s)
+    stay = """(async () => { document.querySelectorAll('.got').forEach((g) => g.remove()); const at = (ms) => new Promise((q) => setTimeout(q, ms));
+      NK.familyCard('ko1'); await at(4500); const up = Boolean(document.querySelector('.got.nk-family:not(.out)')); await at(1100);
+      const gone = !document.querySelector('.got.nk-family'); NK.familyCard('ko1'); await at(300); document.querySelector('.got.nk-family').click(); await at(400);
+      return JSON.stringify({ up, gone, tapped: !document.querySelector('.got.nk-family') }); })()"""
+    x = json.loads(b.run([("nav", URL), ("wait", READY), ("eval", stay)], timeout=60)[-1])
+    assert x == {'up': True, 'gone': True, 'tapped': True}, x
 
 def test_adoption_wait(b):
     # §8.2: the hero's 「もう 少し 待って ください。」 — みお's 「わかりました。また 来て あげて くださいね。」, こてつ sits on the quay as the boat
