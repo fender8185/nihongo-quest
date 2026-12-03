@@ -52,6 +52,7 @@ const NADE_ART = (() => {
   // its back as touched (spec §1.4, C3): over its shoulder and down its side, on our left as seen — an ellipse [x, y, rx, ry, turn] fitted
   // inside each body's outline, 3 units in from it all round (the other side its mirror); on its back, its sides by the belly
   const BACK = { round: [106, 360, 28, 60, 30], chubby: [98, 360, 34, 64, 30], slim: [116, 368, 24, 52, 15], fluffy: [104, 360, 28, 64, 30], belly: [108, 354, 30, 60, 15] };
+  const HALO = { round: [180, 360, 122, 74], chubby: [180, 358, 136, 78], slim: [180, 362, 104, 72], fluffy: [180, 360, 130, 76], belly: [180, 356, 118, 84] };   // its fur puffed: round each body
   const HEADS = {
     round: 'M180 128 C238 128 282 162 286 210 L297 230 L285 236 L294 256 L277 263 C263 290 222 308 180 308 C138 308 97 290 83 263 L66 256 L75 236 L63 230 L74 210 C78 162 122 128 180 128 Z',
     jowl: 'M180 132 C238 132 280 162 286 208 L303 231 L290 238 L301 259 L282 268 C268 299 224 314 180 314 C136 314 92 299 78 268 L59 259 L70 238 L57 231 L74 208 C80 162 122 132 180 132 Z',
@@ -76,17 +77,35 @@ const NADE_ART = (() => {
   };
   const TAIL_UP = 'M276 372 C330 350 340 290 314 260 C306 250 293 254 297 265', TAIL_THUMP = 'M286 400 C310 404 326 408 332 414';
   const BELLY_TAIL = { sway: 'M232 414 C270 420 316 416 338 398', up: 'M250 410 C292 396 316 366 312 334', thump: 'M236 412 C270 418 300 420 322 416' }, BELLY_STUB = 'M236 420 C256 424 270 420 276 412';
-  const GRAB = { loaf: [180, 350], belly: [180, 300] };   // where clamped paws hold what they grab
+  const GRAB = { loaf: [180, 350], belly: [180, 300], crouch: [180, 362] };   // where clamped paws hold what they grab (crouched: under its chin)
   // ---- the goods it is with (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §6.1), a grown cat's size (a
   // kitten's about its feet, KB): a cardboard box — its front x0–x1 from its rim down to the ground, its open top back to bx0–bx1 at back —
   // as it fits one (box, boxhide) or as it is too small for みかん (stuck: its sides bowed out by her); a 座布団, sat on at CUSHION_TOP ----
   const BOXES = { box: { x0: 56, x1: 304, rim: 320, bx0: 72, bx1: 288, back: 298 }, stuck: { x0: 92, x1: 268, rim: 348, bx0: 104, bx1: 256, back: 332 } };
+  // the bell ball (as ねこの会's picture: red, its shade, a yellow stripe, a gold bell tied on with a ribbon), about 0 0 — on the floor its bell
+  // up on our right (BALL), in a mouth hanging under it (BALL_HUNG)
+  const BELL = (x, y) => `<circle cx="${x}" cy="${y}" r="4.7" fill="#e6c23a" stroke="#9a7a1a" stroke-width="1"/><path d="M${f1(x - 2.4)} ${f1(y + 1.2)} h4.8" stroke="#9a7a1a" stroke-width="1.1"/><circle cx="${x}" cy="${f1(y + 2.8)}" r=".9" fill="#9a7a1a"/>`;
+  const BALL_BODY = '<circle r="13" fill="#e2574c" stroke="#8a2a24" stroke-width="2"/><path d="M-11.1 6.4 A13 13 0 0 0 12 5 A15.4 15.4 0 0 1 -11.1 6.4 Z" fill="#b8403a"/>'
+    + '<path d="M-12.6 -2.4 Q0 3.5 12.8 -2.9" stroke="#f6d04a" stroke-width="2.8" fill="none"/><path d="M-8.4 -7.1 A9.4 9.4 0 0 1 -1.9 -11.8" stroke="#fff" stroke-opacity=".6" stroke-width="2.1" fill="none" stroke-linecap="round"/>';
+  const BALL = BALL_BODY + '<path d="M8.3 -9.6 Q11.8 -11.6 13.5 -14.3" stroke="#d0453c" stroke-width="1.9" fill="none"/>' + BELL(15.1, -16.8);
+  const BALL_HUNG = BALL_BODY + '<path d="M9 9.4 Q11 13 10.4 16" stroke="#d0453c" stroke-width="1.9" fill="none"/>' + BELL(10.4, 20.6);
   const CUSHION_TOP = 406, kbY = (y) => 428 + 0.7 * (y - 428), khY = (y) => 352 + 0.86 * (y - 308);   // a kitten's feet's (KB) and head's (KH) scale, upright
   // the whole cat's shift up onto the cushion (lift), its head's down into the box (sink: as it peeks its ears and eyes over the rim, else
   // its ears' tips alone) — stage units, read by the drawing and the zones alike (R16)
   const liftOf = (lk, pose) => (pose === 'zabuton' ? Math.round(((lk.kitten ? kbY(CUSHION_TOP) : CUSHION_TOP) - 428) * 10) / 10 : 0);
   const rimOf = (lk) => (lk.kitten ? kbY(BOXES.box.rim) : BOXES.box.rim);   // the box's rim on the stage
+  // ---- crouched to pounce (the teaser): its head DROP lower (a kitten's KD), its body squat about its feet (SQUAT), its front paws flat and
+  // apart; its rump up behind its head, over its ears' tips, its tail up off it (rumpOf: stage units) ----
+  const DROP = 36, KD = 31, SQUAT = 'translate(180 428) scale(1.06 .8) translate(-180 -428)', squat = ([x, y, rx, ry, ...m]) => [180 + 1.06 * (x - 180), 428 + 0.8 * (y - 428), rx * 1.06, ry * 0.8, ...m];
+  function rumpOf(lk) {
+    const k = lk.kitten ? 0.74 : 1, tip = 168 - 70 * (lk.bigEars ? 1.12 : 1), ear = lk.kitten ? khY(tip) + KD : tip + DROP;   // its ears' tips, crouched
+    const top = ear - 30 * k, rx = 96 * k, ry = 58 * k, cy = top + ry, x = 180 + rx * 0.6, y = cy - ry * 0.74;
+    const tail = lk.tail === 'stub' ? `M${f1(x)} ${f1(y)} C${f1(x + 8)} ${f1(y - 10)} ${f1(x + 14)} ${f1(y - 22)} ${f1(x + 10)} ${f1(y - 32)}`
+      : `M${f1(x)} ${f1(y)} C${f1(x + 30 * k)} ${f1(y - 28 * k)} ${f1(x + 4 * k)} ${f1(y - 62 * k)} ${f1(x + 26 * k)} ${f1(y - 94 * k)} C${f1(x + 32 * k)} ${f1(y - 102 * k)} ${f1(x + 44 * k)} ${f1(y - 98 * k)} ${f1(x + 38 * k)} ${f1(y - 86 * k)}`;
+    return { cx: 180, cy, rx, ry, top, tail, w: (TAILS[lk.tail || 'wrap'].w || 0) * (lk.kitten ? 0.8 : 1), bob: lk.tail === 'bob' ? [x - 2, y - 6] : null };
+  }
   function sinkOf(lk, st) {
+    if (st.pose === 'crouch') return lk.kitten ? KD : DROP;
     if (st.pose !== 'boxhide') return 0;
     const rim = rimOf(lk), hy = (y) => (lk.kitten ? khY(y) : y);   // its eyes' foot, its ears' tips (as drawn: a kitten's bigger eyes, big ears)
     return Math.round((st.peek ? rim - 3 - hy(214 + 24 * (lk.kitten ? 1.16 : 1)) : rim - 24 - hy(168 - 70 * (lk.bigEars ? 1.12 : 1))) * 10) / 10;
@@ -98,6 +117,7 @@ const NADE_ART = (() => {
   // the tail as it is held now: its type's path for what it does (on its back, out along the ground), its width, behind the body or round its
   // front; a bobtail's pom-pom spot instead of a path
   function tailOf(lk, st) {
+    if (st.pose === 'crouch') { const R = rumpOf(lk); return R.bob ? { bob: R.bob, back: true, w: 0, stage: true } : { d: R.tail, w: R.w, back: true, stage: true }; }   // up off its rump (stage units)
     const T = TAILS[lk.tail || 'wrap'], k = st.tail, belly = st.pose === 'belly';
     if (lk.tail === 'bob') return { bob: belly ? [262, 412] : k === 'up' ? [300, 372] : [298, 398], back: !belly, w: T.w };
     return { d: belly ? (lk.tail === 'stub' ? BELLY_STUB : BELLY_TAIL[k]) : T[k] || (k === 'up' ? TAIL_UP : k === 'thump' ? TAIL_THUMP : T.sway), w: T.w, back: !belly && (k === 'up' || (k === 'sway' && Boolean(T.back))) };
@@ -106,10 +126,15 @@ const NADE_ART = (() => {
   // up: CSS presses them in turn), one turned up showing its pads (up: on our left as seen; upR: on our right, the one touched), a swat out
   // at the finger, both clamped (grab) on what they hold — each { leg: its path from the body, mitt: [x, y, turn, rx, ry] (its top) or pads:
   // [x, y, turn, r] (turned up), stripes: a tabby's on that leg, hit: where a finger finds it, if not at its middle }; on its back its hind
-  // feet up too (pads, not touched); lw: the legs' width; paw / pad: the touched shapes' size; knead: the two marks by kneading paws
+  // feet up too (pads, not touched); lw: the legs' width; paw / pad: the touched shapes' size; knead: the two marks by kneading paws.
+  // (2026-12-03) Both up as it pounces, its pads at us (pounce: its legs no longer than a paw turned up); crouched, flat on the ground and
+  // apart, or clamped under its chin (grab: on the teaser's feathers)
+  const POUNCE = [{ leg: 'M152 372 L130 322', pads: [126, 312, -14, 25] }, { leg: 'M208 372 L230 322', pads: [234, 312, 14, 25] }];
   function pawsOf(lk, pose, paws) {
     const [pa, pb] = lk.polite ? [158, 202] : [146, 214], rx = lk.polite ? 22 : 25;
     if (pose === 'boxhide') return { lw: 34, paw: [26, 17], pad: 27, knead: [], hind: [], front: [] };   // down in its box: none in sight
+    if (pose === 'crouch') return { lw: 34, paw: [27, 15], pad: 25, knead: [], hind: [], front: paws === 'pounce' ? POUNCE
+      : paws === 'grab' ? [{ leg: `M${pa} 414 L164 372`, mitt: [164, 362, 34, 22, 15] }, { leg: `M${pb} 414 L196 372`, mitt: [196, 362, -34, 22, 15] }] : [{ mitt: [pa - 18, 421, 0, rx + 2] }, { mitt: [pb + 18, 421, 0, rx + 2] }] };
     if (BOXES[pose]) {   // in a box (or stuck in one): its front paws over the rim, at rest or kneading on it
       const y = BOXES[pose].rim + 6, [qa, qb] = pose === 'stuck' ? [134, 226] : lk.polite ? [128, 232] : [118, 242], k = paws === 'knead';
       return { lw: 34, paw: [26, 17], pad: 27, knead: [qa - 30, y - 8, qb + 30, y - 16], hind: [], front: [{ mitt: [qa, y + (k ? 4 : 0), 0, lk.polite ? 22 : 24] }, { mitt: [qb, y - (k ? 6 : 0), 0, lk.polite ? 22 : 24] }] };
@@ -120,7 +145,8 @@ const NADE_ART = (() => {
       up: [{ leg: 'M144 370 L102 340', stripes: 'M114.6 359 L123.4 346.4 M128.6 368 L137.4 355.4', pads: [88, 330, 0, 27], hit: [88, 332] }, { mitt: [pb, 418, 0, rx] }],
       upR: [{ mitt: [pa, 418, 0, rx] }, { leg: 'M216 370 L258 340', stripes: 'M245.4 359 L236.6 346.4 M231.4 368 L222.6 355.4', pads: [272, 330, 0, 27], hit: [272, 332] }],
       swat: [{ mitt: [pa, 418, 0, rx] }, { leg: 'M206 396 L258 334', mitt: [266, 324, -40, 24, 16] }],
-      grab: [{ leg: `M${pa} 410 L164 356`, mitt: [162, 348, 34, 22, 15] }, { leg: `M${pb} 410 L196 356`, mitt: [198, 348, -34, 22, 15] }]
+      grab: [{ leg: `M${pa} 410 L164 356`, mitt: [162, 348, 34, 22, 15] }, { leg: `M${pb} 410 L196 356`, mitt: [198, 348, -34, 22, 15] }],
+      pounce: POUNCE
     }[paws] };
     return { lw: 30, paw: [22, 16], pad: 25, knead: [112, 296, 248, 308], hind: [{ leg: 'M110 414 L84 384', pads: [74, 372, -30, 22], sole: 1 }, { leg: 'M250 414 L276 384', pads: [286, 372, 30, 22], sole: 1 }], front: {
       rest: [{ leg: 'M120 300 L136 318', mitt: [138, 322, 20, 21, 14] }, { leg: 'M240 300 L224 318', mitt: [222, 322, -20, 21, 14] }],
@@ -128,22 +154,25 @@ const NADE_ART = (() => {
       up: [{ leg: 'M120 300 L100 278', pads: [92, 268, -20, 24] }, { leg: 'M240 300 L224 318', mitt: [222, 322, -20, 21, 14] }],
       upR: [{ leg: 'M120 300 L136 318', mitt: [138, 322, 20, 21, 14] }, { leg: 'M240 300 L260 278', pads: [268, 268, 20, 24] }],
       swat: [{ leg: 'M120 300 L136 318', mitt: [138, 322, 20, 21, 14] }, { leg: 'M240 300 L282 280', mitt: [292, 276, -60, 21, 14] }],
-      grab: [{ leg: 'M122 300 L164 304', mitt: [166, 302, 50, 20, 14] }, { leg: 'M238 300 L196 304', mitt: [194, 302, -50, 20, 14] }]
+      grab: [{ leg: 'M122 300 L164 304', mitt: [166, 302, 50, 20, 14] }, { leg: 'M238 300 L196 304', mitt: [194, 302, -50, 20, 14] }],
+      pounce: [{ leg: 'M120 300 L100 278', pads: [92, 268, -20, 24] }, { leg: 'M240 300 L260 278', pads: [268, 268, 20, 24] }]
     }[paws] };
   }
 
   // ======== what is drawn: a state ({ pose, eyes, mouth, ears, tail, paws, tilt, look, chin, press, blush }) with the look's own at rest
   // ('rest' or none: its own eyes, mouth and ears; tilt: toward the finger, ±8°, on its own; look: its pupils, ±5) ========
-  // (pose, 2026-12-03: in a box, down in one — peek: its eyes up over the rim —, stuck in one, on the 座布団)
+  // (pose, 2026-12-03: in a box, down in one — peek: its eyes up over the rim —, stuck in one, on the 座布団, crouched to pounce — its eyes
+  // wide whatever else they would be —; mouth: a ball in it; paws: both up, pouncing; fur: puffed, startled)
   const STATES = {
-    pose: ['loaf', 'belly', 'box', 'boxhide', 'stuck', 'zabuton'], eyes: ['open', 'wide', 'half', 'side', 'squint', 'shut', 'blink'], mouth: ['w', 'meow', 'smile', 'blep', 'lick', 'bite', 'pout', 'yawn'],
-    ears: ['up', 'soft', 'flat', 'flickL', 'flickR'], tail: ['sway', 'up', 'thump'], paws: ['rest', 'knead', 'up', 'upR', 'swat', 'grab']
+    pose: ['loaf', 'belly', 'box', 'boxhide', 'stuck', 'zabuton', 'crouch'], eyes: ['open', 'wide', 'half', 'side', 'squint', 'shut', 'blink'], mouth: ['w', 'meow', 'smile', 'blep', 'lick', 'bite', 'pout', 'yawn', 'ball'],
+    ears: ['up', 'soft', 'flat', 'flickL', 'flickR'], tail: ['sway', 'up', 'thump'], paws: ['rest', 'knead', 'up', 'upR', 'swat', 'grab', 'pounce'], fur: ['flat', 'puff']
   };
   function resolve(id, s = {}) {
-    const lk = (LOOKS[id] || {}).lk || {}, own = (v, d, ok) => (v === undefined || v === null || v === 'rest' || !ok.includes(v) ? d : v);
+    const lk = (LOOKS[id] || {}).lk || {}, own = (v, d, ok) => (v === undefined || v === null || v === 'rest' || !ok.includes(v) ? d : v), pose = STATES.pose.includes(s.pose) ? s.pose : 'loaf';
     const look = lk.look || (s.look ? s.look.map((v) => clamp(v, -5, 5)) : [0, 0]);   // its own glance (ぎん's, to the side), else after the finger
-    return { pose: STATES.pose.includes(s.pose) ? s.pose : 'loaf', eyes: own(s.eyes, lk.eyes || 'open', STATES.eyes), mouth: own(s.mouth, lk.mouth || 'w', STATES.mouth), ears: own(s.ears, lk.ears || 'up', STATES.ears),
-      tail: own(s.tail, 'sway', STATES.tail), paws: own(s.paws, 'rest', STATES.paws), tilt: clamp(Number(s.tilt) || 0, -8, 8), look, chin: Boolean(s.chin), press: Boolean(s.press), blush: Boolean(s.blush), peek: Boolean(s.peek) };
+    return { pose, eyes: pose === 'crouch' ? 'wide' : own(s.eyes, lk.eyes || 'open', STATES.eyes), mouth: own(s.mouth, lk.mouth || 'w', STATES.mouth), ears: own(s.ears, lk.ears || 'up', STATES.ears),
+      tail: own(s.tail, 'sway', STATES.tail), paws: own(s.paws, 'rest', STATES.paws), tilt: clamp(Number(s.tilt) || 0, -8, 8), look, chin: Boolean(s.chin), press: Boolean(s.press), blush: Boolean(s.blush), peek: Boolean(s.peek),
+      fur: s.fur === 'puff' ? 'puff' : 'flat' };
   }
   // the head's whole turn: its own (ぶち's, ぎん's), toward the finger, and on its back a little to one side
   const turnOf = (lk, st) => (lk.tilt || 0) + st.tilt + (st.pose === 'belly' ? -10 : 0);
@@ -157,13 +186,15 @@ const NADE_ART = (() => {
     const P = {};
     P.shadow = `<ellipse cx="180" cy="${lk.towel ? 431 : 428}" rx="${lk.kitten ? 94 : belly ? 140 : lk.towel ? 150 : 132}" ry="${lk.kitten ? 9 : lk.towel ? 8 : 11}" fill="#4a3a2a" opacity=".16"/>`;
     P.towel = lk.towel ? `<g class="nade-towel"><rect x="34" y="408" width="292" height="28" rx="10" fill="#f7f3ea" stroke="#b9ae9c" stroke-width="2"/>${S('M42 417 H318 M42 428 H318', '#ddd4c4', 1.6)}${S('M40 422.5 H320', '#7a9cc8', 3.6)}${S('M288 410 v24', '#ddd4c4', 2)}</g>` : '';
-    // the tail: by its type and what it does; up behind the body, or round its front (the bobtail's pom-pom low behind its haunch: C15)
+    // the tail: by its type and what it does; up behind the body, or round its front (the bobtail's pom-pom low behind its haunch: C15);
+    // its fur puffed (2026-12-03: ビクッ), a third thicker again and ragged
+    const pf = st.fur === 'puff';
     const tailArt = () => {
       const t = tailOf(lk, st), k = st.tail;
-      if (t.bob) { const c = co.p ? co.p[0] : tailC, [bx, by] = t.bob, ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]];
-        return { back: t.back, root: [bx - 10, by], art: ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r + 2.2}" fill="${L}"/>`).join('') + ps.map(([dx, dy, r]) => `<circle cx="${bx + dx}" cy="${by + dy}" r="${r}" fill="${c}"/>`).join('') + thumpAt(k, bx + 18, by + 16) }; }
-      const d = t.d, wd = t.w;
-      let g = S(d, L, wd + 5) + S(d, tailC, wd);
+      if (t.bob) { const c = co.p ? co.p[0] : tailC, [bx, by] = t.bob, z = pf ? 1.3 : 1, ps = [[0, 0, 15], [11, -8, 9], [12, 7, 9], [-3, -13, 8], [2, 13, 8]].map(([dx, dy, r]) => [f1(bx + dx * z), f1(by + dy * z), r * z]);
+        return { back: t.back, root: [bx - 10, by], art: ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${f1(r + 2.2)}" fill="${L}"/>`).join('') + ps.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${f1(r)}" fill="${c}"/>`).join('') + thumpAt(k, bx + 18, by + 16) }; }
+      const d = t.d, wd = t.w * (pf ? 1.7 : 1);
+      let g = (pf ? `<path d="${d}" fill="none" stroke="${L}" stroke-width="${f1(wd + 13)}" stroke-dasharray="2.6 3.4"/>` : '') + S(d, L, wd + 5) + S(d, tailC, wd);
       if (tm) g += `<path d="${d}" pathLength="100" fill="none" stroke="${tm}" stroke-width="${wd}" stroke-dasharray="6 9"/>`;
       if (co.crown) g += `<path d="${d}" pathLength="100" fill="none" stroke="${co.p[0]}" stroke-width="${wd}" stroke-linecap="round" stroke-dasharray="20 80" stroke-dashoffset="20"/>`;   // its tip grey, nothing at its root
       if (lk.tail === 'plume' && k === 'sway' && !belly) g += S('M336 300 l9 -3 M337 318 l10 1 M330 338 l9 5 M322 262 l8 -6', L, 2.4);
@@ -171,8 +202,20 @@ const NADE_ART = (() => {
       return { back: t.back, art: g + thumpAt(k, xy[xy.length - 2], xy[xy.length - 1]), root: xy.slice(0, 2) };
     };
     const thumpAt = (k, x, y) => (k === 'thump' ? S(`M${f1(x - 16)} ${f1(y - 14)} l-9 -6 M${f1(x)} ${f1(y - 19)} v-10 M${f1(x + 16)} ${f1(y - 14)} l8 -6`, ink, 2.8, 'opacity=".5"') : '');
-    const tl = tailArt();
-    P.tailB = tl.back ? tl.art : ''; P.tailF = tl.back ? '' : tl.art; P.root = tl.root;
+    const tl = tailArt(), crouch = st.pose === 'crouch';
+    P.tailB = tl.back && !crouch ? tl.art : ''; P.tailF = tl.back ? '' : tl.art; P.root = tl.root;
+    // its fur puffed: a ring of tufts behind its body (as it sits or lies) and behind its head, a shade bigger than each
+    const halo = ([cx, cy, rx, ry], a0, a1, n) => { const p = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180, r = i % 2 ? 1 : 1.14; p.push(`${f1(cx + Math.cos(a) * rx * r)} ${f1(cy + Math.sin(a) * ry * r)}`); }
+      return `<path d="M${p.join(' L')} Z" fill="${fur}" stroke="${L}" stroke-width="2.4" stroke-linejoin="round"/>`; };
+    P.puffB = pf ? halo(HALO[belly ? 'belly' : lk.body || 'round'], 168, 372, 28) : '';
+    P.puffH = pf ? halo([180, 220, { jowl: 132, slim: 116, fluffy: 142 }[lk.head] || 126, lk.head === 'fluffy' ? 112 : 100], 140, 400, 34) : '';
+    // crouched: its rump up behind its head (its fur, a patch, a tabby's stripes) and its tail up off it — stage units, over its crown —,
+    // wiggled as one (フリフリ: CSS) about the rump's foot
+    P.rump = '';
+    if (crouch) { const R = rumpOf(lk), e = `cx="${R.cx}" cy="${f1(R.cy)}" rx="${f1(R.rx)}" ry="${f1(R.ry)}"`, sw = f1(6.4 * R.rx / 88), x = (a) => f1(R.cx + R.rx * a), y = (a) => f1(R.top + R.ry * a);
+      const coat = (co.p ? `<ellipse cx="${x(0.5)}" cy="${y(0.36)}" rx="${f1(R.rx * 0.5)}" ry="${f1(R.ry * 0.56)}" fill="${co.p[0]}"/>` : '') + (co.m ? S(`M${x(-0.45)} ${y(0.08)} q${f1(-R.rx * 0.06)} ${f1(R.ry * 0.3)} 0 ${f1(R.ry * 0.6)} M${R.cx} ${y(0)} v${f1(R.ry * 0.64)} M${x(0.45)} ${y(0.08)} q${f1(R.rx * 0.06)} ${f1(R.ry * 0.3)} 0 ${f1(R.ry * 0.6)}`, co.m, sw) : '');
+      P.rump = `<g class="nade-rump" style="transform-origin:${R.cx}px ${f1(R.cy + R.ry)}px">${pf ? halo([R.cx, R.cy, R.rx, R.ry], 160, 380, 18) : ''}<defs><clipPath id="u${u}"><ellipse ${e}/></clipPath></defs><ellipse ${e} fill="${fur}"/>`
+        + `<g clip-path="url(#u${u})">${coat}</g><ellipse ${e} fill="none" stroke="${L}" stroke-width="2.6"/><g class="nade-tail" style="transform-origin:${f1(tl.root[0])}px ${f1(tl.root[1])}px">${tl.art}</g></g>`; }
     // the body: a loaf seen from the front (on its back: from above), its markings, a bib, the chest's white heart
     const BD = belly ? BODY.belly : BODY[lk.body || 'round'];
     let bm = '';
@@ -240,7 +283,8 @@ const NADE_ART = (() => {
       meow: '<path d="M167 261 Q180 258 193 261 Q190 282 180 284 Q170 282 167 261 Z" fill="#8a3438"/><path d="M173 276 Q180 271 187 276 Q185 283 180 283 Q175 283 173 276 Z" fill="#f08a96"/>',
       lick: `<path d="M180 264 Q177 282 189 283 Q198 282 194 268 Q187 270 180 264 Z" fill="#f08a96" stroke="#c8606e" stroke-width="1.4"/>${S('M186 271 Q188 277 191 279', '#c8606e', 1.2)}${W}`,
       bite: '<path d="M164 260 Q180 256 196 260 Q192 285 180 287 Q168 285 164 260 Z" fill="#8a3438"/><path d="M172 279 Q180 274 188 279 Q186 286 180 286 Q174 286 172 279 Z" fill="#f08a96"/><path d="M168 261 L171.6 273 L175 260.4 Z M185 260.4 L188.4 273 L192 261 Z" fill="#fffdf8"/>',
-      yawn: '<path d="M160 258 Q180 251 200 258 Q200 302 180 306 Q160 302 160 258 Z" fill="#8a3438"/><path d="M167 291 Q180 281 193 291 Q191 304 180 304 Q169 304 167 291 Z" fill="#f08a96"/><path d="M164 259 L167.6 270 L171 258.2 Z M189 258.2 L192.4 270 L196 259 Z" fill="#fffdf8"/>' };
+      yawn: '<path d="M160 258 Q180 251 200 258 Q200 302 180 306 Q160 302 160 258 Z" fill="#8a3438"/><path d="M167 291 Q180 281 193 291 Q191 304 180 304 Q169 304 167 291 Z" fill="#f08a96"/><path d="M164 259 L167.6 270 L171 258.2 Z M189 258.2 L192.4 270 L196 259 Z" fill="#fffdf8"/>',
+      ball: `<path d="M160 259 Q180 254 200 259 Q198 292 180 296 Q162 292 160 259 Z" fill="#8a3438"/><g transform="translate(180 279) scale(1.05)">${BALL_HUNG}</g><path d="M165 260 L168.6 271 L172 259.4 Z M188 259.4 L191.4 271 L195 260 Z" fill="#fffdf8"/>` };
     P.mouth = `<path d="M171 244 Q180 240 189 244 Q186 253 180 255 Q174 253 171 244 Z" fill="${co.dark ? '#c98896' : '#ee8f98'}"/>${S('M180 255 V262', ink, 2.6)}${MOUTH[st.mouth]}`;
     P.whiskers = `<path d="M122 250 L72 240 M122 257 L70 258 M124 264 L76 275 M238 250 L288 240 M238 257 L290 258 M236 264 L284 275" stroke="${co.dark ? '#ece6dc' : '#8a7868'}" stroke-opacity="${co.dark ? 0.85 : 0.6}" stroke-width="1.8" stroke-linecap="round"/>`;
     const bo = st.blush || lk.rosy ? (co.dark ? 0.42 : 0.66) : (co.dark ? 0.16 : 0.26);
@@ -286,10 +330,17 @@ const NADE_ART = (() => {
       + S('M174 406 l12 8 M186 406 l-12 8', gold, 2.2) + '</g>'; })();
   const SWEAT = '<path d="M270 132 q10 14 0 22 q-10 -8 0 -22 Z M294 160 q7 10 0 16 q-7 -6 0 -16 Z" fill="#a8d4ee" stroke="#5a9ac0" stroke-width="1.6"/>';   // stuck: a drop or two by its head
   // a good as drawn on the stage by itself (NADE_GOODS: the box set down beside the cat, the cushion in front of it): a grown cat's size,
-  // else this kitten's (id)
+  // else this kitten's (id); the ball about 0 0, one size for all
   function prop(name, id) {
+    if (name === 'ball') return BALL;
     const s = name === 'hako' ? (({ behind, front }) => behind + front)(boxArt('box')) : name === 'zabuton' ? CUSHION : '';
     return s && id && LOOKS[id] && LOOKS[id].lk.kitten ? `<g transform="${KB}">${s}</g>` : s;
+  }
+  // a tuft of its fur off the brush (ふわふわ), about 0 0: its coat's colours by turns (i) — its fur, a patch's, its stripes'; a black coat's
+  // with a sheen and a light rim, to be seen on it
+  function tuft(id, i = 0) {
+    const co = (LOOKS[id] || LOOKS.shiro).co, cs = [co.dark ? shade(co.c, 0.22) : co.c].concat(co.p || [], co.m ? [co.m] : []), line = co.dark ? '#d6d0e0' : lineOf(co);
+    return `<path d="M-12 4.5 Q-15 -6 -6 -9 Q-1.5 -16.5 6 -10.5 Q15 -10.5 13.5 0 Q18 7.5 7.5 9 Q1.5 13.5 -4.5 9 Q-12 12 -12 4.5 Z" fill="${cs[i % cs.length]}" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"/>${S('M-4.5 0 q4.5 -4.5 9 -1.5', line, 1.3, 'opacity=".55"')}`;
   }
   // the whole cat: its parts in their groups (the card redraws one alone, CSS moves them) — nade-fig (the purr's shake), nade-body (its
   // breath), nade-tail (its sway), nade-head (its turn: the transform tilt() gives) with nade-ears, nade-eyes, nade-mouth, nade-blush and
@@ -297,21 +348,25 @@ const NADE_ART = (() => {
   // With a good (2026-12-03): in its box, the box behind it, its shoulders in the open top, the box's face over the rest of it and its head
   // and paws over the rim (no tail); down in it, its head cut at the rim and behind the face; stuck in one too small, all of it there and the
   // box's face over its middle, its sides bulging past it, a drop or two of sweat; on the 座布団, the cushion under it and all of it lifted.
-  // ゆず's towel stays where it lies in its loaf, on the ground under the good (the review: not stacked on the cushion)
+  // ゆず's towel stays where it lies in its loaf, on the ground under the good (the review: not stacked on the cushion). Crouched (the
+  // teaser): its rump and its tail behind it all, its body squat, its head and what it wears at its neck down. Its fur puffed: a ring of
+  // tufts behind its body (not in a box) and one behind its head (in the head's group: it turns with it)
   function cat(id, state = {}, uid) {
     if (!LOOKS[id]) return '';
     const { P, st, lk, u } = build(id, state, uid), kb = (s) => (lk.kitten && s ? `<g transform="${KB}">${s}</g>` : s);
     const face = `<g class="nade-blush">${P.blush}</g>${P.maro}<g class="nade-eyes">${P.eyes}</g><g class="nade-mouth">${P.mouth}</g><g class="nade-whiskers">${P.whiskers}</g>`;
     const root = `style="transform-origin:${P.root[0]}px ${P.root[1]}px"`, body = `<g class="nade-body">${P.body}</g>`;
-    const head = `<g class="nade-head" transform="${headT(lk, st)}"><g class="nade-ears">${P.ears}</g>${P.skull}${st.chin ? `<g transform="translate(0 -12)">${face}</g>${P.chin}` : face}${P.ahoge}</g>`;
+    const head = `<g class="nade-head" transform="${headT(lk, st)}">${P.puffH}<g class="nade-ears">${P.ears}</g>${P.skull}${st.chin ? `<g transform="translate(0 -12)">${face}</g>${P.chin}` : face}${P.ahoge}</g>`;
     const paws = kb(`<g class="nade-paws">${P.paws}</g>`), purr = `<g class="nade-purr">${P.purr}</g>`, p = st.pose;
+    if (p === 'crouch') { const d = sinkOf(lk, st);   // its rump behind it all; its body squat; what it wears at its neck down with its head
+      return `<g class="nade-fig">${P.shadow}${kb(P.towel)}${P.rump}${kb(`<g transform="${SQUAT}">${P.puffB}${body}</g>`)}${d && P.neck ? `<g transform="translate(0 ${f1(d)})">${P.neck}</g>` : P.neck}${head}${paws}${purr}</g>`; }
     if (p === 'boxhide' || BOXES[p]) {
       const B = boxArt(p === 'stuck' ? 'stuck' : 'box'), { x0, x1, rim, bx0, bx1, back } = BOXES.box, under = kb(P.towel);
       if (p === 'boxhide') return `<g class="nade-fig"><defs><clipPath id="r${u}"><rect width="360" height="${f1(rimOf(lk))}"/></clipPath></defs>${under}${kb(B.behind)}<g clip-path="url(#r${u})">${head}</g>${kb(B.front)}${purr}</g>`;
       if (p === 'stuck') return `<g class="nade-fig">${under}${kb(B.behind + body)}${P.neck}${kb(B.front)}${head}${paws}${SWEAT}${purr}</g>`;
       return `<g class="nade-fig">${under}${kb(`${B.behind}<defs><clipPath id="o${u}"><path d="M${x0} ${rim} L${bx0} ${back} H${bx1} L${x1} ${rim} Z"/></clipPath></defs><g clip-path="url(#o${u})">${body}</g>`)}${P.neck}${kb(B.front)}${head}${paws}${purr}</g>`;
     }
-    const lift = liftOf(lk, p), on = p === 'zabuton', all = `${P.shadow}${on ? '' : kb(P.towel)}${kb(`<g class="nade-tail nade-tail-b" ${root}>${P.tailB}</g>${body}<g class="nade-tail nade-tail-f" ${root}>${P.tailF}</g>`)}${P.neck}
+    const lift = liftOf(lk, p), on = p === 'zabuton', all = `${P.shadow}${on ? '' : kb(P.towel)}${kb(`<g class="nade-tail nade-tail-b" ${root}>${P.tailB}</g>${P.puffB}${body}<g class="nade-tail nade-tail-f" ${root}>${P.tailF}</g>`)}${P.neck}
       ${head}
       ${paws}${purr}`;
     return `<g class="nade-fig">${on ? kb(P.towel) + kb(CUSHION) : ''}${lift ? `<g transform="translate(0 ${f1(lift)})">${all}</g>` : all}</g>`;
@@ -354,7 +409,7 @@ const NADE_ART = (() => {
   // it; the body's: the chest (its bib), the back (over the shoulders and down its sides, inside its outline: BACK), the front paws' tops,
   // the pads (one turned up), the belly (on its back), the tail as it is held
   // (2026-12-03: all of it lifted onto the 座布団; in a box only its head's parts, down in one as it peeks its crown and ears, none while
-  // it is down out of sight)
+  // it is down out of sight; crouched, its head's parts down, its chest and back squat, its tail up off its rump)
   function zones(id, state = {}) {
     if (!LOOKS[id]) return {};
     const { lk } = LOOKS[id], st = resolve(id, state), belly = st.pose === 'belly', kit = Boolean(lk.kitten), lift = liftOf(lk, st.pose), sink = sinkOf(lk, st);
@@ -369,16 +424,19 @@ const NADE_ART = (() => {
     };
     if (st.pose === 'boxhide') return st.peek ? { head: Z.head, ear: Z.ear } : {};
     if (BOXES[st.pose]) return Z;
-    if (!belly) Z.chest = [B([180, 358, 34, 42, 0])]; else Z.belly = [B([180, 362, 62, 54, 0])];
+    const SQ = st.pose === 'crouch' ? squat : (z) => z;   // crouched: its body squat (its chest and back with it)
+    if (!belly) Z.chest = [B(SQ([180, 358, 34, 42, 0]))]; else Z.belly = [B([180, 362, 62, 54, 0])];
     const [bx, by, brx, bry, ba] = BACK[belly ? 'belly' : lk.body || 'round'];
-    Z.back = [B([bx, by, brx, bry, ba, 'L']), B([360 - bx, by, brx, bry, -ba, 'R'])];
+    Z.back = [B(SQ([bx, by, brx, bry, ba, 'L'])), B(SQ([360 - bx, by, brx, bry, -ba, 'R']))];
     const PW = pawsOf(lk, st.pose, st.paws), at = (e, xy) => { const [x, y] = e.hit || xy; return [x, y, x < 180 ? 'L' : 'R']; };
     Z.paw = PW.front.filter((e) => e.mitt).map((e) => { const [x, y, s] = at(e, e.mitt); return B([x, y, PW.paw[0], PW.paw[1], 0, s]); });
     Z.pads = PW.front.filter((e) => e.pads).map((e) => { const [x, y, s] = at(e, e.pads); return B([x, y, PW.pad, PW.pad, 0, s]); });
-    const tl = tailOf(lk, st);
-    Z.tail = tl.bob ? [B([tl.bob[0] + 4, tl.bob[1], 22, 22, 0])] : along(tl.d, tl.w).map(B);
+    const tl = tailOf(lk, st), TB = tl.stage ? r1 : B;   // crouched: its tail up off its rump, in stage units
+    Z.tail = tl.bob ? [TB([tl.bob[0] + 4, tl.bob[1], 22, 22, 0])] : along(tl.d, tl.w).map(TB);
     return Z;
   }
+  // within reach of its paws (a finger held still by a kitten, the teaser's feathers): 80 units of a front paw at rest, as it is drawn now
+  const reach = (id, state, [x, y]) => (zones(id, Object.assign({}, state, { paws: 'rest' })).paw || []).some(([px, py]) => Math.hypot(x - px, y - py) <= 80);
   const ORDER = ['pads', 'nose', 'ear', 'chin', 'cheek', 'head', 'paw', 'tail', 'chest', 'belly', 'back'];   // the first whose shape holds a point: the small ones first
   // a box as drawn on the head (its whole turn, a kitten's head): [x0, y0, x1, y1] — the face's (face), the head's middle and its size
   // [x, y, r] (head); where clamped paws hold what they grab [x, y] (grab)
@@ -408,7 +466,7 @@ const NADE_ART = (() => {
     return [box(DOME[hd]), box(JAW[hd]), face(id, state), ear('L'), ear('R')].concat(hd === 'fluffy' ? [box(RUFF_BOX)] : [], lk.ahoge ? [box(AHOGE)] : []);
   }
   function head(id, state = {}) { if (!LOOKS[id]) return null; const [x0, y0, x1, y1] = corners(id, state, [100, 136, 260, 296]); return [(x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2 * 1.4]; }
-  function grab(id, state = {}) { if (!LOOKS[id]) return null; const { lk } = LOOKS[id], st = resolve(id, state), [x, y] = GRAB[st.pose === 'belly' ? 'belly' : 'loaf'], d = liftOf(lk, st.pose); return lk.kitten ? [180 + 0.7 * (x - 180), 428 + 0.7 * (y - 428) + d] : [x, y + d]; }
+  function grab(id, state = {}) { if (!LOOKS[id]) return null; const { lk } = LOOKS[id], st = resolve(id, state), [x, y] = GRAB[st.pose] || GRAB.loaf, d = liftOf(lk, st.pose); return lk.kitten ? [180 + 0.7 * (x - 180), 428 + 0.7 * (y - 428) + d] : [x, y + d]; }
   const tilt = (id, state = {}) => (LOOKS[id] ? headT(LOOKS[id].lk, resolve(id, state)) : '');
 
   // ======== where it is: the place behind it (0 to its ledge, E) and what it sits on (E–440), by day or by night (body --day; night:
@@ -457,5 +515,5 @@ const NADE_ART = (() => {
     return `<g class="nade-bg"${night === undefined ? '' : ` style="--day:${night ? 0 : 1}"`}>${B.back()}${B.front}</g>`;
   }
 
-  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, face, headBoxes, head, grab, tilt, bg, prop, PLACES: Object.keys(BG) };
+  return { LOOKS, STATES, ORDER, HEART, resolve, cat, part, look, zones, reach, face, headBoxes, head, grab, tilt, bg, prop, tuft, PLACES: Object.keys(BG) };
 })();

@@ -555,8 +555,11 @@ def test_head_strokes_raise_a_sweet_cats_mood_through_its_answers(b):
         assert abs(n['purr'] - max(0, (n['mood'] - 30) / 70)) <= 0.05, st   # the purr's level follows the mood
         if n['mood'] > 30: assert n['purr'] > 0, st
         assert n['eyes'] == ('squint' if n['hearts'] >= 2 else 'half' if n['hearts'] >= 1 else 'open') or (n['eyes'] == 'blink' and n['hearts'] >= 3), st   # by the marks reached (from 70 a slow blink now and then)
+        assert (n['pose'] == 'belly') == (n['hearts'] == 5 and n['mood'] >= 95), st   # on its back only at its roll (95: its fifth heart), never before it
     assert [st['after']['mood'] for st in r['steps'][:7]] == [32, 44, 53, 59, 65, 71, 77], r['steps'][:7]   # half of it past 50
-    assert r['rolled']['pose'] == 'belly' and r['rolled']['hearts'] == 5 and all(st['after']['pose'] == 'loaf' for st in r['steps']), r['rolled']   # on its back at its roll, the fifth heart
+    # the loop strokes till it is on its back: its roll, waiting its turn (1.5 s after the 85's), rises in the wait between two strokes or in
+    # the stroke after its time is up — whichever comes first (the race that made this flaky: Task 4) — so every step but the last is in its loaf
+    assert r['rolled']['pose'] == 'belly' and r['rolled']['hearts'] == 5 and all(st['after']['pose'] == 'loaf' for st in r['steps'][:-1]), r['rolled']   # on its back at its roll, the fifth heart
     keys = [k for k in r['keys'] if k in ('goro', 'fumi', 'suri', 'goron')]
     assert keys == ['goro', 'fumi', 'suri', 'goron'], r['keys']   # its answers, once each, in turn
     assert r['hearts'] and r['hearts'][0] >= 50 and min(r['hearts']) >= 45, r['hearts']   # hearts from 50 up (and on till under 45)
@@ -994,9 +997,6 @@ def test_purr_vibrates_where_supported(b):
 
 # what each pop is for (spec §1.6): what the cat is at as it rises (NADE.now() then; cause: what the test did; kick, walk: the card's
 # kick and walk-off going on)
-# the pops the goods' plays will make that have no play yet (2026-12-03, spec §6.1; events.js has them; the teaser's, the brush's and the
-# ball's come in Task 4): not yet in POP_CAUSE
-GOODS_POPS = {'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'korokoro', 'paku', 'poto', 'biku'}
 POP_CAUSE = {
     'goro': lambda e: e['mood'] >= 30, 'uttori': lambda e: e['chin'] and e['cause'] == 'chin', 'fumi': lambda e: e['paws'] == 'knead',
     'suri': lambda e: e['mood'] >= 85 or e['id'] == 'hai', 'goron': lambda e: e['pose'] == 'belly',
@@ -1006,14 +1006,22 @@ POP_CAUSE = {
     'keri': lambda e: e['kick'], 'patan': lambda e: e['tail'] == 'thump', 'fuwaa': lambda e: e['mouth'] == 'yawn', 'suya': lambda e: e['eyes'] == 'shut' and e['asleep'],
     'tsun': lambda e: e['id'] == 'hai' and e['eyes'] == 'shut', 'pui': lambda e: e['leaving'] and not e['walk'], 'suta': lambda e: e['leaving'] and e['walk'],
     'nya': lambda e: e['id'] in ('mike', 'minato') and e['mouth'] == 'meow', 'mya': lambda e: e['id'] in ('ko1', 'ko2', 'ko3') and e['mouth'] == 'meow',
-    'koten': lambda e: e['id'] == 'ko3' and e['cause'] == 'touch', 'chirin': lambda e: e['id'] == 'kominkan' and e['cause'] == 'strokes',
-    'nuku': lambda e: e['id'] == 'sento' and e['cause'] == 'open', 'fuwa': lambda e: e['id'] == 'shiro' and e['cause'] == 'strokes',
+    'koten': lambda e: (e['id'] == 'ko3' and e['cause'] == 'touch') or (e['id'] == 'ko1' and e['cause'] == 'teaser' and e['pose'] == 'belly'),   # ぶち's tilt; こてつ flopped (Task 4)
+    'chirin': lambda e: (e['id'] == 'kominkan' and e['cause'] == 'strokes') or e['cause'] == 'ball',   # ちゃちゃ's bell; the ball batted (Task 4)
+    'nuku': lambda e: e['id'] == 'sento' and e['cause'] == 'open', 'fuwa': lambda e: (e['id'] == 'shiro' and e['cause'] == 'strokes') or e['cause'] == 'brush',   # おもち's fur; the brush's tufts
     # the goods' (2026-12-03, spec §6.1): the treat licked (its tongue out), licked up, the finger moved off mid-lick; the box looked at (its
     # eyes wide), hopped into, sat in; あずき peeking up out of it; みかん stuck in it
     'perope': lambda e: e['cause'] == 'treat' and e['mouth'] == 'lick', 'perori': lambda e: e['cause'] == 'treat' and e['mouth'] == 'lick',
     'kyoton': lambda e: e['cause'] == 'treat' and e['mouth'] != 'lick', 'jiito': lambda e: e['cause'] == 'box' and e['eyes'] == 'wide',
     'pyon': lambda e: e['cause'] == 'box' and e['pose'] in ('box', 'boxhide', 'stuck'), 'suppori': lambda e: e['cause'] == 'box' and e['pose'] == 'box',
-    'hyokko': lambda e: e['id'] == 'ko2' and e['pose'] == 'boxhide' and e['peek'], 'mugyu': lambda e: e['id'] == 'chatora' and e['pose'] == 'stuck'}
+    'hyokko': lambda e: e['id'] == 'ko2' and e['pose'] == 'boxhide' and e['peek'], 'mugyu': lambda e: e['id'] == 'chatora' and e['pose'] == 'stuck',
+    # Task 4's: the teaser — crouched (its rump wiggling), its paws up as it springs, missed (crouched again, its paws down), its paws on the
+    # feathers, nibbling them; the ball — thrown, in クロ's mouth, dropped at the foot, おもち's fur puffed
+    'furi': lambda e: e['cause'] == 'teaser' and e['pose'] == 'crouch', 'shu': lambda e: e['cause'] == 'teaser' and e['paws'] == 'pounce',
+    'suka': lambda e: e['cause'] == 'teaser' and e['pose'] == 'crouch' and e['paws'] == 'rest', 'pashi': lambda e: e['cause'] == 'teaser' and e['paws'] == 'grab',
+    'kapukapu': lambda e: e['cause'] == 'teaser' and e['mouth'] == 'bite', 'korokoro': lambda e: e['cause'] == 'ball',
+    'paku': lambda e: e['cause'] == 'ball' and e['mouth'] == 'ball', 'poto': lambda e: e['cause'] == 'ball' and e['id'] == 'kuro' and e['mouth'] != 'ball',
+    'biku': lambda e: e['cause'] == 'ball' and e['fur'] == 'puff'}
 
 def test_each_pop_fires_for_its_cause(b):
     # spec §1.6: every pop of the card's, each for its cause, as a learner brings it about (pointer events on the stage; NADE.run('mood') only
@@ -1026,7 +1034,8 @@ def test_each_pop_fires_for_its_cause(b):
     # not as its tail or its paw is touched: a thump or a nip then); チリン, ちゃちゃ's bell (with its sound); ぬくぬく, ゆず as it opens
     # (beside its すやすや, not over it); ふわふわ, おもち's head and back. The goods' (2026-12-03, Task 3): the treat by the mouth — くんくん,
     # ペロペロ, きょとん (the finger moved mid-lick), ペロリ, and みかん's ゴロン after it —; the box — じーっ, ぴょん, すっぽり, あずき's ひょこっ,
-    # みかん's ムギュッ
+    # みかん's ムギュッ. Task 4's: the teaser wiggled in reach of the paws — フリフリ, シュッ, then スカッ (pulled away as it springs) or パシッ and
+    # カプカプ; こてつ's こてん after five —; the brush's ふわふわ; the ball — コロコロ, チリン (ぶち), クロ's パクッ and ポトッ, おもち's ビクッ
     r = json.loads(ev(b, "(async () => { " + PETTING + """ const log = [], R0 = Math.random, snd = spy(); let cause = '';
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.nodeType !== 1 || !e.dataset || !e.dataset.pop) return; const g = document.querySelector('.nade-cat'), q = e.getBoundingClientRect();
         log.push(Object.assign({ key: e.dataset.pop, cause, kick: g.classList.contains('nade-kick'), walk: g.classList.contains('nade-leave'), box: [q.left, q.top, q.right, q.bottom] }, NADE.now())); }))).observe(document.body, { childList: true, subtree: true });
@@ -1054,8 +1063,19 @@ def test_each_pop_fires_for_its_cause(b):
       await lick('kuro', 'nekojima', 16, true); await lick('chatora', 'nekojima', 20);
       const box = async (id, h, key) => { await open(id, 'nekojima', h); cause = 'box'; NADE.run('goods', 'take', 'hako'); await until(() => log.some((x) => x.key === key && x.id === id), 4000); await wait(20); };
       await box('kuro', 16, 'suppori'); await box('ko2', 16, 'hyokko'); await box('chatora', 20, 'mugyu');
+      ['jarashi', 'brush', 'ball'].forEach((g) => { state.neko.goods[g] = todayStr(); }); saveState();
+      const tease = async (id, enough, pull) => { await open(id, 'nekojima', 16); cause = 'teaser'; NADE.run('goods', 'take', 'jarashi'); const f = [180, 300]; P('pointerdown', ...toC(f));
+        const w = document.querySelector('.nade-goods .nade-wand'), off = [+w.dataset.x - f[0], +w.dataset.y - f[1]], to = (p) => P('pointermove', ...toC([p[0] - off[0], p[1] - off[1]]));
+        if (pull) new MutationObserver((ms, o) => { if (log.some((x) => x.key === 'shu' && x.id === id)) { o.disconnect(); to([36, 96]); } }).observe(document.querySelector('.nade-pops'), { childList: true });
+        for (let i = 0; i < 500 && !enough(); i++) { to([180 + (i % 2 ? 7 : -7), 398]); await wait(20); } P('pointerup', ...toC(f)); await wait(20); };
+      await tease('kuro', () => log.some((x) => x.key === 'suka'), true); await tease('kuro', () => log.some((x) => x.key === 'kapukapu'));
+      await tease('ko1', () => log.some((x) => x.key === 'koten' && x.id === 'ko1'));
+      await open('kuro', 'nekojima', 16); cause = 'brush'; NADE.run('goods', 'take', 'brush'); stroke('back', 1); await wait(20);
+      const roll = async (id, key) => { await open(id, 'nekojima', 16); cause = 'ball'; NADE.run('goods', 'take', 'ball'); const t = toC([290, 412]); P('pointerdown', ...t); P('pointerup', ...t);
+        await until(() => log.some((x) => x.key === key && x.id === id), 4000); await wait(20); };
+      await roll('ko3', 'chirin'); await roll('kuro', 'poto'); await roll('shiro', 'biku');
       NADE.close('route'); return JSON.stringify({ log, bell, keys: Object.keys(TOWN.NADE.pop) }); })()"""))
-    assert sorted(POP_CAUSE) == sorted(set(r['keys']) - GOODS_POPS), sorted(set(r['keys']) - GOODS_POPS ^ set(POP_CAUSE))   # every pop of TOWN.NADE has its cause here, but the goods' (the plays of the goods in the card come in their own task)
+    assert sorted(POP_CAUSE) == sorted(r['keys']), sorted(set(r['keys']) ^ set(POP_CAUSE))   # every pop of TOWN.NADE has its cause here
     seen = {}
     for e in r['log']:
         seen.setdefault(e['key'], []).append(e)

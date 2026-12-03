@@ -654,6 +654,18 @@ body:has(> .nade-scene) .toast { visibility: hidden; }   /* a toast while it is 
 .nade-goods .nade-prop { transform-box: fill-box; transform-origin: 50% 100%; animation: nadePropIn .3s ease-out; } @keyframes nadePropIn { from { scale: .6; opacity: 0; } }
 .nade-goods .nade-prop.nade-kicked { animation: nadeKicked .6s ease-in forwards; } @keyframes nadeKicked { to { translate: 240px -40px; rotate: 30deg; opacity: 0; } }
 .nade-cat.nade-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeHop .45s ease-out; } @keyframes nadeHop { from { translate: 0 -28px; scale: .94 1.06; } 55% { translate: 0 3px; scale: 1.05 .95; } }
+/* the teaser, the brush and the ball (Task 4): crouched, its rump and its tail wiggled (フリフリ: about the rump's foot, its own transform-
+   origin), a spring as it pounces (シュッ); the brush's tufts float up and off; the ball rolls to where it is (from --nade-dx/dy, spinning its
+   way, at the card's pace), the cat dashing at it (--nade-cx) and home again; おもち's start (ビクッ) — none of it with motion reduced */
+.nade-cat.nade-furi .nade-rump { transform-box: view-box; animation: nadeFuri .15s ease-in-out 4 alternate; } @keyframes nadeFuri { from { rotate: -6deg; } to { rotate: 6deg; } }
+.nade-cat.nade-furi .nade-rump .nade-tail { animation: nadeFuriTail .15s ease-in-out 4 alternate; } @keyframes nadeFuriTail { from { rotate: -12deg; } to { rotate: 12deg; } }
+.nade-cat.nade-leap { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeLeap .4s ease-out; } @keyframes nadeLeap { 40% { translate: 0 -22px; scale: .96 1.05; } 80% { translate: 0 2px; scale: 1.03 .97; } }
+.nade-goods .nade-tuft { animation: nadeTuft 1.2s ease-out forwards; } @keyframes nadeTuft { to { opacity: 0; translate: var(--nade-tx, 0px) -44px; } }
+.nade-goods .nade-ball.nade-rolls { animation: nadeBallRoll var(--nade-roll, .6s) ease-out; } @keyframes nadeBallRoll { from { translate: var(--nade-dx, 0px) var(--nade-dy, 0px); } }
+.nade-goods .nade-ball-in { transform-box: fill-box; transform-origin: 50% 50%; } .nade-goods .nade-rolls .nade-ball-in { animation: nadeBallSpin var(--nade-roll, .6s) ease-out; } @keyframes nadeBallSpin { from { rotate: var(--nade-spin, 0deg); } }
+.nade-cat.nade-dash { animation: nadeDash .35s ease-out forwards; } @keyframes nadeDash { 45% { translate: calc(var(--nade-cx, 0px) * .5) -14px; } to { translate: var(--nade-cx, 0px) 0; } }
+.nade-cat.nade-home { animation: nadeHome .4s ease-in-out; } @keyframes nadeHome { from { translate: var(--nade-cx, 0px) 0; } }
+.nade-cat.nade-biku { transform-box: fill-box; transform-origin: 50% 100%; animation: nadeBiku .4s ease-out; } @keyframes nadeBiku { 30% { translate: 0 -16px; scale: 1.04 .97; } }
 .mc-had { margin-left: 6px; padding: 0 4px; border: 1.5px solid #c8392f; border-radius: 50%; font-style: normal; font-size: 11px; color: #c8392f; vertical-align: 3px; }
 .mc-top { margin-left: auto; display: flex; align-items: center; gap: 10px; } .mc-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .mc-purse .yen-i { width: 20px; height: 20px; }
 .mc-none { margin: 0 0 8px; font-size: 13px; color: var(--fg-3); }

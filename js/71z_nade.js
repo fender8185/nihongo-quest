@@ -79,10 +79,10 @@ const NADE = (() => {
   function set(k, v) {
     if (!cur || cur.st[k] === v) return;
     if (k === 'pose') { const was = free(); pose(v); if (!was && free() && !cur.st.leaving) marks(); return; }   // out of a box, off a cushion: its marks caught up (its roll)
-    cur.st[k] = v; if (k === 'tail' || k === 'chin' || k === 'peek') pose(cur.st.pose); else redo(k === 'press' ? 'paws' : k);
+    cur.st[k] = v; if (['tail', 'chin', 'peek', 'fur'].includes(k)) pose(cur.st.pose); else redo(k === 'press' ? 'paws' : k);
   }
-  const free = () => ['loaf', 'belly'].includes(cur.st.pose);   // on the ground, free to roll: not in a box nor on a cushion
-  // on its back or in its loaf — or with a good (NADE_GOODS: in a box, down in one, stuck in one, on the 座布団) — drawn anew whole (the full
+  const free = () => ['loaf', 'belly'].includes(cur.st.pose);   // on the ground, free to roll: not in a box, on a cushion nor crouched
+  // on its back or in its loaf — or with a good (NADE_GOODS: in a box, down in one, stuck in one, on the 座布団, crouched) — drawn anew whole (the full
   // purr is its belly's: gone with a change of pose)
   function pose(p) { if (!cur || !NADE_ART.STATES.pose.includes(p)) return; if (p !== cur.st.pose) cur.full = false; cur.st.pose = p; const g = catG(); g.innerHTML = NADE_ART.cat(cur.id, cur.st, cur.uid + (++uidN)); name(g); }
   const eyes_ = (s) => set('eyes', s), ears_ = (s) => set('ears', s), mouth_ = (s) => set('mouth', s), tail_ = (s) => set('tail', s), paws_ = (s) => set('paws', s);
@@ -227,10 +227,10 @@ const NADE = (() => {
     if ((me.cat.char === 'chatty' || me.kit) && (k === 50 || k === 70 || k === 85)) meow();
   }
   // what shows, from the mood's marks, and what a moment holds (fx: a reaction's eyes, ears, mouth, tail, paws, chin); at rest its own
-  // (rest); a sleeper woken, or drowsy, its eyes half shut; from 70 its paws kneading when nothing else holds them — ふみふみ as it starts
-  // (not again for a kneading taken up again within 6 s)
+  // (rest); a sleeper woken, or drowsy, its eyes half shut; from 70 its paws kneading when nothing else holds them and it is not crouched
+  // (the teaser) — ふみふみ as it starts (not again for a kneading taken up again within 6 s)
   function look() {
-    const me = cur, on = me.on, fx = me.fx, knead = !fx.paws && Boolean(on[70]);
+    const me = cur, on = me.on, fx = me.fx, knead = !fx.paws && Boolean(on[70]) && me.st.pose !== 'crouch';
     eyes_(fx.eyes || (me.asleep ? 'shut' : on[50] ? 'squint' : on[30] || me.woke ? 'half' : 'rest'));
     ears_(fx.ears || 'rest'); mouth_(fx.mouth || 'rest'); tail_(fx.tail || 'sway'); paws_(fx.paws || (knead ? 'knead' : 'rest')); set('chin', Boolean(fx.chin)); set('blush', Boolean(on[50]));
     if (knead && !me.kneads && ready('fumi', 6000)) { const p = (zones().paw || [])[0]; pop('fumi', p ? [p[0], p[1]] : atHead(-60, 40)); }
@@ -298,12 +298,12 @@ const NADE = (() => {
   function kick() { const g = catG(); g.classList.remove('nade-kick'); void g.getBoundingClientRect(); g.classList.add('nade-kick'); pop('keri', atHead(-60, 60)); after(900, () => g.classList.remove('nade-kick'), 'kick'); }
 
   // ======== what it does as it is touched ========
-  // a stroke on a part (k: the back's with the fur 1.5, against it a half): its gain by the cat's character, half past 50; then a tick in the
-  // hand while it purrs, ちゃちゃ's bell, おもち's fur, its chin up in bliss; ぎん counts them (run)
+  // a stroke on a part (k: the back's with the fur 1.5, against it a half — with the brush out, against it a dislike: NADE_GOODS.brushed, its
+  // tufts with it): its gain by the cat's character, half past 50; then a tick in the hand while it purrs, ちゃちゃ's bell, おもち's fur, its chin up in bliss; ぎん counts them (run)
   function stroke(zone, k = 1) {
     const me = cur, like = likes(me.ch, zone);
     if (me.busy || me.asleep || me.st.leaving) return;
-    if (like === 'disliked') { dislike(zone, me.lastAt); return; }
+    if (like === 'disliked' || NADE_GOODS.brushed(zone, k, me.lastAt) === 'against') { dislike(zone, me.lastAt); return; }
     me.strokes++;
     if (me.cat.char === 'tsundere' && run()) return;
     setMood(raise(((like === 'liked' && me.ch.like) || GAIN[like]) * k));
@@ -419,7 +419,7 @@ const NADE = (() => {
   const onBelly = () => { const p = cur.ptr; if (p && p.zone === 'belly' && cur.st.pose === 'belly') after(1200, bellyHold, 'belly'); };   // the finger still on it: waited on again
   // the finger held still: a kitten stares at it (wide eyes) and, 0.7 s on, pounces if it is within reach of its paws — its paws clamp it,
   // カプッ — and again while it stays so; from 85 any cat licks a finger resting on its chin or nose (ペロッ), now and then
-  const reach = () => { const me = cur, p = me.ptr; return Boolean(p && p.in && !me.busy && !me.st.leaving && (NADE_ART.zones(me.id, Object.assign({}, me.st, { paws: 'rest' })).paw || []).some(([x, y]) => Math.hypot(p.at[0] - x, p.at[1] - y) <= 80)); };
+  const reach = () => { const me = cur, p = me.ptr; return Boolean(p && p.in && !me.busy && !me.st.leaving && NADE_ART.reach(me.id, me.st, p.at)); };   // (the teaser's feathers too: NADE_GOODS)
   function still() {
     const me = cur;
     if (me.kit) { if (me.fx.eyes === 'wide' && !me.busy) { delete me.fx.eyes; look(); } after(300, () => { if (reach()) hold('eyes', 'wide', 1600); }, 'stare'); }
@@ -632,7 +632,7 @@ const NADE = (() => {
     if (how === 'left') { if (me.id === 'hai') answer(cat, 'nj-away', 4200); again(); }
   }
   const now = () => { if (!cur) return null; const r = NADE_ART.resolve(cur.id, cur.st);
-    return { id: cur.id, mood: cur.st.mood, pose: r.pose, peek: r.peek, eyes: r.eyes, ears: r.ears, mouth: r.mouth, tail: r.tail, paws: r.paws, chin: r.chin, press: r.press, look: r.look, tilt: cur.st.tilt,
+    return { id: cur.id, mood: cur.st.mood, pose: r.pose, peek: r.peek, eyes: r.eyes, ears: r.ears, mouth: r.mouth, tail: r.tail, paws: r.paws, fur: r.fur, chin: r.chin, press: r.press, look: r.look, tilt: cur.st.tilt,
       leaving: cur.st.leaving, asleep: cur.asleep, purr: cur.st.purr, hearts: MARKS.filter((k) => cur.on[k]).length, strokes: cur.strokes }; };
   // a part's middle on the screen as it is drawn now (tests: where to touch)
   function spot(zone) { if (!cur) return null; const z = (zones()[zone] || [])[0]; return z ? clientXY(z[0], z[1]) : null; }
