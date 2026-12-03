@@ -526,8 +526,8 @@ const NADE = (() => {
     if (e.pointerType === 'mouse' && !(e.buttons & 1)) { lift(); return; }
     track(stageXY(e.clientX, e.clientY));
   }
-  function lift(e) {
-    if (NADE_GOODS.held() && NADE_GOODS.up(e ? stageXY(e.clientX, e.clientY) : null, e)) return;
+  function lift(e, goods) {   // (goods: let go of by NADE_GOODS itself — kit.drop: not handed back to it)
+    if (!goods && NADE_GOODS.held() && NADE_GOODS.up(e ? stageXY(e.clientX, e.clientY) : null, e)) return;
     const me = cur, p = me && me.ptr; if (!p || (e && e.pointerId !== p.id)) return;
     if (p.zone === 'belly') stop('belly');
     me.ptr = null; me.full = false; stop('still'); stop('stare'); set('press', false);
@@ -538,14 +538,14 @@ const NADE = (() => {
   // ======== the goods (2026-12-03, docs/superpowers/specs/2026-12-03-nekojima-shop-adoption-design.md §6.1, §10a): NADE_GOODS (js/71z_nade_
   // goods.js) plays them with this kit of the card's — its state, parts, words, mood (through raise: its marks answer), timers, eyes, its head
   // turned (turnHead), a roll, a kick, all of its purr (R15: as a loved belly's, a tick in the hand where it may), a sleeper woken or put to
-  // sleep —, each a no-op once the card is gone; headBox: the face's box as drawn now (the mouth's area: NADE_ART.face), not the whole head;
+  // sleep, the finger it pets with let go of (drop) —, each a no-op once the card is gone; headBox: the face's box as drawn now (NADE_ART.face);
   // headParts: the head's parts' names; played: a play's mood (§4.3: its 最愛 +20, liked +10, its dislike −10; the treat +15, +25 its 最愛)
   // and what that finds out (NK) ========
   function kitOf(me) {
     const on = (f) => (...a) => (cur === me ? f(...a) : undefined), id = me.id;
     return { id, ch: me.ch, stage: me.stage, layer: me.svg.querySelector('.nade-goods'), still: me.still, headParts: HEAD, st: () => me.st, T, set: on(set), hold: on(hold), pop: on(pop), label: on(label),
       after: on(after), stop: on(stop), ready: on(ready), zoneAt: on((at) => zoneAt(at)), headBox: on(() => NADE_ART.face(id, me.st)), follow: on(follow), turn: on(turnHead), roll: on(roll), kick: on(kick),
-      purr: on(() => { me.full = true; purr(); buzz(); }), mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep),
+      purr: on(() => { me.full = true; purr(); buzz(); }), mood: on((d) => setMood(d > 0 ? raise(d) : me.st.mood + d)), asleep: () => me.asleep, wake: on((at) => { if (me.asleep) wake(at); }), sleep: on(sleep), drop: on(() => lift(null, true)),
       played: on((g, how) => { const fav = (NK.CATS[id] || {}).fav === g; setMood(how === 'hate' ? me.st.mood - 10 : raise(g === 'oyatsu' ? (fav ? 25 : 15) : fav ? 20 : 10)); NK.tried(id, g); if (how === 'hate') NK.found(id, 'hate'); else if (fav) NK.found(id, 'fav'); }) };
   }
   // asleep again (on the 座布団): its eyes shut, すやすや up till a touch wakes it

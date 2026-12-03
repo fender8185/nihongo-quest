@@ -368,7 +368,7 @@ test('健二\'s boat (FERRY): its lines are checked as an event\'s, who sails wa
 // and the kinds — each well-formed: every kanji marked with a reading in kana (nothing of a mark left over), a word past the first unit
 // glossed, its Chinese there, no 〜 in the Japanese
 const NADE_NAMES = ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'];
-const NADE_POPS = ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku'];
+const NADE_POPS = ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku', 'flop'];
 const NADE_PARTS = ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail'];
 test('嚕貓 v2 (NADE): names, pops and parts are unvoiced text, well-formed — kanji marked, readings in kana, Chinese there, no 〜; every one there; no say', () => {
   const of = (ks, l) => Object.fromEntries(ks.map((k) => [k, l]));

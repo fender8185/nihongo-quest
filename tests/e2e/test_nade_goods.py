@@ -276,7 +276,9 @@ def test_the_zabuton(b):
 
 def test_a_walk_off_leaves_the_good(b):
     # the review (Important 1): a cat walking off in a good's pose steps out of it first — ぎん stroked a fifth time in a row in its box (its
-    # 最愛), and on the cushion: in its loaf as it goes, no box nor cushion drawn in the cat walking off (to its end), the good back in the tray
+    # 最愛), and on the cushion: in its loaf as it goes, no box nor cushion drawn in the cat walking off (to its end), the good back in the tray.
+    # Task 4's fix round (Minor 5c): ぎん brushed a fifth time in a row, the finger still on it — the brush off the stage and back in the tray
+    # as it goes, none of the brush nor its tufts in the cat
     r = json.loads(ev(b, "(async () => { " + MOVING + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const out = {}; await go('nekojima', 12); own(['hako', 'zabuton']);
       const off = async (good, ready) => { await fresh('hai'); NADE.setPace(0.25); const L = clock(), seen = []; take(good); await until(() => ready(L), 8000); await wait(30);
@@ -287,12 +289,20 @@ def test_a_walk_off_leaves_the_good(b):
         await until(() => !card(), 6000); return { was, left, walked: seen.filter((x) => x.walking).length, carried: seen.filter((x) => x.leaving && (x.box || x.cushion)).length, gone: !card() }; };
       out.box = await off('hako', (L) => at(L, 'suppori') !== null);
       out.cushion = await off('zabuton', (L) => at(L, 'suya') !== null);
+      own(['brush']); await fresh('hai'); NADE.setPace(0.25); take('brush'); const seen = [];
+      new MutationObserver(() => seen.push({ inCat: Boolean(document.querySelector('.nade-cat :is(.nade-brush, .nade-tuft)')), leaving: Boolean((NADE.now() || {}).leaving) })).observe(document.querySelector('.nade-cat'), { attributes: true, childList: true, subtree: true });
+      for (let i = 0; i < 4; i++) { PT.stroke('head', 1); await wait(20); }
+      const s = PT.spotXY('head'), held = PT.drag([[s[0] - 34, s[1]], [s[0] + 34, s[1]]], false);   // the fifth stroke in a row, the finger left on it
+      out.brush = { left: { leaving: NADE.now().leaving, held: NADE_GOODS.held(), on: slots().filter((x) => x.on).length, brush: document.querySelectorAll('.nade-stage .nade-brush').length } };
+      PT.P('pointerup', ...held); await until(() => !card(), 6000); out.brush.inCat = seen.filter((x) => x.inCat).length; out.brush.gone = !card();
       out.errs = errs; return JSON.stringify(out); })()"""))
     for k in ('box', 'cushion'):
         x = r[k]
         assert x['was'] == ('box' if k == 'box' else 'zabuton') and x['left']['leaving'] and x['gone'], (k, x)   # in it, then walked off
         assert x['left']['pose'] == 'loaf' and not x['left']['box'] and not x['left']['cushion'] and x['left']['held'] is None and x['left']['on'] == 0 and x['left']['props'] == 0, (k, x)   # out of it first, the good in the tray
         assert x['walked'] >= 1 and x['carried'] == 0, (k, x)   # nothing carried off as it walks
+    br = r['brush']   # the fix round (Minor 5c): ぎん brushed five times in a row walks off, the brush in the finger as it goes
+    assert br['left'] == {'leaving': True, 'held': None, 'on': 0, 'brush': 0} and br['inCat'] == 0 and br['gone'], br   # the brush back in the tray, none of it in the cat
     assert r['errs'] == [], r['errs']
 
 def test_the_treat_nudged_in_and_let_go(b):
@@ -331,7 +341,8 @@ def test_the_teaser(b):
     # paws (as NADE's kitten pounce reaches: 80 units) about 1 s, it crouches (low, its rump up, its eyes wide), wiggles its rump (フリフリ) and
     # pounces (シュッ, its paws up). Pulled out of its reach in the 0.4 s before it lands, it misses (スカッ) and is crouched again — a play and
     # 5 more (クロ, liked: 20 → 35) — and springs again at the next wiggle; held there, it catches them (パシッ, its paws on them) and nibbles
-    # them (カプカプ): a play (20 → 30); each a pounce. こてつ (its 最愛) flops (こてん) after its fifth pounce and, up again, is teased on.
+    # them (カプカプ): a play (20 → 30); each a pounce. こてつ (its 最愛) flops after its fifth pounce (こてん: the flop's own pop, Ruling R16) —
+    # on its back, its eyes shut, not kneading (no ふみふみ), not asleep — and, up again, is teased on.
     # だいきち yawns (ふぁ〜, woken first) and ぎん turns away (ツーン, its head from the feathers) at the first touch: their dislike, −10, the
     # teaser back in the tray
     r = json.loads(ev(b, "(async () => { " + MOVING + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
@@ -346,10 +357,15 @@ def test_the_teaser(b):
       x = await start('kuro'); onPop('shu', () => x.to(FAR)); await x.wiggle(NEAR, () => at(x.L, 'shu') !== null); await until(() => at(x.L, 'suka') !== null, 3000); await wait(20);
       out.miss = { keys: x.L.map((e) => e.key), suka: pick(x.L, 'suka'), m0: x.m0, sess: sess(), gap: at(x.L, 'suka') - at(x.L, 'shu') };
       await x.wiggle(NEAR, () => at(x.L, 'pashi') !== null); out.miss.again = { keys: x.L.map((e) => e.key), sess: sess() }; x.lift();
-      x = await start('ko1', 0.25); let five = null; await x.wiggle(NEAR, () => { if (!five && at(x.L, 'koten') !== null) five = sess(); return five; }, 15000);
-      const flop = pick(x.L, 'koten'); await until(() => NADE.now().pose !== 'belly', 4000); const up = NADE.now();
+      // the flop's time: from its pop (t0) to its getting up (t1: the first of its states after it not on its back); the pops as they rise, each
+      // with its time
+      x = await start('ko1', 0.25); const rose = []; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((e) => { if (e.dataset && e.dataset.pop) rose.push([e.dataset.pop, performance.now()]); })))
+        .observe(document.querySelector('.nade-pops'), { childList: true });
+      let five = null, t0 = 0; onPop('flop', () => { five = sess(); t0 = performance.now(); }); await x.wiggle(NEAR, () => five, 15000);
+      const flop = pick(x.L, 'flop'); await until(() => NADE.now().pose !== 'belly', 4000); const up = NADE.now(), t1 = (x.T.find((e) => e.t > t0 && e.pose !== 'belly') || { t: Infinity }).t;
+      const during = rose.filter(([, t]) => t > t0 && t < t1).map(([k]) => k), lying = x.T.filter((e) => e.t >= t0 - 50 && e.t < t1 && e.pose === 'belly').map((e) => [e.eyes, e.paws]);
       await x.wiggle(NEAR, () => sess().pounce >= 6, 8000); x.lift();
-      out.kotetsu = { five, flop, up, shus: x.L.filter((e) => e.key === 'shu').length, sess: sess(), fav: state.neko.bond.ko1.fav };
+      out.kotetsu = { five, flop, up, during, lying, koten: x.L.filter((e) => e.key === 'koten').length, shus: x.L.filter((e) => e.key === 'shu').length, sess: sess(), fav: state.neko.bond.ko1.fav };
       Math.random = () => 0.9; await go('nekojima', 12); x = await start('tora'); await wait(20); const tora = { keys: x.L.map((e) => e.key), fuwaa: pick(x.L, 'fuwaa'), held: NADE_GOODS.held() };
       await until(() => !NADE_GOODS.held(), 3000); await wait(20); x.lift(); Math.random = R0;
       out.tora = Object.assign(tora, { m0: x.m0, after: NADE.now(), back: NADE_GOODS.held(), on: slots().filter((s) => s.on).length, wand: Boolean(tip()), hate: state.neko.bond.tora.hate, tried: state.neko.bond.tora.tried.slice(), sess: sess() });
@@ -376,8 +392,9 @@ def test_the_teaser(b):
     a = m['again']
     assert a['keys'].count('shu') == 2 and 'pashi' in a['keys'] and a['sess']['pounce'] == 2 and a['sess']['plays'] == {'jarashi': 2}, a   # it springs again
     t5 = r['kotetsu']
-    assert t5['five'] and t5['five']['pounce'] == 5 and t5['flop']['id'] == 'ko1' and t5['flop']['pose'] == 'belly', t5   # its fifth pounce: こてん, flopped
-    assert t5['up']['pose'] == 'loaf' and t5['shus'] >= 6 and t5['sess']['pounce'] >= 6 and t5['fav'] is True, t5   # up again, teased on
+    assert t5['five'] and t5['five']['pounce'] == 5 and t5['flop']['id'] == 'ko1' and t5['flop']['pose'] == 'belly' and t5['koten'] == 0, t5   # its fifth pounce: こてん (its own, the flop's), flopped
+    assert t5['flop']['eyes'] == 'shut' and t5['lying'] and all(e == 'shut' and p != 'knead' for e, p in t5['lying']) and 'fumi' not in t5['during'], t5   # its eyes shut, no kneading, no ふみふみ
+    assert t5['up']['pose'] == 'loaf' and not t5['up']['asleep'] and t5['shus'] >= 6 and t5['sess']['pounce'] >= 6 and t5['fav'] is True, t5   # up again (never asleep), teased on
     t = r['tora']
     assert t['m0'] == 0 and t['keys'][:2] == ['piku', 'fuwaa'] and t['fuwaa']['mouth'] == 'yawn' and t['held'] == 'jarashi', t   # woken, it yawns at it
     assert t['after']['mood'] == 5 and t['hate'] is True and t['tried'] == ['jarashi'] and t['sess']['plays'] == {} and t['sess']['pounce'] == 0, t   # its dislike: 15 → 5
@@ -407,10 +424,14 @@ def test_the_brush(b):
       out.kuro = { drawn, gone, steps, against, fourth, eighth, nextDay, fuwa: L.filter((e) => e.key === 'fuwa').length, tried: state.neko.bond.kuro.tried.slice() };
       await fresh('shiro'); NADE.setPace(0.25); take('brush'); for (let i = 0; i < 8; i++) PT.stroke('head', 1);
       out.shiro = Object.assign(sess(), { fav: state.neko.bond.shiro.fav, fluff: state.neko.bond.shiro.fluff });
-      const hates = async (id, key, slide) => { await fresh(id); NADE.setPace(0.25); const L = clock(), m0 = NADE.now().mood; take('brush');
-        if (slide) { const s = PT.toC([24, 110]), c = NADE.spot('head'); PT.P('pointerdown', ...s); PT.P('pointermove', ...c); PT.P('pointerup', ...c); } else PT.touch('head'); await wait(20);
-        const now = Object.assign(NADE.now(), { keys: L.map((e) => e.key), pop: L.find((e) => e.key === key) || null, held: NADE_GOODS.held() }); await until(() => !NADE_GOODS.held(), 3000); await wait(20);
-        return { m0, now, back: NADE_GOODS.held(), on: slots().filter((s) => s.on).length, brush: Boolean(document.querySelector('.nade-goods .nade-brush')), hate: state.neko.bond[id].hate, sess: sess() }; };
+      // slid onto it: the finger then rubbed to and fro on its head past the brush's going back (0.25 s at this pace) and let go — none of it
+      // petting (the review, Minor 1: as one pressed on it)
+      const hates = async (id, key, slide) => { await fresh(id); NADE.setPace(0.25); const L = clock(), m0 = NADE.now().mood, c = NADE.spot('head'); let rubbed = null; take('brush');
+        if (slide) { PT.P('pointerdown', ...PT.toC([24, 110])); PT.P('pointermove', ...c); } else PT.touch('head'); await wait(20);
+        const now = Object.assign(NADE.now(), { keys: L.map((e) => e.key), pop: L.find((e) => e.key === key) || null, held: NADE_GOODS.held() });
+        if (slide) { const down = NADE.run('down'); for (let i = 0; i < 16; i++) { PT.P('pointermove', c[0] + (i % 2 ? 26 : -26), c[1]); await wait(25); } rubbed = Object.assign(NADE.now(), { down, keys: L.map((e) => e.key) }); PT.P('pointerup', ...c); }
+        await until(() => !NADE_GOODS.held(), 3000); await wait(20);
+        return { m0, now, rubbed, back: NADE_GOODS.held(), on: slots().filter((s) => s.on).length, brush: Boolean(document.querySelector('.nade-goods .nade-brush')), hate: state.neko.bond[id].hate, sess: sess() }; };
       out.mike = await hates('mike', 'peshi'); out.azuki = await hates('ko2', 'kapu', true);   // ミケ pressed on; あずき slid onto from the sky
       NADE.close('route'); out.errs = errs; return JSON.stringify(out); })()"""))
     k = r['kuro']
@@ -430,6 +451,8 @@ def test_the_brush(b):
         x = r[key]
         assert x['now']['pop'] and x['now'][part] == want and x['now']['held'] == 'brush' and x['now']['mood'] == x['m0'] - 10 and x['hate'] is True, (cat, x)   # its dislike: −10
         assert x['back'] is None and x['on'] == 0 and not x['brush'] and x['sess']['plays'] == {} and x['sess']['brushings'] == 0 and x['now']['strokes'] == 0, (cat, x)   # back in the tray, nothing petted
+    rb = r['azuki']['rubbed']
+    assert rb['down'] is False and rb['strokes'] == 0 and rb['mood'] == r['azuki']['m0'] - 10 and not {'piku', 'goro', 'fuwa'} & set(rb['keys']), rb   # slid on: that finger pets nothing till it lifts
     assert r['errs'] == [], r['errs']
 
 FOOT = [180, 425]   # where the bell ball waits: the stage's foot, in front of the cat
@@ -439,7 +462,7 @@ def test_the_ball(b):
     # SND.play('suzu')); the cat chases it and bats it on (チリン, the bell again): a play (ぶち, liked: 25 → 35), the ball left where it stopped
     # and thrown on from there by the next tap; ミケ (its 最愛) bats it on and on — one play a throw; クロ (its 最愛) picks it up (パクッ, the
     # ball in its mouth, none on the floor) and brings it back to the foot (ポトッ): a fetch and a play; おもち startles (ビクッ, its fur
-    # puffed): its dislike, −10, the ball back in the tray and its fur flat again
+    # puffed): its dislike, −10, the ball back in the tray and its fur flat again. A tap while it still rolls is no second throw (the review)
     r = json.loads(ev(b, "(async () => { " + MOVING + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
       const K = 0.5, out = {}; await go('nekojima', 16); own(['ball']);
       const start = async (id) => { await fresh(id); NADE.setPace(K); const L = clock(), T = trail(), s = PT.spy(); take('ball'); return { L, T, m0: NADE.now().mood, foot: ballAt(), bells: () => s.played.filter((p) => p[0] === 'suzu').length }; };
@@ -448,6 +471,8 @@ def test_the_ball(b):
       await until(() => sess().plays.ball === 1, 4000); const bat = { bells: x.bells(), sess: sess(), chirin: pick(x.L, 'chirin') }; await wait(1600 * K);
       const rest = ballAt(); tapAt([60, 404]); const again = ballAt(); await until(() => sess().plays.ball === 2, 4000);
       out.buchi = { m0: x.m0, foot: x.foot, thrown, bat, rest, again, sess: sess() };
+      x = await start('ko3'); tapAt([300, 410]); await wait(100 * K); tapAt([60, 404]); const during = ballAt(); await until(() => sess().plays.ball === 1, 4000); await wait(1200 * K);
+      out.twice = { during, plays: sess().plays, bells: x.bells(), korokoro: x.L.filter((e) => e.key === 'korokoro').length };
       x = await start('mike'); tapAt([300, 410]); await until(() => sess().plays.ball === 1, 4000); await wait(4000 * K);
       out.mike = { m0: x.m0, chirin: pick(x.L, 'chirin'), chirins: x.L.filter((e) => e.key === 'chirin').length, bells: x.bells(), sess: sess(), fav: state.neko.bond.mike.fav };
       x = await start('kuro'); let carried = 'none'; onPop('paku', () => { carried = ballAt(); }); tapAt([290, 412]); await until(() => at(x.L, 'poto') !== null, 5000); await wait(20);
@@ -470,6 +495,41 @@ def test_the_ball(b):
     s = r['shiro']
     assert s['keys'].index('korokoro') < s['keys'].index('biku') and s['biku']['fur'] == 'puff' and s['puffed']['mood'] == s['m0'] - 10 and s['hate'] is True, s   # ビクッ, puffed: −10
     assert s['ball'] is None and s['held'] is None and s['on'] == 0 and s['after']['fur'] == 'flat' and s['sess']['plays'] == {}, s   # the ball back in the tray
+    t = r['twice']
+    assert t['during'] == [300, 410] and t['plays'] == {'ball': 1} and t['bells'] == 2 and t['korokoro'] == 1, t   # a tap while it rolls: no second throw
+    assert r['errs'] == [], r['errs']
+
+def test_a_good_put_away_mid_play_leaves_nothing_running(b):
+    # the review (fix round 1: Important 1, Minor 2): a good put back in the tray mid-play — the ball as ぶち dashes at it and as クロ carries
+    # it (taken again at once: one ball, at the foot, none in its mouth), the teaser as it springs (シュッ) — leaves the cat as it was: none of
+    # the goods' motion classes on it (at once, and once their time would be out), no paws up or in a grab, no ball in its mouth; the card's
+    # own moments animate after it (the box's hop, ぎん's walk-off: their animation, not the goods'); the card shut, no timer left
+    r = json.loads(ev(b, "(async () => { " + MOVING + """ const errs = []; window.addEventListener('error', (e) => errs.push(String(e.message)));
+      const out = {}, K = 0.5, g = () => document.querySelector('.nade-cat'), cls = () => [...g().classList]; await go('nekojima', 16); own(['ball', 'jarashi', 'hako']);
+      const named = (c) => { const r = []; new MutationObserver(() => { if (g().classList.contains(c)) r.push(getComputedStyle(g()).animationName); }).observe(g(), { attributes: true, attributeFilter: ['class'] }); return r; };
+      await fresh('ko3'); NADE.setPace(K); take('ball'); tapAt([300, 410]); await until(() => g().classList.contains('nade-dash'), 3000); take('ball');
+      out.dash = { at: cls(), paws: NADE.now().paws }; await wait(1500 * K); out.dash.later = cls();
+      const hops = named('nade-hop'); take('hako'); await until(() => NADE.now().pose === 'box', 4000); out.dash.hops = hops;
+      await fresh('kuro'); NADE.setPace(K); take('ball'); tapAt([290, 412]); await until(() => NADE.now().mouth === 'ball', 4000); take('ball');
+      out.carry = { mouth: NADE.now().mouth, paws: NADE.now().paws }; take('ball'); out.carry.again = { mouth: NADE.now().mouth, balls: document.querySelectorAll('.nade-stage .nade-goods .nade-ball').length, at: ballAt() };
+      take('ball'); await wait(1500 * K); out.carry.later = cls();
+      await fresh('kuro'); NADE.setPace(K); take('jarashi'); const x = grip(); await x.wiggle(""" + json.dumps(NEAR) + """, () => NADE.now().paws === 'pounce'); take('jarashi');
+      out.leap = { paws: NADE.now().paws, pose: NADE.now().pose, at: cls() }; x.lift(); await wait(1500 * K); out.leap.later = cls();
+      NADE.close('route'); out.leap.timers = NADE.run('timers');
+      await go('nekojima', 12); await fresh('hai'); NADE.setPace(K); take('ball'); tapAt([300, 410]); await until(() => g().classList.contains('nade-dash'), 3000); take('ball'); await wait(1500 * K);
+      const walks = named('nade-leave'); for (let i = 0; i < 5 && !NADE.now().leaving; i++) { PT.stroke('head', 1); await wait(20); }
+      await until(() => !card(), 6000); out.walk = { walks, timers: NADE.run('timers') };
+      out.errs = errs; return JSON.stringify(out); })()"""))
+    d = r['dash']
+    assert not {'nade-dash', 'nade-home'} & set(d['at']) and d['later'] == ['nade-cat'] and d['paws'] != 'pounce', d   # put away as it dashes: nothing of it left on the cat
+    assert d['hops'] and all(h == 'nadeHop' for h in d['hops']), d['hops']   # the box's hop animates after it
+    c = r['carry']
+    assert c['mouth'] != 'ball' and c['paws'] != 'pounce' and c['later'] == ['nade-cat'], c   # put away as it carries it: no ball left in its mouth
+    assert c['again'] == {'mouth': c['again']['mouth'], 'balls': 1, 'at': FOOT} and c['again']['mouth'] != 'ball', c['again']   # taken again at once: one ball, at the foot
+    l = r['leap']
+    assert l['paws'] not in ('pounce', 'grab') and l['pose'] == 'loaf' and not {'nade-leap', 'nade-furi'} & set(l['at']) and l['later'] == ['nade-cat'] and l['timers'] == 0, l   # the teaser put away as it springs: its paws down, up
+    w = r['walk']
+    assert w['walks'] and all(a == 'nadeLeave' for a in w['walks']) and w['timers'] == 0, w   # ぎん's walk-off animates; the card shut, no timer left
     assert r['errs'] == [], r['errs']
 
 def test_reduced_motion_still_counts(b):
