@@ -471,7 +471,10 @@ def test_awake_and_asleep_by_turns(b):
     # end, it is awake
     r = json.loads(ev(b, "(async () => { " + MOTION + """ const C = ['ko2', 'kuro']; home(...C); YCATS.setPace(0.02); await out(12); await still(C);
       const log = [], drawn = { ko2: [], kuro: [] }; C.forEach((id) => { const e = layer(id).querySelector('.nj-cat'); new MutationObserver(() => drawn[id].push(e.getAttribute('class') || '')).observe(e, { attributes: true, attributeFilter: ['class'] }); });
-      const t0 = performance.now(); while (performance.now() - t0 < 14000) { log.push(C.map((id) => { const n = now(id); return [n.mode, n.pose, Math.round(n.X), Math.round(n.Y)]; })); await wait(25); }
+      const t0 = performance.now(), flip = { ko2: new Set(), kuro: new Set() }, last = {};   // (watched till each has gone to sleep and woken again, 40 s at most: final review, I-4)
+      while (performance.now() - t0 < 40000) { const row = C.map((id) => { const n = now(id); return [n.mode, n.pose, Math.round(n.X), Math.round(n.Y)]; }); log.push(row);
+        C.forEach((id, i) => { if (last[id] && last[id] !== row[i][0]) flip[id].add(last[id] + '>' + row[i][0]); last[id] = row[i][0]; });
+        if (C.every((id) => flip[id].has('up>nap') && flip[id].has('nap>up'))) break; await wait(25); }
       YCATS.setPace(0.05); for (const id of C) if (now(id).mode === 'nap') await act(id, 'wake', 8000); await until(() => now('kuro').mode === 'up' && now('kuro').act === null, 8000);   // (a nap begun afresh)
       const slept = await act('kuro', 'nap', 15000); await until(() => now('kuro').pose === 'curl' && now('kuro').goal === null, 15000);
       const before = now('kuro'), old = y(); old.dataset.sig = 'x'; sceneMinute(); await until(() => y() && y() !== old, 4000); await wait(60); const kept = now('kuro');
@@ -503,11 +506,15 @@ def test_they_wander_onto_open_lawn(b):
       const res = [];
       for (let i = 0; i < 6; i++) {
         const id = TWO[i % 2], o = TWO[(i + 1) % 2], k = i % 3 === 2 ? 'dash' : 'amble'; let from = null;
-        if (now(id).mode === 'nap') await act(id, 'wake', 8000);   // (one asleep woken first)
-        const ok = await until(once(() => { from = [now(id).X, now(id).Y]; return YCATS.act(id, k); }), 20000); if (!ok) { res.push({ id, k, ok }); continue; }
+        if (now(id).mode === 'nap') await act(id, 'wake', 8000);   // (one asleep woken first — and woken again if it goes to sleep meanwhile: a noon nap at a tenth runs 6–13 s)
+        // (where it sat down read as it sits — its drawing's class changed — before a nap due at a tenth's pace can take it off to a resting spot)
+        let started = false, done = null; const mo = new MutationObserver(() => { const n = now(id); if (!started || done || n.pose === 'walk') return; const r0 = R(btn(id));
+          done = { n, path: onPath(id), enter: touching(r0, R(y().querySelector('.house .enter'))), mbox: touching(r0, R(y().querySelector('.mailbox .mbox'))), lands: lands(btn(id)) }; });
+        mo.observe(layer(id).querySelector('.nj-cat'), { attributes: true, attributeFilter: ['class'] });
+        const ok = await until(once(() => { if (now(id).mode === 'nap') YCATS.act(id, 'wake'); from = [now(id).X, now(id).Y]; return (started = YCATS.act(id, k)); }), 40000); if (!ok) { mo.disconnect(); res.push({ id, k, ok }); continue; }
         const g = now(id).goal, on = now(o), apart = Math.min(Math.hypot(g[0] - on.X, g[1] - on.Y), on.goal ? Math.hypot(g[0] - on.goal[0], g[1] - on.goal[1]) : 1e9);
-        await until(() => now(id).pose !== 'walk', 20000); await wait(40); const n = now(id), r0 = R(btn(id));
-        res.push({ id, k, ok, from, g, off: Math.hypot(g[0] - from[0], g[1] - from[1]), apart, spot: n.spot, at: [n.X, n.Y], path: onPath(id), enter: touching(r0, R(y().querySelector('.house .enter'))), mbox: touching(r0, R(y().querySelector('.mailbox .mbox'))), lands: lands(btn(id)) });
+        await until(() => done, 20000); mo.disconnect(); await wait(40); const n = done ? done.n : now(id);
+        res.push({ id, k, ok, from, g, off: Math.hypot(g[0] - from[0], g[1] - from[1]), apart, spot: n.spot, at: [n.X, n.Y], path: done && done.path, enter: done && done.enter, mbox: done && done.mbox, lands: done && done.lands });
       }
       return JSON.stringify({ res, errs }); })()"""))
     goals = set()
@@ -610,6 +617,48 @@ def test_claw_at_the_tree(b):
     assert a['pose'] == 'sit' and abs(a['X'] - n['X']) < 0.5 and abs(a['Y'] - n['Y']) < 0.5, a   # then sat there
     assert r['errs'] == [], r['errs']
 
+def test_touched_on_its_way_to_sleep_it_naps_again(b):
+    # final review, I-1: by night クロ (at a twentieth of its pace) goes off to sleep of its own — its way to its bed by the step caught, a
+    # finger put on it there (it stops and sits); then, once free, it goes to sleep again (before: it stayed up the rest of the visit)
+    js = "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.05); await out(21, 'night'); await still(['kuro']);
+      if (now('kuro').mode === 'nap') await act('kuro', 'wake', 8000); await until(() => now('kuro').mode === 'up' && now('kuro').act === null, 8000); YCATS.setSpot('kuro', 'tree');
+      let caught = null; const t0 = performance.now(); while (performance.now() - t0 < 40000) { const n = now('kuro'); if (n.act === 'doze' && n.pose === 'walk') { caught = n; break; } await wait(5); }
+      const b = btn('kuro'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7 })); b.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 7 }));
+      const stopped = now('kuro'), slept = await until(() => now('kuro').mode === 'nap', 20000);
+      return JSON.stringify({ caught, stopped, slept, n: now('kuro'), errs }); })()"""
+    r = json.loads(b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", js)], timeout=150)[-1])
+    assert r['caught'] and r['caught']['goal'], r   # on its own way to sleep
+    assert r['stopped']['pose'] == 'sit' and r['stopped']['act'] is None and r['stopped']['goal'] is None and r['stopped']['mode'] == 'up', r['stopped']   # stopped by the finger
+    assert r['slept'] and r['n']['pose'] == 'curl', r['n']   # and asleep again later
+    assert r['errs'] == [], r['errs']
+
+def test_a_bed_taken_by_the_other(b):
+    # final review, I-2: by night クロ sat (香箱座り) on こてつ's bed (the door step's spot: the first home's bed) — こてつ does not go to sleep
+    # over it, nor anywhere else; クロ gone off, it goes to sleep in its bed, 30 px and more from クロ
+    js = "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(1); await out(21, 'night'); await still(['ko1', 'kuro']);
+      const ready = async (id) => { if (now(id).mode === 'nap') await act(id, 'wake', 8000); return until(() => now(id).mode === 'up' && now(id).act === null && now(id).pose === 'sit', 10000); };
+      await ready('ko1'); await ready('kuro'); YCATS.setSpot('ko1', 'mailbox'); YCATS.setSpot('kuro', 'door'); await wait(50);
+      const lf = await act('kuro', 'loaf', 5000), taken = await act('ko1', 'nap', 3000), mid = now('ko1');
+      YCATS.setSpot('kuro', 'tree'); await wait(50); const free = await act('ko1', 'nap', 8000); await until(() => now('ko1').pose === 'curl' && now('ko1').goal === null, 15000);
+      const a = now('ko1'), c = now('kuro'); return JSON.stringify({ lf, taken, mid, free, ko1: a, kuro: c, apart: Math.hypot(a.X - c.X, a.Y - c.Y), door: YCATS.spots().door, errs }); })()"""
+    r = json.loads(b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", js)], timeout=150)[-1])
+    assert r['lf'] and not r['taken'] and r['mid']['mode'] == 'up' and r['mid']['act'] is None and r['mid']['goal'] is None, r   # its bed taken: up still, not on its way
+    k, d = r['ko1'], r['door']
+    assert r['free'] and k['mode'] == 'nap' and k['pose'] == 'curl' and abs(k['X'] - d['X']) < 0.5 and abs(k['Y'] - d['Y']) < 0.5, (k, d)   # then asleep in its bed
+    assert r['apart'] >= 30, r['apart']
+    assert r['errs'] == [], r['errs']
+
+def test_weights_ask_the_hour_a_few_times(b):
+    # final review, I-3: a cat's wants now (YCATS.weights, every 8–20 s for each cat at rest) ask the town's hour a few times, not once for each
+    # bit of lawn looked at — on a phone's own clock (no test clock) each asking builds a date format (2,017 asks a time before: 40 ms)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(1); await out(12); await still(['ko1', 'kuro']);
+      TOWNEV.clock = null; const real = TOWNEV.now; let calls = 0; TOWNEV.now = function () { calls++; return real.apply(this, arguments); };
+      const w = YCATS.weights('kuro'); TOWNEV.now = real; const t0 = performance.now(); for (let i = 0; i < 20; i++) YCATS.weights('kuro'); const ms = (performance.now() - t0) / 20;
+      return JSON.stringify({ calls, w: Boolean(w), ms, errs }); })()"""))
+    assert r['w'] and 0 < r['calls'] <= 20, r   # a few asks
+    assert r['ms'] < 8, r   # (0.25 ms on a desktop; 41.5 before)
+    assert r['errs'] == [], r['errs']
+
 def test_words_only_on_the_screen(b):
     # 2026-12-05 (the screen review): words over a cat only while they fit on the screen — on a 390 × 844 phone with the hero off to the
     # right, ぎん under the tree (off the screen's left side) scratches with no カキカキ over it; with him back to the left (the yard drawn anew,
@@ -675,17 +724,21 @@ def test_two_cats_together(b):
     # and more; a kitten's chase — the other off at a trot, the kitten trotting after it a moment on (0.4 s), sat 30 px from it, facing it
     r = json.loads(ev(b, "(async () => { " + MOTION + """
       const rec = (ids) => { const r0 = []; ids.forEach((id) => [turn(id), layer(id).querySelector('.nj-cat'), YCATS.el(id)].forEach((e, k) => new MutationObserver(() => r0.push([id, k, e.getAttribute('class') || '', Math.round(performance.now())])).observe(e, { attributes: true, attributeFilter: ['class'] }))); return r0; };
-      home('mike', 'kuro'); YCATS.setPace(0.5); await out(12); await still(['mike', 'kuro']);
+      // (each part begun with both awake and at no thing: the hero nudged — one sat by him goes on with its day, and none comes for a while —
+      // one asleep woken: ぎん's 20 s by him at half the pace outlasted a 15 s ask)
+      const calm = async (ids) => { yh.X += 0.25; await wait(320); for (const id of ids) if (now(id).mode === 'nap') await act(id, 'wake', 8000);
+        await until(() => ids.every((id) => now(id).mode === 'up' && now(id).act === null), 12000); };
+      home('mike', 'kuro'); YCATS.setPace(0.5); await out(12); await still(['mike', 'kuro']); await calm(['mike', 'kuro']);
       const nosed = await doing('mike', 'nose'), leant = await until(() => turn('mike').classList.contains('yc-nose') && turn('kuro').classList.contains('yc-nose'), 15000);
       const nose = { nosed, leant, m: now('mike'), k: now('kuro') };
       YCATS.setPace(0.1); await until(() => now('mike').act === null && now('kuro').act === null, 8000); await act('kuro', 'nap', 15000); await until(() => now('kuro').pose === 'curl' && now('kuro').goal === null, 15000);
       const cud = await doing('mike', 'cuddle'); await until(() => now('mike').pose === 'curl' && now('mike').goal === null, 15000); const both = [now('mike'), now('kuro')];
       await until(() => now('mike').mode === 'up' || now('kuro').mode === 'up', 15000); const first = { mike: now('mike').mode, kuro: now('kuro').mode };
-      home('kuro', 'hai'); YCATS.setPace(0.5); await out(12); await still(['kuro', 'hai']); const H = rec(['hai']);
+      home('kuro', 'hai'); YCATS.setPace(0.5); await out(12); await still(['kuro', 'hai']); await calm(['kuro', 'hai']); const H = rec(['hai']);
       const toHai = await doing('kuro', 'nose'); await until(() => H.some((e) => e[1] === 2 && e[2].includes('nj-snub')), 15000); const h0 = YCATS.where('hai');
       await until(() => now('hai').act === 'amble', 5000); const hg = now('hai').goal; await until(() => now('hai').pose !== 'walk', 20000);
       const gin = { toHai, snub: H.some((e) => e[1] === 2 && e[2].includes('nj-snub')), off: hg && Math.hypot(hg[0] - h0[0], hg[1] - h0[1]), hai: now('hai') };
-      home('ko2', 'kuro'); YCATS.setPace(0.5); await out(12); await still(['ko2', 'kuro']); const Q = rec(['ko2', 'kuro']);
+      home('ko2', 'kuro'); YCATS.setPace(0.5); await out(12); await still(['ko2', 'kuro']); await calm(['ko2', 'kuro']); const Q = rec(['ko2', 'kuro']);
       const ch = await doing('ko2', 'chase'), kg = now('kuro').goal; await wait(400); await still(['ko2', 'kuro']);
       const trot = (id) => (Q.find((e) => e[0] === id && e[1] === 1 && e[2].includes('nj-trot')) || [])[3] || null;
       const chase = { ch, kg, ko2: now('ko2'), kuro: now('kuro'), trots: [trot('kuro'), trot('ko2')] };
@@ -705,7 +758,8 @@ def test_two_cats_together(b):
     t0, t1 = q['trots']
     assert t0 and t1 and 150 <= t1 - t0 <= 600, q['trots']   # both at a trot, the kitten 0.4 s (0.2 s) after it
     d = ((q['ko2']['X'] - q['kuro']['X']) ** 2 + (q['ko2']['Y'] - q['kuro']['Y']) ** 2) ** 0.5
-    assert 29 <= d <= 31 and q['ko2']['face'] == (1 if q['kuro']['X'] > q['ko2']['X'] else -1), (d, q)   # sat 30 px from it, facing it
+    dx = q['kuro']['X'] - q['ko2']['X']
+    assert 29 <= d <= 31 and (abs(dx) < 1 or q['ko2']['face'] == (1 if dx > 0 else -1)), (d, q)   # sat 30 px from it, facing it (straight behind or before it: either way)
     assert r['errs'] == [], r['errs']
 
 def test_one_comes_to_sit_by_the_still_hero(b):
