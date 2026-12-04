@@ -13,11 +13,11 @@ const PLACES = ['beach', 'town', 'shokudo', 'izakaya'];   // the places index.ht
 const KANJI = /[㐀-鿿豈-﫿々〆]/;
 const MARK = /\{([^|}]+)\|([^|}]+)(?:\|([^}]+))?\}/g;
 
-// 嚕貓's card (js/71z_nade.js, spec 2026-12-02-nade-v2 §1.4, §1.6): the thirteen cats it opens for, every pop of §1.6's table, the parts a
-// finger finds — each must be in TOWN.NADE
+// 嚕貓's card (js/71z_nade.js, spec 2026-12-02-nade-v2 §1.4, §1.6): the thirteen cats it opens for, every pop of §1.6's table (and the
+// yard's cats' own, YCATS 2026-12-05: gari, kaki, picha), the parts a finger finds — each must be in TOWN.NADE
 const NADE_NEED = {
   name: ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento', 'kominkan', 'yudori'],
-  pop: ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku', 'flop'],
+  pop: ['goro', 'uttori', 'fumi', 'suri', 'goron', 'kunkun', 'kushun', 'pero', 'piku', 'puni', 'sa', 'peshi', 'kapu', 'keri', 'patan', 'fuwaa', 'suya', 'tsun', 'pui', 'suta', 'nya', 'mya', 'koten', 'chirin', 'nuku', 'fuwa', 'furi', 'shu', 'suka', 'pashi', 'kapukapu', 'perope', 'perori', 'kyoton', 'jiito', 'pyon', 'suppori', 'hyokko', 'mugyu', 'korokoro', 'paku', 'poto', 'biku', 'flop', 'gari', 'kaki', 'picha'],
   part: ['head', 'ear', 'cheek', 'chin', 'nose', 'back', 'chest', 'paw', 'pads', 'belly', 'tail']
 };
 

@@ -3725,6 +3725,33 @@ body { --dn-out: var(--day); }
 /* down off the 縁台 as it sets off (YCATS hopDown, fix round 1): its layer on the ground, its drawing from up there (--yc-up) down with a hop */
 .sky .land .yc-down { animation: ycDown .52s both; } @keyframes ycDown { 0% { translate: 0 calc(-1 * var(--yc-up, 0px)); animation-timing-function: ease-out; } 28% { translate: 0 calc(-1 * var(--yc-up, 0px) - 6px); animation-timing-function: ease-in; } 100% { translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sky .land :is(.yc-fly, .yc-wing, .yc-down) { animation: none; } }
+/* the yard's cats' day (2026-12-05, YCATS): now and then as one rests awake, a class a moment on its turn group (its [data-fx] left free) —
+   a blink (yc-blink; おもち's a slow one), a look one way and back (yc-look, --yc-dir), an ear flicked (yc-ear), its tail swished (yc-swish);
+   stopped on an amble, its legs still (yc-halt) and its head down sniffing the lawn as long (yc-sniff, --yc-ms); a yawn (yc-yawn: its head
+   back, eyes shut, mouth open), a meow (yc-meow: head up, mouth open), purring with its eyes shut (yc-purr), heads leaned in to touch noses
+   (yc-nose, --yc-dir its way, --yc-lean so far as meets the other's), a pounce's leap (yc-leap), stepped up to the pond's edge to lap (yc-sip,
+   --yc-reach). Over a pose's own loop (香箱座り's blink and tail) */
+.sky .land.yc-cat .yc-blink .nj-cat .nj-eo { animation: ycBlinkEo .4s ease-in-out; } @keyframes ycBlinkEo { 30%, 62% { opacity: 0; } }
+.sky .land.yc-cat .yc-blink .nj-cat .nj-ec { animation: ycBlinkEc .4s ease-in-out; } @keyframes ycBlinkEc { 30%, 62% { opacity: 1; } }
+.sky .land.yc-cat [data-fx="njShiro"] .yc-blink .nj-cat .nj-eo { animation: ycSlowEo 1.5s ease-in-out; } @keyframes ycSlowEo { 28%, 70% { opacity: 0; } }
+.sky .land.yc-cat [data-fx="njShiro"] .yc-blink .nj-cat .nj-ec { animation: ycSlowEc 1.5s ease-in-out; } @keyframes ycSlowEc { 28%, 70% { opacity: 1; } }
+.sky .land.yc-cat .yc-look .nj-cat .nj-head { animation: ycLook 1.6s ease-in-out; } @keyframes ycLook { 22%, 64% { translate: calc(var(--yc-dir, 1) * 1.4px) 0; rotate: calc(var(--yc-dir, 1) * 8deg); scale: .9 1; } }
+.sky .land.yc-cat .yc-ear .nj-cat .nj-ear { transform-origin: 30% 100%; animation: ycEar .14s ease-in-out .1s 4 alternate; } @keyframes ycEar { to { rotate: 22deg; } }
+.sky .land.yc-cat .yc-swish .nj-cat .nj-tail { animation: ycSwish .3s ease-in-out 4 alternate; } @keyframes ycSwish { from { rotate: -10deg; } to { rotate: 16deg; } }
+.sky .land.yc-cat .yc-halt .nj-walk .nj-leg { animation: none; }
+.sky .land.yc-cat .yc-sniff .nj-walk .nj-head { animation: ycSniff var(--yc-ms, 2s) ease-in-out both; }
+@keyframes ycSniff { 0%, 100% { translate: 0 0; rotate: 0deg; } 16%, 84% { translate: 1.4px 7px; rotate: 16deg; } 30%, 48%, 66% { translate: 1.8px 7.9px; rotate: 19deg; } 39%, 57%, 75% { translate: 1.4px 7px; rotate: 15deg; } }
+.sky .land.yc-cat .yc-yawn .nj-cat .nj-head { animation: njYawnHead 1.6s ease-in-out; }
+.sky .land.yc-cat .yc-meow .nj-cat .nj-head { animation: ycMeowHead 1.4s ease-in-out; } @keyframes ycMeowHead { 20%, 70% { rotate: -9deg; translate: 0 -1.4px; } }
+.sky .land.yc-cat :is(.yc-yawn, .yc-meow) .nj-cat .nj-mo { animation: ycMouth 1.5s ease-in-out; } @keyframes ycMouth { 18%, 68% { opacity: 1; } }
+.sky .land.yc-cat :is(.yc-yawn, .yc-meow) .nj-cat .nj-mw { animation: ycMouthW 1.5s ease-in-out; } @keyframes ycMouthW { 18%, 68% { opacity: 0; } }
+.sky .land.yc-cat :is(.yc-yawn, .yc-purr) .nj-cat .nj-eo { animation: ycShutEo 1.6s ease-in-out; } @keyframes ycShutEo { 12%, 88% { opacity: 0; } }
+.sky .land.yc-cat :is(.yc-yawn, .yc-purr) .nj-cat .nj-ec { animation: ycShutEc 1.6s ease-in-out; } @keyframes ycShutEc { 12%, 88% { opacity: 1; } }
+.sky .land.yc-cat .yc-purr .nj-cat :is(.nj-eo, .nj-ec) { animation-duration: 4s; }
+.sky .land.yc-cat .yc-nose .nj-cat .nj-head { animation: ycNose 1.2s ease-in-out; } @keyframes ycNose { 30%, 70% { translate: calc(var(--yc-dir, 1) * var(--yc-lean, 3px)) 1px; rotate: calc(var(--yc-dir, 1) * 8deg); } }
+.sky .land.yc-cat .yc-leap .nj-cat { animation: ycLeap .3s ease-out; } @keyframes ycLeap { 45% { translate: 0 -7px; } }
+.sky .land.yc-cat .nj-cat { transition: translate .45s ease-in-out; } .sky .land.yc-cat .yc-sip .nj-cat { translate: var(--yc-reach, 0px) 0; }   /* lapping at the pond: stepped up to its edge (YCATS sip) */
+@media (prefers-reduced-motion: reduce) { .sky .land.yc-cat :is(.yc-blink, .yc-look, .yc-ear, .yc-swish, .yc-halt, .yc-sniff, .yc-yawn, .yc-meow, .yc-purr, .yc-nose, .yc-leap, .yc-sip) * { animation: none !important; transition: none !important; } }
 /* そば処しらさぎ (2026-12-01, sb-): 源三's hands at the noodles over his counter — the knife coming down along the 駒板 cut after cut, the
    left hand pressing the board down at each — round chibi hands on their own (his arms put away, as 源さん's); the pot boiling up when
    looked at (sbnabe: puffs of steam off it); out of its window and its door's glass the night by the clock outside (--sb-out: body's own

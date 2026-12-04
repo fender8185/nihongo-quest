@@ -1,4 +1,4 @@
-/* Nihongo Quest town events. EVENTS_VERSION 104 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
+/* Nihongo Quest town events. EVENTS_VERSION 105 — bump the version in index.html's <script src> and sw.js PRECACHE when this file changes.
    The people of the town (CAST: look, who they are, where they are by the hour), what they say when there is nothing on (CHAT, by
    the unit from which it can be said), and the events that open as the course goes on (EVENTS, in order, one a line).
    Japanese: every kanji in {漢字|かな}; a word above the event's level or not in the course glossed {漢字|かな|中文}.
@@ -2479,7 +2479,9 @@ const TOWN = {
       suta: ['スタスタ', '走掉了'], nya: ['ニャー', '喵～'], mya: ['ミャッ', '喵！'], koten: ['こてん', '歪頭'], chirin: ['チリン', '叮鈴'], nuku: ['ぬくぬく', '暖呼呼'], fuwa: ['ふわふわ', '蓬鬆'],
       // the goods' plays (2026-12-03, spec §6.1; ふわふわ is the brush's too: fuwa, ゴロン goron; こてつ played out by the teaser, flopped: its own
       // こてん, flop — Ruling R16, not ぶち's head tilt)
-      furi: ['フリフリ', '扭屁股'], shu: ['シュッ', '撲過去'], suka: ['スカッ', '撲空'], pashi: ['パシッ', '抓到了'], kapukapu: ['カプカプ', '啃啃'], perope: ['ペロペロ', '舔舔'], perori: ['ペロリ', '舔光了'], kyoton: ['きょとん', '愣住'], jiito: ['じーっ', '盯著看'], pyon: ['ぴょん', '跳進去'], suppori: ['すっぽり', '剛剛好'], hyokko: ['ひょこっ', '探出頭'], mugyu: ['ムギュッ', '卡住了'], korokoro: ['コロコロ', '滾來滾去'], paku: ['パクッ', '叼起來'], poto: ['ポトッ', '放下'], biku: ['ビクッ', '嚇一跳'], flop: ['こてん', '咚地倒下'] },
+      furi: ['フリフリ', '扭屁股'], shu: ['シュッ', '撲過去'], suka: ['スカッ', '撲空'], pashi: ['パシッ', '抓到了'], kapukapu: ['カプカプ', '啃啃'], perope: ['ペロペロ', '舔舔'], perori: ['ペロリ', '舔光了'], kyoton: ['きょとん', '愣住'], jiito: ['じーっ', '盯著看'], pyon: ['ぴょん', '跳進去'], suppori: ['すっぽり', '剛剛好'], hyokko: ['ひょこっ', '探出頭'], mugyu: ['ムギュッ', '卡住了'], korokoro: ['コロコロ', '滾來滾去'], paku: ['パクッ', '叼起來'], poto: ['ポトッ', '放下'], biku: ['ビクッ', '嚇一跳'], flop: ['こてん', '咚地倒下'],
+      // the yard's cats about their day (2026-12-05, YCATS): clawing the tree, a hind foot scratching an ear, lapping at the pond
+      gari: ['ガリガリ', '磨爪子'], kaki: ['カキカキ', '抓癢'], picha: ['ピチャピチャ', '舔水'] },
     part: { head: ['あたま', '頭'], ear: ['みみ', '耳朵'], cheek: ['ほっぺ', '臉頰'], chin: ['あご', '下巴'], nose: ['{鼻|はな}', '鼻子'], back: ['せなか', '背'], chest: ['むね', '胸口'],
       paw: ['まえあし', '前腳'], pads: ['にくきゅう', '肉球'], belly: ['おなか', '肚子'], tail: ['しっぽ', '尾巴'] },
     // by coat (spec §1.3): 猫島's from NEKO.COAT; the town's from their drawings — the harbour's white with grey tabby patches (サバ白),

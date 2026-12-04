@@ -1078,7 +1078,8 @@ def test_each_pop_fires_for_its_cause(b):
         await until(() => log.some((x) => x.key === key && x.id === id), 4000); await wait(20); };
       await roll('ko3', 'chirin'); await roll('kuro', 'poto'); await roll('shiro', 'biku');
       NADE.close('route'); return JSON.stringify({ log, bell, keys: Object.keys(TOWN.NADE.pop) }); })()"""))
-    assert sorted(POP_CAUSE) == sorted(r['keys']), sorted(set(r['keys']) ^ set(POP_CAUSE))   # every pop of TOWN.NADE has its cause here
+    YARD = ('gari', 'kaki', 'picha')   # (2026-12-05: the yard's cats' own — clawing, scratching, lapping — over the yard, never on the card)
+    assert sorted(POP_CAUSE) == sorted(k for k in r['keys'] if k not in YARD), sorted(set(r['keys']) ^ set(POP_CAUSE) ^ set(YARD))   # every pop of TOWN.NADE has its cause here
     seen = {}
     for e in r['log']:
         seen.setdefault(e['key'], []).append(e)
