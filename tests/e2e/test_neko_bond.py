@@ -349,11 +349,13 @@ def test_the_follower_keeps_off_the_bench_and_crate_tops(b):
 
 def test_a_cat_with_more_paws_takes_over(b):
     # §8.1, one at most, the most paws (Minor 7): ko1 at 4 follows; kuro come to 4 too (a tie, kuro first in the island's order) changes
-    # nothing; kuro at 5 takes over — it comes to him and follows, ko1 goes back to a spot of its own
+    # nothing; kuro at 5 takes over — it comes to him and follows, ko1 goes back to a spot of its own. It takes over once it is free: one
+    # mid-stroll as it comes to 5 walks on to its spot and sits first (NEKO's loose; probed 2026-12-04: up to 4 s alone, more under the
+    # full run's load — the 3 s this waited failed whenever kuro was strolling)
     r = json.loads(ev(b, "(async () => { " + MOTION + """ clean(); bond({ ko1: 4 });
       await land(12); await until(() => NEKOBOND.follower() === 'ko1', 15000); await settled('ko1');
       bond({ kuro: 4 }); await wait(1200); const tie = NEKOBOND.follower();
-      bond({ kuro: 5 }); await until(() => NEKOBOND.follower() === 'kuro', 3000); const over = NEKOBOND.follower();
+      bond({ kuro: 5 }); await until(() => NEKOBOND.follower() === 'kuro', 15000); const over = NEKOBOND.follower();
       await until(() => pose('kuro') === 'sit' && apart('kuro') < 80, 20000);
       const mine = () => NEKO.SPOTS.ko1.some((s) => s[0] === NEKO.where('ko1')[0] && s[1] === NEKO.where('ko1')[1]); await until(() => pose('ko1') !== 'walk' && mine(), 20000);
       return JSON.stringify({ tie, over, kuro: { apart: apart('kuro'), pose: pose('kuro') }, ko1: { spot: mine(), pose: pose('ko1') }, errs }); })()"""))
