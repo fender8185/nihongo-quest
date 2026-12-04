@@ -109,6 +109,10 @@ const YCATS = (() => {
   // chase) besides on the lawn about the house, X −100..100 (in sight from the door on a 390 × 844 phone, the yard drawn 1.56× there: ±150
   // was not, nor ±120), by day Y 80..210
   const near = (q) => !night() || Math.hypot(q[0] - DOOR[0], q[1] - DOOR[1]) <= 150;
+  // (2026-12-05, the screen review) on the screen: X at least m px in from either side of what the camera shows (ycam: its middle, how much
+  // of the world) — from the door on a phone the tree's trunk is just past the left side (X −117 there on a 390 × 844, −131 the trunk), so
+  // the tree is clawed and the pond drunk at only while there in sight, and words over one only while they fit on the screen
+  const seen = (X, m = 0) => typeof ycam !== 'object' || !ycam.W || Math.abs(X - ycam.x) <= ycam.W / 2 - m;
   const inRange = (q) => near(q) && Math.abs(q[0]) <= 100 && (night() || (q[1] >= 80 && q[1] <= 210));
   const LAWN = []; for (let X = -100; X <= 100; X += 5) for (let Y = 210; Y >= 57; Y -= 6) LAWN.push([X, Y]);
   // open lawn to go to: in range, lo–hi px from `from` (where it is), its button clear of the taps (clearAll), 60 px from the other cat and
@@ -208,12 +212,13 @@ const YCATS = (() => {
   const idle = (id) => free(id) && at[id].mode === 'up' && !at[id].act;
   const asleep = (id) => Boolean(at[id]) && (at[id].mode === 'nap' || at[id].act === 'doze');   // asleep, or on its way to sleep
   // words over it (TOWN.NADE's pop), now and then (odds): one at a time in the yard, 6 s and more after the last; its sound, soft, one in
-  // 15 s for both
+  // 15 s for both (15 s of the clock's, at any pace: the test site's 5 倍速 no noisier)
   function pop(id, key, odds = 1) {
-    const a = at[id]; if (!a || !M || Math.random() >= odds || M.yard.querySelector('.ypop') || performance.now() - popAt < T(6000)) return;
-    popAt = performance.now(); yPop(M.yard, a.X + 600, 370 - (a.Y + a.lift + 40 * scale(id, a)), TOWN.NADE.pop[key][0]);
+    const a = at[id], w = TOWN.NADE.pop[key][0]; if (!a || !M || Math.random() >= odds || M.yard.querySelector('.ypop') || performance.now() - popAt < T(6000)) return;
+    if (!seen(a.X, (w.length * 13 + 24) / 2 / ((typeof ycam === 'object' && ycam.z) || 1))) return;   // (its pill, 13 px a kana on the screen, cut by the screen's side)
+    popAt = performance.now(); yPop(M.yard, a.X + 600, 370 - (a.Y + a.lift + 40 * scale(id, a)), w);
   }
-  const sound = (name) => { if (performance.now() - sndAt < T(15000)) return; sndAt = performance.now(); SND.play(name, { vol: 0.25 }); };
+  const sound = (name) => { if (performance.now() - sndAt < 15000) return; sndAt = performance.now(); SND.play(name, { vol: 0.25 }); };
 
   // ---- on its way: over to `to` ({ X, Y, face, rest, lift, spot }) in its walking drawing at v px a second (a trot quicker: nj-trot), round
   // what stands there (yRoute) — down off a thing first (hopping down, as it hopped up), to before one it goes up onto — its layer and button
@@ -453,7 +458,8 @@ const YCATS = (() => {
     if (!(h >= 6 && h < 17)) out.belly = 0; else if (h >= 11 && h < 15) out.belly *= 1.5;
     if (h >= 17 && h < 21) out.dash *= 2;
     const no = (k, f) => { if (out[k] > 0 && !f()) out[k] = 0; };
-    no('amble', () => lawn(id, 60, 150)); no('spot', () => places(id).length); no('dash', () => lawn(id, 100, 200)); no('pounce', () => hop(id)); no('claw', () => trunk(id)); no('drink', () => pond(id));
+    no('amble', () => lawn(id, 60, 150)); no('spot', () => places(id).length); no('dash', () => lawn(id, 100, 200)); no('pounce', () => hop(id));
+    no('claw', () => { const p = trunk(id); return p && seen(p.X, 20) && seen(TRUNK, 6); }); no('drink', () => { const s = pond(id); return s && seen(s.X, 20); });   // (in sight: seen)
     no('nose', () => b && idle(o) && by(id, o, 24, 30)); no('chase', () => b && (kit(id) || kit(o)) && idle(o) && lawn(o, 100, 200, [b.X, b.Y], false));
     no('cuddle', () => b && b.mode === 'nap' && !b.walk && !b.lift && o !== 'hai' && by(id, o, 26, 30)); no('sitby', () => stood() && !byHim() && seat(id, [yh.X, yh.Y]));
     return out;
@@ -593,7 +599,27 @@ const YCATS = (() => {
     if (!ACTS[key] || !idle(id) || !(weights(id)[key] > 0)) return false;
     return ACTS[key](id);
   }
+  // (the test site: 町の手帳's tools, 2026-12-05) the things one can be asked to do there, in its words, and why it may not do one now; tool:
+  // that one does it now (act), else the reason, as a toast's words
+  const TOOL = [['amble', '散步'], ['dash', '小跑'], ['spot', '換個位子'], ['groom', '理毛'], ['stretch', '伸懶腰'], ['yawn', '打哈欠'], ['belly', '翻肚子'], ['loaf', '香箱坐'],
+    ['scratch', '後腳抓癢'], ['meow', '喵喵叫'], ['purr', '呼嚕'], ['claw', '磨爪'], ['drink', '喝水'], ['pounce', '撲過去'], ['swipe', '抓蝴蝶'], ['romp', '玩繩子'], ['own', '招牌動作'],
+    ['nose', '碰鼻子'], ['chase', '追著跑'], ['cuddle', '靠著睡'], ['sitby', '坐到主角旁'], ['nap', '睡覺'], ['wake', '醒來']];
+  const WHY = { claw: '樹要在畫面裡：讓主角往左走一點，或用手指把院子往右拖', drink: '要先擺出池子，而且池子在畫面裡', belly: '只在白天（6–17 點）', pounce: '只有小貓會，而且面前要有空草地',
+    swipe: '只有小貓會', romp: '只有小貓會', nose: '另一隻要醒著、沒在忙（ぎん 不會主動去碰）', chase: '要有小貓，另一隻要醒著、沒在忙', cuddle: '另一隻要在睡（ぎん 不靠著睡）',
+    sitby: '主角要先站著不動 8 秒', nap: '另一隻正在睡：兩隻不會同時睡', amble: '附近沒有空草地', dash: '附近沒有空草地', spot: '沒有空著的位子' };
+  function tool(id, key) {
+    const n = NK.name(id)[0], what = (TOOL.find((t) => t[0] === key) || [key, key])[1];
+    if (!alive() || !at[id] || !home().includes(id)) return '要在院子裡才行：先回院子再按';
+    if (still()) return '這台裝置開了「減少動態」，院子的貓不會動';
+    if (act(id, key)) return `${n}：${what}（闔上手帳就看得到）`;
+    if (key === 'wake') return asleep(id) ? `${n} 正要躺下或正在忙：等一下再按` : `${n} 沒在睡`;
+    if (key === 'nap' && asleep(id)) return `${n} 已經在睡了`;
+    if (asleep(id)) return `${n} 在睡覺：先按「醒來」`;
+    if (!idle(id)) return `${n} 正在忙：等一下再按`;
+    return `${n} 現在不能${what}：${WHY[key] || '等一下再按'}`;
+  }
   return { mount, DOOR,   // (DOOR: the door step's foot, tests)
+    TOOL, tool, pace: () => pace,   // (the test site's tools: the things, one done now; the timers' pace, 1 or 0.2)
     where: (id) => (home().includes(id) && at[id] ? [at[id].X, at[id].Y] : null),   // where one at home is (the hero's units), else null
     el: (id) => (M && M.el[id] ? M.el[id].fx : null),   // its part in the yard on the page (NADE: its sleep, its answer to 「またね」), else null
     strollNow, doNow, act, setPace: (k) => { pace = k > 0 ? k : 1; },   // (tests: a stroll now, one's doing now, a thing now, the timers' pace)

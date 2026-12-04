@@ -450,6 +450,11 @@ const DIARY = (() => {
   let nkCat = 'kuro', redraw = false;   // redraw: 猫島 or the yard is drawn anew as the book shuts (cats sent home or made friends)
   const nkName = (id) => { const [ja, zh] = NK.name(id); return zh ? `${ja}（${zh}）` : ja; };
   const nkPaws = () => (NK.adopted(nkCat) ? '家人' : `爪印 ${NK.paws(nkCat)}/5`);
+  // (2026-12-05) the yard's cats: the one chosen of those at home and the thing chosen (YCATS.TOOL) — 做這個: it does that now in the yard
+  // behind the book, or a toast says why not; 5 倍速: their day five times as fast (their timers; walking as it was) till the page reloads
+  let ycCat = null, ycKey = 'claw';
+  const ycRow = () => { const ids = NK.home(); if (!ids.includes(ycCat)) ycCat = ids[0] || null;
+    return `<div class="row-wrap mt-2">院子的貓：${ids.length ? `<select class="yct-cat" data-yc-pick aria-label="院子的貓">${ids.map((id) => `<option value="${id}"${id === ycCat ? ' selected' : ''}>${esc(nkName(id))}</option>`).join('')}</select><select class="yct-act" data-yc-act aria-label="動作">${YCATS.TOOL.map(([k, n]) => `<option value="${k}"${k === ycKey ? ' selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-tool="yc" data-k="do">做這個</button>` : '（還沒有認養的貓）'}<button type="button" class="btn btn-sm" data-tool="yc" data-k="pace">${YCATS.pace() === 1 ? '5 倍速' : '恢復正常速度'}</button></div>`; };
   function townTools() {
     const hrs = [['now', '現在'], [7, '7 點'], [12, '12 點'], [17, '17 點'], [20, '20 點'], [23, '23 點']], cur = TOWNEV.clock ? TOWNEV.clock.h : 'now';
     const byUnit = {}; TOWN.EVENTS.forEach((e) => { (byUnit[e.u] = byUnit[e.u] || []).push(e); });
@@ -460,6 +465,7 @@ const DIARY = (() => {
       <div class="row-wrap mt-2">時間（只改小鎮；「現在」也清掉睡覺跳過的時間）：${hrs.map(([h, n]) => `<button type="button" class="btn btn-sm" data-tool="hour" data-h="${h}" aria-pressed="${String(h) === String(cur)}">${n}</button>`).join('')}</div>
       <div class="row-wrap mt-2"><label>貓：<select class="nk-pick" data-nk-pick>${Object.keys(NK.CATS).map((id) => `<option value="${id}"${id === nkCat ? ' selected' : ''}>${esc(nkName(id))}</option>`).join('')}</select></label><b class="nk-paws">${nkPaws()}</b>${[['down', '−1'], ['up', '+1'], ['four', '設成 4'], ['five', '設成 5']].map(([k, n]) => `<button type="button" class="btn btn-sm" data-tool="nk" data-k="${k}">${n}</button>`).join('')}</div>
       <div class="row-wrap mt-2">${[['today', '清除今天的限制'], ['goods', '道具全拿＋零食 10 條'], ['home', '認養的貓回猫島'], ['isle5', '島上全部 5 個爪印']].map(([k, n]) => `<button type="button" class="btn btn-sm" data-tool="nk" data-k="${k}">${n}</button>`).join('')}</div>
+      ${typeof YCATS === 'object' ? ycRow() : ''}
       ${Object.entries(byUnit).map(([u, list]) => `<div class="tt-unit"><span>${esc(u)}</span>${list.map((e) => `<button type="button" class="tb-ev" data-try="${esc(e.id)}">${esc(e.title)}<small>${esc((TOWN.CAST[e.who] || {}).name || e.who)}・${esc(TOWNEV.PLACE_NAME[e.at] || e.at)}${e.when === 'night' ? '・晚上' : ''}</small></button>`).join('')}</div>`).join('')}
     </section>`;
   }
@@ -477,6 +483,8 @@ const DIARY = (() => {
     if (t === 'work-onsen') toast(WORK.onsenTool(), 3600);   // 湯の花温泉's four (2026-11-24): skips ベテラン and the units, on this device
     if (t === 'shipto') { CRUISE.skipTo(b.dataset.trip); toast('前面幾趟算走完了，郵輪在みなと漁港外的海上等你'); }
     if (t === 'nk') { const k = b.dataset.k; toast(NK.tool(k, nkCat), 3600); if (k === 'home' || k === 'isle5') redraw = true; }   // the scene behind is drawn anew when the book shuts (close), not under it
+    if (t === 'yc' && b.dataset.k === 'pace') { YCATS.setPace(YCATS.pace() === 1 ? 0.2 : 1); toast(YCATS.pace() === 1 ? '院子的貓恢復正常速度' : '院子的貓 5 倍速：醒著、睡覺、下一個動作都快 5 倍（走路一樣快；重新整理就恢復）', 3600); }
+    if (t === 'yc' && b.dataset.k === 'do' && ycCat) toast(YCATS.tool(ycCat, ycKey), 3600);
     if (t === 'hour') { TOWNEV.clock = b.dataset.h === 'now' ? null : { h: Number(b.dataset.h), day: new Date() }; if (b.dataset.h === 'now') { try { localStorage.removeItem('nq_wake'); } catch (e) { /* none kept */ } sceneTick(); } }   // 現在: a sleep's hours gone too
     show();
   }
@@ -500,7 +508,8 @@ const DIARY = (() => {
     let sx = null;   // a swipe turns the page
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); sx = [e.clientX, e.clientY]; });
     el.addEventListener('pointerup', (e) => { if (!sx) return; const dx = e.clientX - sx[0], dy = e.clientY - sx[1]; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && e.target.closest('.diary-book')) { el._swiped = true; turn(dx < 0 ? 1 : -1); } });
-    el.addEventListener('change', (e) => { const pk = e.target.closest('[data-nk-pick]'); if (pk) { nkCat = pk.value; const w = el.querySelector('.nk-paws'); if (w) w.textContent = nkPaws(); } });
+    el.addEventListener('change', (e) => { const pk = e.target.closest('[data-nk-pick]'); if (pk) { nkCat = pk.value; const w = el.querySelector('.nk-paws'); if (w) w.textContent = nkPaws(); }
+      const yp = e.target.closest('[data-yc-pick]'), ya = e.target.closest('[data-yc-act]'); if (yp) ycCat = yp.value; if (ya) ycKey = ya.value; });
     el.addEventListener('click', (e) => {
       if (el._swiped) { el._swiped = false; return; }   // the click after a swipe
       e.stopPropagation(); const b = e.target.closest('[data-diary]'), r = e.target.closest('[data-replay]');

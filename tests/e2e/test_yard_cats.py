@@ -588,14 +588,17 @@ def test_each_cat_by_its_nature(b):
 def test_claw_at_the_tree(b):
     # 2026-12-05 (§5): クロ clawing the yard's tree (a 390 × 844 phone, the hero a little way toward it): over to the trunk, stood at the lawn's
     # top just before it, facing it, in its claw pose (ガリガリ over it), its paws over the trunk on the screen; then sat there. A finger on
-    # the tree's crown still lands on the tree, and one at the middle of クロ's button on クロ
-    js = "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.5); yh.X = -40; yh.Y = 150; yh.fromDoor = false; await go('outside', 12); await still(['kuro']); const seen = popsOf();
+    # the tree's crown still lands on the tree, and one at the middle of クロ's button on クロ. (The screen review) only while the trunk is in
+    # sight: from the door, where it is just past the screen's left side, クロ does not go to it
+    js = "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.5); await out(12); await still(['kuro']); const fromDoor = YCATS.weights('kuro').claw, camAt = ycam.x;
+      yh.X = -40; yh.Y = 150; yh.fromDoor = false; await go('outside', 12); await still(['kuro']); const seen = popsOf();
       const ok = await doing('kuro', 'claw'); await until(() => now('kuro').pose === 'claw', 15000); await wait(150);
       const n = Object.assign({ s: NEKO.size('kuro') * yScale(now('kuro').Y) * 2.85 }, now('kuro')), tb = R(y().querySelector('[data-fx="ytree"] .trunk')), paws = [...layer('kuro').querySelectorAll('.nj-paw')].map(R);
       const cr = R(y().querySelector('[data-fx="ytree"] .crown')), tree = y().querySelector('.use-btn[data-use="tree"]'), hit = document.elementFromPoint((cr.left + cr.right) / 2, cr.top + cr.height * 0.4);
-      const res = { ok, n, trunk: [tb.left, tb.top, tb.right, tb.bottom], paws: paws.map((q) => [q.left, q.top, q.right, q.bottom]), crown: Boolean(hit) && tree.contains(hit), cat: lands(btn('kuro')), seen };
+      const res = { ok, n, trunk: [tb.left, tb.top, tb.right, tb.bottom], paws: paws.map((q) => [q.left, q.top, q.right, q.bottom]), crown: Boolean(hit) && tree.contains(hit), cat: lands(btn('kuro')), seen, fromDoor, camAt, vw: innerWidth };
       await until(() => now('kuro').pose === 'sit', 6000); res.after = now('kuro'); res.errs = errs; return JSON.stringify(res); })()"""
     r = json.loads(b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", js)], timeout=150)[-1])
+    assert r['fromDoor'] == 0 and abs(r['camAt']) < 20, (r['fromDoor'], r['camAt'])   # from the door the trunk is out of sight: not clawed
     n = r['n']
     assert r['ok'] and n['pose'] == 'claw' and n['act'] == 'claw' and abs(n['Y'] - 210) < 0.5 and abs(abs(n['X'] + 131) - 13.3 * n['s']) < 0.5, (r['ok'], n)   # at the lawn's top just before it, its paws (13.3 of its units ahead) at the trunk's middle
     assert (n['face'] > 0) == (n['X'] < -131), n   # facing the trunk
@@ -605,6 +608,25 @@ def test_claw_at_the_tree(b):
     assert r['crown'] and r['cat'], r   # a finger on the crown: the tree; at the middle of its button: クロ
     a = r['after']
     assert a['pose'] == 'sit' and abs(a['X'] - n['X']) < 0.5 and abs(a['Y'] - n['Y']) < 0.5, a   # then sat there
+    assert r['errs'] == [], r['errs']
+
+def test_words_only_on_the_screen(b):
+    # 2026-12-05 (the screen review): words over a cat only while they fit on the screen — on a 390 × 844 phone with the hero off to the
+    # right, ぎん under the tree (off the screen's left side) scratches with no カキカキ over it; with him back to the left (the yard drawn anew,
+    # ぎん kept where it was), in sight, the same scratch has it (YCATS at a fifth of its pace: 1.2 s between words)
+    js = "(async () => { " + MOTION + """ home('hai'); YCATS.setPace(0.2); yh.X = 110; yh.Y = 150; yh.fromDoor = false; await go('outside', 12); await still(['hai']);
+      const ready = async () => { if (now('hai').mode === 'nap') await act('hai', 'wake', 8000); return until(() => now('hai').mode === 'up' && now('hai').act === null && now('hai').pose === 'sit', 10000); };
+      const box = () => { const q = R(layer('hai').querySelector('.nj-cat')); return [Math.round(q.left), Math.round(q.right)]; };
+      await ready(); YCATS.setSpot('hai', 'tree'); await wait(100); let seen = popsOf(); const off = box(), s1 = await act('hai', 'scratch', 6000);
+      await until(() => now('hai').pose !== 'scratch', 4000); await wait(300); const offPops = seen.slice(), offNow = now('hai');
+      yh.X = -40; yh.Y = 150; yh.fromDoor = false; await go('outside', 12); await still(['hai']); await wait(1300); await ready(); seen = popsOf();
+      const on = box(), s2 = await act('hai', 'scratch', 6000); await until(() => seen.some((p) => p[0] === 'カキカキ'), 3000);
+      return JSON.stringify({ off, s1, offPops, offNow, on, s2, onPops: seen, vw: innerWidth, errs }); })()"""
+    r = json.loads(b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", js)], timeout=150)[-1])
+    assert r['off'][1] < 0 and r['s1'] and r['offNow']['spot'] == 'tree', r   # off the screen's left side, scratching there
+    assert 'カキカキ' not in [p[0] for p in r['offPops']], r['offPops']   # no words over it there
+    assert 0 <= r['on'][0] and r['on'][1] <= r['vw'] and r['s2'], r   # in sight
+    assert 'カキカキ' in [p[0] for p in r['onPops']], r['onPops']
     assert r['errs'] == [], r['errs']
 
 def test_drink_at_the_pond(b):
@@ -797,6 +819,36 @@ def test_every_pose_for_every_coat(b):
         if x['pose'] == 'claw':
             assert len(x['paws']) == 2 and all(-46 <= p[1] <= -32 and 10 <= p[2] <= 19 for p in x['paws']), (k, x['paws'])   # both front legs up and right, their paws high up the trunk
     assert r['errs'] == [], r['errs']
+
+def test_the_test_sites_yard_tools(b):
+    # 2026-12-05: the test site's 町の手帳 (127.0.0.1 counts as one) has a row for the yard's cats — a select of those at home, one of the 23
+    # things they do, 做這個 (that one does it now in the yard behind the book, or a toast says why not: the tree out of sight from the door)
+    # and 5 倍速 (their day five times as fast; 恢復正常速度 back); none at home, it says so; 320 × 568: the row in the screen, no sideways scroll
+    js = "(async () => { " + MOTION + """ home('hai', 'ko1'); YCATS.setPace(1); await out(12); await still(['hai', 'ko1']);
+      const sec = () => document.querySelector('.diary .town-tools'), tb = (k) => [...sec().querySelectorAll('[data-tool="yc"]')].find((x) => x.dataset.k === k);
+      const pick = async (sel, v) => { const s = sec().querySelector(sel); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); await wait(40); };
+      const tap = async (k) => { tb(k).click(); await wait(60); return document.getElementById('toast').textContent; };
+      if (now('hai').mode === 'nap') await act('hai', 'wake', 8000); await until(() => now('hai').mode === 'up' && now('hai').act === null && now('hai').pose === 'sit', 10000);
+      DIARY.open('town'); await wait(80); const res = {};
+      res.cats = [...sec().querySelectorAll('select.yct-cat option')].map((o) => o.value); res.acts = [...sec().querySelectorAll('select.yct-act option')].map((o) => o.value);
+      await pick('select.yct-cat', 'hai'); await pick('select.yct-act', 'scratch'); res.scratch = [await tap('do'), now('hai').act, sec().querySelector('select.yct-act').value];
+      await until(() => now('hai').act === null, 5000); await pick('select.yct-act', 'claw'); res.claw = [await tap('do'), now('hai').act];
+      res.pace = [tb('pace').textContent, await tap('pace'), YCATS.pace(), tb('pace').textContent]; res.back = [await tap('pace'), YCATS.pace(), tb('pace').textContent];
+      DIARY.close(); home(); await out(12); DIARY.open('town'); await wait(80); res.none = sec().textContent.includes('還沒有認養的貓') && !sec().querySelector('select.yct-cat'); DIARY.close();
+      home('hai', 'ko1'); await out(12); return JSON.stringify(Object.assign(res, { errs })); })()"""
+    narrow = """(async () => { DIARY.open('town'); await new Promise((q) => setTimeout(q, 80)); const sec = document.querySelector('.diary .town-tools'), W = innerWidth;
+      const row = [...sec.querySelectorAll('[data-tool="yc"], select.yct-cat, select.yct-act')], bad = row.filter((x) => { const q = x.getBoundingClientRect(); return q.left < -0.5 || q.right > W + 0.5; }).length;
+      return JSON.stringify({ n: row.length, bad, docW: document.documentElement.scrollWidth <= W + 1 }); })()"""
+    r = b.run([("metrics", (390, 844, True)), ("nav", URL), ("wait", READY), ("eval", js), ("metrics", (320, 568, True)), ("eval", narrow)], timeout=150)
+    o, f = json.loads(r[0]), json.loads(r[-1])
+    assert o['cats'] == ['hai', 'ko1'] and len(o['acts']) == 23 and {'claw', 'drink', 'scratch', 'loaf', 'nap', 'wake'} <= set(o['acts']), (o['cats'], o['acts'])
+    assert o['scratch'][0].startswith('ぎん：後腳抓癢') and o['scratch'][1:] == ['scratch', 'scratch'], o['scratch']   # done now; the chosen kept
+    assert '樹要在畫面裡' in o['claw'][0] and o['claw'][1] is None, o['claw']   # from the door the tree is out of sight: why not
+    assert o['pace'][0] == '5 倍速' and '5 倍速' in o['pace'][1] and o['pace'][2:] == [0.2, '恢復正常速度'], o['pace']
+    assert '恢復正常速度' in o['back'][0] and o['back'][1:] == [1, '5 倍速'], o['back']
+    assert o['none'], o
+    assert f['n'] == 4 and f['bad'] == 0 and f['docW'], f   # the row in a 320-wide screen
+    assert o['errs'] == [], o['errs']
 
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
