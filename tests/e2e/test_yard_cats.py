@@ -432,6 +432,64 @@ def test_a_redraw_keeps_them_where_they_are(b):
     assert to and m['pose'] == 'sit' and abs(m['X'] - to[0]) < 0.5 and abs(m['Y'] - to[1]) < 0.5, (m, to)   # at its way's end, sat down
     assert r['errs'] == [], r['errs']
 
+POSES = ['sit', 'curl', 'walk', 'groom', 'stretch', 'belly', 'crouch', 'romp', 'swipe', 'loaf', 'scratch', 'drink', 'claw']
+
+def test_every_pose_for_every_coat(b):
+    # 2026-12-04 (the yard's cats' day, task 1): every pose away from home (NEKO's PLAIN) for each of the island's nine, facing right and
+    # left, drawn as the yard draws it (its svg's box: x −34..34, y −46..6, the feet on y 0): its body and its head (head(): turned back
+    # round its own middle facing left), all of it in the box (2 px for its strokes; 12 below); ミケ's tail its pom-pom bob in every pose,
+    # nothing longer; だいきち's tail out with its tip bent (nj-hook) in every pose, and asleep on the ground (curl) laid along it, not hung
+    # into the lawn as off the crates at home (that one still hung); the new poses' moving parts: the hind leg at the ear (scratch), the
+    # tongue (drink), both front paws up the trunk (claw)
+    r = json.loads(ev(b, "(async () => { " + FRESH + """
+      const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), res = [], P = %s;
+      svg.setAttribute('viewBox', '-34 -46 68 52'); svg.style.cssText = 'position:fixed;left:0;top:0;width:340px;height:260px;z-index:9999'; document.body.appendChild(svg);
+      const box = (e) => { const q = e.getBBox(); return [q.x, q.y, q.x + q.width, q.y + q.height].map((v) => Math.round(v * 10) / 10); };
+      const draw = (id, pose, face) => { svg.innerHTML = `<g class="nqt-w"><g data-fx="${NEKO.FX(id)}"><g transform="scale(${face} 1)"><g class="nj-cat nj-${pose}">${NEKO.art(id, pose, face)}</g></g></g></g>`; return svg.querySelector('.nj-cat'); };
+      for (const id of NEKO.ISLE) for (const pose of P) for (const face of [1, -1]) {
+        let c; try { c = draw(id, pose, face); } catch (e) { res.push({ id, pose, face, err: String(e) }); continue; }
+        const hd = c.querySelector('.nj-head .nj-hd');
+        res.push({ id, pose, face, body: Boolean(c.querySelector('.nj-body')), head: Boolean(hd), turned: Boolean(hd && hd.getAttribute('transform')), box: box(svg.querySelector('.nqt-w')),
+          tails: [...c.querySelectorAll('.nj-tail')].map((t) => { const q = box(t); return { bob: t.classList.contains('nj-bob'), hook: Boolean(t.querySelector('.nj-hook')), w: q[2] - q[0], h: q[3] - q[1],
+            len: Math.max(0, ...[...t.querySelectorAll('path')].map((p) => p.getTotalLength())) }; }),
+          bobs: c.querySelectorAll('.nj-bob').length, hooks: c.querySelectorAll('.nj-hook').length,
+          hind: [...c.querySelectorAll('.nj-hind')].map(box), tongue: [...c.querySelectorAll('.nj-tongue')].map(box), paws: [...c.querySelectorAll('.nj-paw')].map(box) });
+      }
+      const isle = draw('tora', 'home', 1), hung = box(isle.querySelector('.nj-hook')); svg.remove();
+      return JSON.stringify({ res, hung, errs }); })()""" % json.dumps(POSES)))
+    out = r['res']
+    assert len(out) == 9 * len(POSES) * 2, len(out)
+    bad = [x for x in out if x.get('err')]
+    assert bad == [], [(x['id'], x['pose'], x['face'], x['err'][:80]) for x in bad][:12]
+    for x in out:
+        k = (x['id'], x['pose'], x['face'])
+        assert x['body'] and x['head'], k   # its body, and its head (head())
+        assert x['turned'] == (x['face'] < 0), (k, x['turned'])   # facing left: its head turned back round its own middle (its markings kept)
+        x0, y0, x1, y1 = x['box']
+        assert x0 >= -36 and x1 <= 36 and y0 >= -48 and y1 <= 12, (k, x['box'])   # in the yard's box
+        assert x['tails'], k   # a tail (or a bob) in every pose
+        if x['id'] == 'mike':
+            assert all(t['bob'] for t in x['tails']), (k, x['tails'])   # ミケ: its pom-pom bob, every pose
+            assert all(t['w'] <= 10 and t['h'] <= 10 and t['len'] <= 8 for t in x['tails']), (k, x['tails'])   # no tail longer than the bob
+        else:
+            assert x['bobs'] == 0, k
+        if x['id'] == 'tora':
+            assert all(t['hook'] for t in x['tails']), (k, x['tails'])   # だいきち: its tail's tip bent, every pose
+        else:
+            assert x['hooks'] == 0, k
+    curl = [x for x in out if x['id'] == 'tora' and x['pose'] == 'curl']
+    assert all(x['box'][3] <= 4 for x in curl), [x['box'] for x in curl]   # asleep on the ground: its tail along it, not hung into the lawn
+    assert r['hung'][3] > 8, r['hung']   # at home off the crates: hung over their edge still
+    for x in out:
+        k = (x['id'], x['pose'], x['face'])
+        if x['pose'] == 'scratch':
+            assert len(x['hind']) == 1, (k, x['hind'])   # the hind leg raised to its ear
+        if x['pose'] == 'drink':
+            assert len(x['tongue']) == 1, (k, x['tongue'])   # its tongue at the water
+        if x['pose'] == 'claw':
+            assert len(x['paws']) == 2 and all(-46 <= p[1] <= -32 and 10 <= p[2] <= 19 for p in x['paws']), (k, x['paws'])   # both front legs up and right, their paws high up the trunk
+    assert r['errs'] == [], r['errs']
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":

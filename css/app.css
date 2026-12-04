@@ -3614,7 +3614,7 @@ body { --dn-out: var(--day); }
    the stone cat turning its head away (nj-snub), the tuxedo on the roof waking (nj-wake), the kittens batting the float (nj-bat),
    pouncing (nj-pounce) and tumbling over (nj-tumble); the shrine's bell rope swung (nj-ring). 2026-12-02 (B1): each of those in its own
    pose (nj-home) only — away from it, what a doing does goes by the pose (nj-sit, nj-curl: below) */
-.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-ear), .sky .land :is(.nj-cat, .nj-rope, .nj-pine, .nj-float) { transform-box: fill-box; }
+.sky .land .nj-cat :is(.nj-tail, .nj-head, .nj-body, .nj-paw, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-ear, .nj-lick, .nj-hind, .nj-tongue), .sky .land :is(.nj-cat, .nj-rope, .nj-pine, .nj-float) { transform-box: fill-box; }
 .sky .land .nj-cat .nj-tail { animation: njTail 3.4s ease-in-out infinite alternate; } @keyframes njTail { from { rotate: -6deg; } to { rotate: 7deg; } }
 .sky .land :is([data-fx="njKo1"], [data-fx="njKo2"], [data-fx="njKo3"]) .nj-tail { animation-duration: 1.3s; }
 .sky .land :is([data-fx="njTora"], [data-fx="njHachi"]) .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; } @keyframes njBreathe { 50% { scale: 1.02 1.07; } }
@@ -3659,7 +3659,7 @@ body { --dn-out: var(--day); }
    from home sat (nj-sit) or curled up asleep there, breathing as the tabby on the crates does (nj-curl); the white one washing at home
    only */
 .sky .land .nj-walk .nj-leg { transform-box: fill-box; transform-origin: 50% 0%; animation: njStep .32s ease-in-out infinite alternate; } .sky .land .nj-walk .nj-leg2 { animation-delay: -.32s; } @keyframes njStep { from { rotate: 22deg; } to { rotate: -22deg; } }
-.sky .land .nj-curl .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; }
+.sky .land :is(.nj-curl, .nj-loaf) .nj-body { transform-origin: 50% 100%; animation: njBreathe 3.8s ease-in-out infinite; }
 /* away from home, its doing by its pose (B1: asleep, the kittens tumbled, pounced and meowed): sat (nj-sit), a kitten's meow — head round,
    mouth open — the black one's yawn, the white one's slow blink, the ginger's tail swished (nj-swish); curled up asleep (nj-curl), an ear
    flicked (nj-flick), its tail's tip twitched (nj-twitch) or a resettle (nj-settle) — so the tuxedo asleep on the roof unasked (nj-asleep:
@@ -3675,7 +3675,31 @@ body { --dn-out: var(--day); }
 .sky .land :is(.nj-curl, .nj-asleep) .nj-ear { transform-origin: 30% 100%; } .sky .land :is(.nj-flick, .nj-meow, .nj-yawn, .nj-blink, .nj-roll, .nj-swish, .nj-bat, .nj-pounce, .nj-tumble) :is(.nj-curl, .nj-asleep) .nj-ear { animation: njEarFlick .14s ease-in-out .2s 4 alternate; }
 .sky .land .nj-twitch :is(.nj-curl, .nj-asleep) .nj-tail { animation: njTwitch .2s ease-in-out .1s 6 alternate; } @keyframes njTwitch { from { rotate: 0deg; } to { rotate: 11deg; } }
 .sky .land .nj-settle .nj-cat:is(.nj-curl, .nj-asleep) { transform-origin: 50% 100%; animation: njSettle 1.5s ease-in-out; } @keyframes njSettle { 30% { scale: 1.05 .94; translate: 0 -.6px; } 60% { scale: .98 1.03; translate: .8px 0; } }
-@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine, .nj-leg) { animation: none !important; } }
+/* 2026-12-04 (the yard's cats' day): the poses every cat has away from home (NEKO's PLAIN), each a loop while its group has it — the yard
+   holds a pose a few seconds. Washing (nj-groom: the paw rubbing up and down over its face, its tongue flicking — おもち's own wash at home
+   as it was, above); belly up, its paws paddling now and then (nj-belly; みかん's own nj-roll as it was); crouched, its rump wiggling
+   (nj-crouch: フリフリ — its body rocked about its front, its tail kept on its rump); on its side batting the rope (nj-romp); sat, its
+   raised paw swiping now and then (nj-swipe); 香箱座り breathing as one curled up, its eyes shut slowly now and then, its tail lying
+   along it swaying only a little (nj-loaf); its hind foot scratching at its ear some 6 strokes a second, its head jiggling with it (nj-scratch,
+   nj-hind); its head dipping and its tongue lapping some 3 a second (nj-drink, nj-tongue); clawing the tree, its front paws dragged down
+   the bark in turn (nj-claw: the near one half a beat after the far, NEKO) */
+.sky .land .nj-cat.nj-groom .nj-paw { transform-origin: 50% 100%; animation: njRub .7s ease-in-out infinite alternate; } @keyframes njRub { from { scale: 1 .94; rotate: 4deg; } to { scale: 1 1.16; rotate: -7deg; } }
+.sky .land .nj-cat.nj-groom .nj-head { animation: njGroomHead 1.4s ease-in-out infinite alternate; }
+.sky .land .nj-cat.nj-groom .nj-lick { transform-origin: 50% 0%; animation: njLickFlick .3s ease-in-out infinite alternate; } @keyframes njLickFlick { from { scale: 1 .3; } to { scale: 1.1 1.2; } }
+.sky .land .nj-cat.nj-belly .nj-paw { transform-origin: 50% 100%; animation: njPaws 2.6s ease-in-out infinite; } @keyframes njPaws { 0%, 48%, 100% { scale: 1 1; } 8%, 24%, 40% { scale: 1 .8; } 16%, 32% { scale: 1 1.04; } }
+.sky .land .nj-cat.nj-crouch .nj-body { transform-origin: 90% 100%; animation: njFuri 1.8s ease-in-out infinite; } @keyframes njFuri { 0%, 54%, 100% { rotate: 0deg; } 9%, 27%, 45% { rotate: -3.4deg; } 18%, 36% { rotate: 2.2deg; } }
+.sky .land .nj-cat.nj-crouch .nj-tail { animation: njFuriTail 1.8s ease-in-out infinite; } @keyframes njFuriTail { 0%, 54%, 100% { translate: 0 0; rotate: 0deg; } 9%, 27%, 45% { translate: -.33px .97px; rotate: 8deg; } 18%, 36% { translate: .24px -.61px; rotate: -6deg; } }
+.sky .land .nj-cat.nj-romp .nj-paw { transform-origin: 0% 100%; animation: njRomp 1.3s ease-in-out infinite; } @keyframes njRomp { 0%, 62%, 100% { rotate: 0deg; } 10%, 30%, 50% { rotate: -16deg; } 20%, 40% { rotate: 6deg; } }
+.sky .land .nj-cat.nj-swipe .nj-paw { transform-origin: 0% 100%; animation: njSwipe 2.6s ease-in-out infinite; } @keyframes njSwipe { 0%, 62%, 92%, 100% { rotate: 0deg; } 68% { rotate: -26deg; } 74% { rotate: 8deg; } 80% { rotate: -22deg; } 86% { rotate: 4deg; } }
+.sky .land .nj-cat.nj-loaf .nj-eo { animation: njLoafEo 4.6s ease-in-out infinite; } @keyframes njLoafEo { 0%, 76%, 96%, 100% { opacity: 1; } 81%, 91% { opacity: 0; } }
+.sky .land .nj-cat.nj-loaf .nj-ec { animation: njLoafEc 4.6s ease-in-out infinite; } @keyframes njLoafEc { 0%, 76%, 96%, 100% { opacity: 0; } 81%, 91% { opacity: 1; } }
+.sky .land .nj-cat.nj-loaf .nj-tail { animation-name: njLoafTail; } @keyframes njLoafTail { from { rotate: -1.6deg; } to { rotate: 2deg; } }
+.sky .land .nj-cat.nj-scratch .nj-hind { transform-origin: 30% 100%; animation: njKaki .085s ease-in-out infinite alternate; } @keyframes njKaki { from { rotate: -7deg; } to { rotate: 5deg; } }
+.sky .land .nj-cat.nj-scratch .nj-head { animation: njKakiHead .17s ease-in-out infinite alternate; } @keyframes njKakiHead { from { rotate: -2deg; } to { rotate: 1.4deg; } }
+.sky .land .nj-cat.nj-drink .nj-head { animation: njSip .34s ease-in-out infinite; } @keyframes njSip { 50% { translate: 0 .6px; rotate: 1deg; } }
+.sky .land .nj-cat.nj-drink .nj-tongue { transform-origin: 50% 0%; animation: njLap .34s ease-in-out infinite; } @keyframes njLap { 0%, 100% { scale: 1 .35; } 50% { scale: 1 1.15; } }
+.sky .land .nj-cat.nj-claw .nj-paw { animation: njGari .9s ease-in-out infinite; } @keyframes njGari { 0% { translate: 0 0; } 55% { translate: .3px 2.6px; } 70% { translate: -.3px -.4px; } 100% { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .sky .land :is(.nj-cat, .nj-tail, .nj-head, .nj-body, .nj-paw, .nj-float, .nj-eo, .nj-ec, .nj-mo, .nj-mw, .nj-zz, .nj-lick, .nj-ear, .nj-rope, .nj-pine, .nj-leg, .nj-hind, .nj-tongue) { animation: none !important; } }
 /* 猫島's cats by their bond (2026-12-03, NEKOBOND): one trotting or running after the hero (nj-trot: its steps quicker), ぎん sat with its
    head turned away while he faces it (nj-aside, held as its snub's turn), one hopping up into 健二's boat (nj-hop) */
 .sky .land .nj-walk.nj-trot .nj-leg { animation-duration: .2s; } .sky .land .nj-walk.nj-trot .nj-leg2 { animation-delay: -.2s; }

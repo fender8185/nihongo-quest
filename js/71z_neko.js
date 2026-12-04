@@ -317,27 +317,63 @@ const NEKO = (() => {
     return `<g class="nj-hd" data-hx="${f(hx)}"${co.face < 0 ? ` transform="${unturn(hx)}"` : ''}>${ear(-1)}${ear(1)}${face}${marks}${open}${shut}${mouth}${whisk}${blush}</g>`;
   }
   const unturn = (hx) => `matrix(-1 0 0 1 ${f(2 * hx)} 0)`;   // a head turned back round its middle (on a body facing left)
-  // stripes across a body (a tabby's), within it: arcs at those x, from its top down a little
-  const stripes = (co, xs, y, h) => (co.m ? `<path d="${xs.map((x) => `M${f(x)} ${f(y)} q1.4 ${f(h / 2)} -.6 ${f(h)}`).join(' ')}" fill="none" ${KS(co.m)} stroke-width="1.6" stroke-linecap="round"/>` : '');
+  // stripes across a body (a tabby's), within it: arcs at those x, from its top down a little (an [x, y]: from its own top there)
+  const stripes = (co, xs, y, h) => (co.m ? `<path d="${xs.map((x) => { const [sx, sy] = Array.isArray(x) ? x : [x, y]; return `M${f(sx)} ${f(sy)} q1.4 ${f(h / 2)} -.6 ${f(h)}`; }).join(' ')}" fill="none" ${KS(co.m)} stroke-width="1.6" stroke-linecap="round"/>` : '');
   const patches = (co, spots) => (co.p ? spots.map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${K(co.p[i % co.p.length])}/>`).join('') : '');
-  // sitting up, facing us (as the harbour's cat sits): its tail curled up at its side (nj-tail, swaying) — a bobtail's pom-pom low
-  // behind its haunch instead (co.bob); o.groom: a paw up at its mouth (nj-paw), eyes shut, licking; o.bat: a paw raised to swipe;
-  // o.maneki: a little beckoning figure (the shrine's)
+  const white = (co) => (co.tux ? '#fbfaf6' : co.w);   // its paws' and chest's white (a tuxedo's its own)
+  // a raised paw (its oval: at, its place and size; c, its colour): a black cat's edged light as its face's lines are (dimmed by night as
+  // they are), so a paw up over its own black face or body is seen (2026-12-04)
+  const upPaw = (co, c, at) => (co.dark && !co.tux ? `<ellipse ${at} ${K(c)}/><ellipse ${at} fill="none" ${KS(ink(co))} stroke-opacity=".5" stroke-width=".7"/>` : `<ellipse ${at} ${K(c)} ${OUT}/>`);
+  // ---- its tail true to its coat in every pose (2026-12-04, the yard's cats' day): ミケ's a pom-pom bobtail (C15) at its rump, never a long
+  // one — round tufts in its orange, the smaller ones out to side s (1: right of the rump, as sat facing us; −1: left of it, side on facing
+  // right), swaying about where it joins it (its numbers written as the sat one's were: ミケ at home drawn as before); だいきち's tip bent
+  // (かぎしっぽ: nj-hook) wherever its tail is out ----
+  const pom = (co, x, y, s = 1) => { const c = K(co.p ? co.p[0] : co.c), g = (n) => String(Math.round(n * 10) / 10);
+    return `<g class="nj-tail nj-bob" style="transform-origin:${s > 0 ? '0%' : '100%'} 50%">${[[0, 0, 3.2], [2.2, -2.2, 2], [2.8, 1.4, 1.9], [-0.8, -2.8, 1.8]].map(([dx, dy, r]) => `<circle cx="${g(x + s * dx)}" cy="${g(y + dy)}" r="${r}" ${c} ${OUT}/>`).join('')}`
+      + `<circle cx="${g(x)}" cy="${g(y)}" r="2.6" ${c}/><path d="M${g(x + s * 0.2)} ${g(y - 1.6)} q${g(s * 1.6)} .6 ${g(s * 1.8)} 2.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/></g>`; };
+  // a point along a cubic c ([x0, y0, x1, y1, x2, y2, x3, y3]) at t (0–1), and its way there (a unit vector)
+  const bz = (c, t) => { const u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    const dx = 3 * (u * u * (c[2] - c[0]) + 2 * u * t * (c[4] - c[2]) + t * t * (c[6] - c[4])), dy = 3 * (u * u * (c[3] - c[1]) + 2 * u * t * (c[5] - c[3]) + t * t * (c[7] - c[5])), l = Math.hypot(dx, dy) || 1;
+    return [w[0] * c[0] + w[1] * c[2] + w[2] * c[4] + w[3] * c[6], w[0] * c[1] + w[1] * c[3] + w[2] * c[5] + w[3] * c[7], dx / l, dy / l]; };
+  // だいきち's bent tip at the end of the tail along c: bend degrees off its way there (clockwise as drawn), hl long; none on another coat
+  const hookD = (c, bend, hl = 3.6) => { const [x, y, tx, ty] = bz(c, 1), a = bend * Math.PI / 180; return `M${f(x)} ${f(y)} l${f((tx * Math.cos(a) - ty * Math.sin(a)) * hl)} ${f((tx * Math.sin(a) + ty * Math.cos(a)) * hl)}`; };
+  const hookAt = (co, c, bend, hl, w = 3.2) => (co.hook ? `<path d="${hookD(c, bend, hl)}" fill="none" ${KSX('nj-hook', co.c)} stroke-width="${w}" stroke-linecap="round"/>` : '');
+  // a tabby's rings across its tail along c, at ts (how far along it); none on another coat
+  const rings = (co, c, ts, w = 3.2) => (co.m && ts.length ? `<path d="${ts.map((t) => { const [x, y, tx, ty] = bz(c, t), h = w * 0.42; return `M${f(x - ty * h)} ${f(y + tx * h)} l${f(ty * 2 * h)} ${f(-tx * 2 * h)}`; }).join(' ')}" ${KS(co.m)} stroke-width="1.2"/>` : '');
+  // a tail side on along the cubic c from its root to its tip (3.2 wide, round): a tabby's rings at ring, だいきち's tip bent (bend, hl), its
+  // edge traced as a body's (edge: lying over its body, where one colour on another would lose it); ミケ's bob at bob ([x, y, side])
+  // instead — swaying about origin
+  const sideTail = (co, { c, ring = [], bend = 100, hl, bob, origin, w = 3.2, edge }) => { if (co.bob) return pom(co, ...bob);
+    const d = `M${f(c[0])} ${f(c[1])} C${c.slice(2).map(f).join(' ')}`;
+    return `<g class="nj-tail" style="transform-origin:${origin}">${edge ? `<path d="${d}${co.hook ? ' ' + hookD(c, bend, hl) : ''}" fill="none" stroke="#2b1c12" stroke-opacity=".22" stroke-width="${w + 0.8}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}`
+      + `<path d="${d}" fill="none" ${KS(co.c)} stroke-width="${w}" stroke-linecap="round"/>${hookAt(co, c, bend, hl, w)}${rings(co, c, ring, w)}</g>`; };
+  // a leg side on (as the walking one's): a short round stroke from its top (x0, y0) down to its foot (x1, y1), a white-tipped oval there —
+  // the far one a shade darker (shadeOf), drawn behind its body
+  const shadeOf = (co) => mixHex(co.c, '#2b1c12', 0.22);
+  const limb = (co, x0, y0, x1, y1, far) => `<path d="M${x0} ${y0} L${x1} ${y1}" fill="none" ${KS(far ? shadeOf(co) : co.c)} stroke-width="2.6" stroke-linecap="round"/><ellipse cx="${f(x1 + 0.6)}" cy="${f(y1 + 0.6)}" rx="1.7" ry="1" ${K(white(co))} ${OUT}/>`;
+  // sitting up, facing us (as the harbour's cat sits): its tail curled up at its side (nj-tail, swaying; だいきち's tip bent) — a bobtail's
+  // pom-pom low behind its haunch instead (co.bob); o.groom: a paw up at its mouth (nj-paw), eyes shut, licking; o.bat: a paw raised to
+  // swipe; o.maneki: a little beckoning figure (the shrine's)
   function catSit(co, o = {}) {
-    const tail = co.bob ? `<g class="nj-tail nj-bob" style="transform-origin:0% 50%">${[[10.4, -3.4, 3.2], [12.6, -5.6, 2], [13.2, -2, 1.9], [9.6, -6.2, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" ${K(co.p ? co.p[0] : co.c)} ${OUT}/>`).join('')}<circle cx="10.4" cy="-3.4" r="2.6" ${K(co.p ? co.p[0] : co.c)}/><path d="M10.6 -5 q1.6 .6 1.8 2.2" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/></g>`
-      : `<g class="nj-tail" style="transform-origin:0% 100%"><path d="M8 -2.4 C15.6 -2.4 18.6 -8.6 15.4 -15" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.6 -6 l2.4 .4 M16.6 -10 l2.4 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}${co.p ? `<path d="M17.4 -9.4 C17.8 -11.6 17 -13.6 15.4 -15" fill="none" ${KS(co.p[co.p.length - 1])} stroke-width="3.2" stroke-linecap="round"/>` : ''}</g>`;
+    const tc = [8, -2.4, 15.6, -2.4, 18.6, -8.6, 15.4, -15];
+    const tail = co.bob ? pom(co, 10.4, -3.4)
+      : `<g class="nj-tail" style="transform-origin:0% 100%"><path d="M8 -2.4 C15.6 -2.4 18.6 -8.6 15.4 -15" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${hookAt(co, tc, 115)}${co.m ? `<path d="M15.6 -6 l2.4 .4 M16.6 -10 l2.4 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}${co.p ? `<path d="M17.4 -9.4 C17.8 -11.6 17 -13.6 15.4 -15" fill="none" ${KS(co.p[co.p.length - 1])} stroke-width="3.2" stroke-linecap="round"/>` : ''}</g>`;
     const body = `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[5, -11, 3.6, 4.4], [-5.6, -6, 2.8, 3.4]])}${co.m ? `<path d="M-7.4 -9 q2 1 3 4 M7.4 -9 q-2 1 -3 4 M-8.4 -4 q2 .6 2.6 2.6 M8.4 -4 q-2 .6 -2.6 2.6" fill="none" ${KS(co.m)} stroke-width="1.2"/>` : ''}
       <path d="M-4.4 -15 Q0 -9.6 4.4 -15 Q3.4 -6 0 -4 Q-3.4 -6 -4.4 -15 Z" ${K(co.tux ? '#fbfaf6' : co.w)}/>`;
     const paws = `<ellipse cx="-3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>${o.groom || o.bat ? '' : `<ellipse cx="3.7" cy="-1.3" rx="2.8" ry="1.6" ${K(co.tux ? '#fbfaf6' : co.w)} ${OUT}/>`}`;
-    const up = o.groom ? `<g class="nj-paw"><path d="M4 -9 Q6 -14 3.4 -19.6" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/><ellipse cx="3" cy="-20.4" rx="2.2" ry="1.6" ${K(co.w)} ${OUT}/></g>`
-      : o.bat ? `<g class="nj-paw"><path d="M4 -9 Q9 -12 11 -17" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/><ellipse cx="11.4" cy="-17.8" rx="2" ry="1.6" ${K(co.w)} ${OUT}/></g>` : '';
+    const up = o.groom ? `<g class="nj-paw"><path d="M4 -9 Q6 -14 3.4 -19.6" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/>${upPaw(co, co.w, 'cx="3" cy="-20.4" rx="2.2" ry="1.6"')}</g>`
+      : o.bat ? `<g class="nj-paw"><path d="M4 -9 Q9 -12 11 -17" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${upPaw(co, co.w, 'cx="11.4" cy="-17.8" rx="2" ry="1.6"')}</g>` : '';
     if (o.maneki) return `<path d="M-9 0 C-11 -8 -8.4 -16.4 0 -17 C8.4 -16.4 11 -8 9 0 Z" ${K(co.c)} ${OUT}/>${head(co, 0, -23, 8.8, { squint: 1 })}<path d="M6 -10 Q10 -16 8 -22" fill="none" ${KS(co.c)} stroke-width="3.4" stroke-linecap="round"/><circle cx="0" cy="-14" r="2" ${K('#e6c23a')}/>`;
     return `<ellipse cx="1" cy=".6" rx="13" ry="1.8" ${shade('.14')}/>${tail}<g class="nj-body">${body}${paws}</g><g class="nj-head">${head(co, 0, -23, 8.8, { shut: o.shut || o.groom })}${o.groom ? `<path d="M1 -19.4 q.8 1.6 1.8 0" ${KX('nj-lick', '#e87a8a')}/>` : ''}</g>${up}`;
   }
-  // curled up asleep (on the crates, on a roof): its body round, its head down on its paws at the front, the tail round its front — a
-  // hook tail (co.hook: だいきち up on the crates) hung over the edge instead, its tip bent
-  function catCurl(co) {
-    const tail = co.hook ? `<g class="nj-tail" style="transform-origin:0% 0%"><path d="M11.4 -3.6 C16.4 -3.6 17.6 1 17 7.2" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/><path d="M17 7.2 L13 10.6" fill="none" ${KSX('nj-hook', co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.4 -2.4 l1.2 2.2 M17.6 2.4 l-2.4 .6" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`
+  // curled up asleep (on the crates, on a roof, on the ground): its body round, its head down on its paws at the front, the tail round its
+  // front — a hook tail (co.hook: だいきち up on the crates, its own pose) hung over the edge, its tip bent; on flat ground (o.ground: PLAIN's,
+  // 2026-12-04 — it hung 10 below its feet, into the lawn) laid round its front as any, its tip bent there; a bob (ミケ) at its rump
+  function catCurl(co, o = {}) {
+    const lay = [13, -4, 17, 1, 8.4, 2.4, -1.4, 1.6];
+    const tail = co.bob ? pom(co, 13.8, -3.6)
+      : co.hook && !o.ground ? `<g class="nj-tail" style="transform-origin:0% 0%"><path d="M11.4 -3.6 C16.4 -3.6 17.6 1 17 7.2" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/><path d="M17 7.2 L13 10.6" fill="none" ${KSX('nj-hook', co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M15.4 -2.4 l1.2 2.2 M17.6 2.4 l-2.4 .6" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`
+      : co.hook ? sideTail(co, { c: lay, ring: [0.36, 0.7], bend: 75, origin: '85% 0%', edge: 1 })
       : `<g class="nj-tail" style="transform-origin:85% 0%"><path d="M13 -4 C17 1 6 2.6 -6 1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M10 1.4 l1 -2.4 M4 2 l.6 -2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`;
     return `<ellipse cx="0" cy=".4" rx="15" ry="2" ${shade('.14')}/><g class="nj-body"><ellipse cx="1" cy="-6.6" rx="13.4" ry="7" ${K(co.c)} ${OUT}/>${stripes(co, [-2, 3, 8], -13, 6)}${patches(co, [[4, -9, 4.6, 3], [-3, -5, 3, 2.4]])}${co.tux ? `<path d="M-8 -1 Q-4 -5 2 -1 Z" ${K('#fbfaf6')}/>` : ''}</g>
       ${tail}
@@ -345,30 +381,33 @@ const NEKO = (() => {
   }
   // stretching (伸び), side on: front legs out along the ground, chest down, rump and tail up; eyes screwed up
   function catStretch(co) {
-    return `<ellipse cx="2" cy=".4" rx="18" ry="1.8" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 100%"><path d="M-12 -17 C-17 -24 -20 -30 -14 -36" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/></g>
-      <g class="nj-body"><path d="M-14 0 V-8 C-15 -15 -12 -19 -6 -18 C2 -16 6 -9 12 -6 L19 -1.6 L19 0 H13 L9 -3 C4 -4 -2 -5 -6 -6 L-8 0 Z" ${K(co.c)} ${OUT}/>${stripes(co, [-9, -4, 1], -18, 6)}
+    const tc = [-12, -17, -17, -24, -20, -30, -14, -36];
+    return `<ellipse cx="2" cy=".4" rx="18" ry="1.8" ${shade('.14')}/>${co.bob ? pom(co, -12.8, -16.4, -1) : `<g class="nj-tail" style="transform-origin:100% 100%"><path d="M-12 -17 C-17 -24 -20 -30 -14 -36" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${hookAt(co, tc, 105)}${rings(co, tc, [0.4, 0.72])}</g>`}
+      <g class="nj-body"><path d="M-14 0 V-8 C-15 -15 -12 -19 -6 -18 C2 -16 6 -9 12 -6 L19 -1.6 L19 0 H13 L9 -3 C4 -4 -2 -5 -6 -6 L-8 0 Z" ${K(co.c)} ${OUT}/>${stripes(co, [[-9.6, -17.6], [-5.2, -17.8], [-1.4, -16.2]], 0, 5)}${patches(co, [[-9.4, -12.4, 3, 2.6], [-1.4, -11.4, 2.8, 1.9]])}
         <path d="M12 -2 h8 M-14 -1 h5" ${KS(co.w)} stroke-width="2.4" stroke-linecap="round"/></g>
       <g class="nj-head">${head(co, 13, -10.6, 6.6, { squint: 1 })}</g>`;
   }
   // lying on its back in the sun (へそ天), side on: its belly up, its paws curled in the air (nj-paw), its head turned on its side at the
   // right (ears to the right, the face to us, eyes shut), its tail out along the ground to the left
   function catBelly(co) {
-    const paw = (d, x, y) => `<path d="${d}" fill="none" ${KS(co.c)} stroke-width="3.6" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.1" ${K(co.w)} ${OUT}/>`;
-    return `<ellipse cx="0" cy=".4" rx="18" ry="2" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 50%"><path d="M-12 -3 C-18 -2 -22 -4 -26 -1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${co.m ? `<path d="M-17 -4.6 l.4 2.6 M-21.6 -4.2 l.4 2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>
-      <g class="nj-body"><ellipse cx="0" cy="-6" rx="13.4" ry="6.6" ${K(co.c)} ${OUT}/><path d="M-10.6 -8.4 Q0 -14.4 10.6 -8.4 Q0 -5.2 -10.6 -8.4 Z" ${K(co.w)}/>${co.m ? `<path d="M-6 -1.2 q1 -2.6 0 -4.4 M-1 -.6 q1 -2.6 0 -4.6 M4 -1 q1 -2.4 0 -4.2" fill="none" ${KS(co.m)} stroke-width="1.5" stroke-linecap="round"/>` : ''}</g>
+    const paw = (d, x, y) => `<path d="${d}" fill="none" ${KS(co.c)} stroke-width="3.6" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.1" ${K(co.w)} ${OUT}/>`, tc = [-12, -3, -18, -2, -22, -4, -26, -1];
+    return `<ellipse cx="0" cy=".4" rx="18" ry="2" ${shade('.14')}/>${co.bob ? pom(co, -12.6, -4.4, -1) : `<g class="nj-tail" style="transform-origin:100% 50%"><path d="M-12 -3 C-18 -2 -22 -4 -26 -1" fill="none" ${KS(co.c)} stroke-width="3.2" stroke-linecap="round"/>${hookAt(co, tc, 120)}${co.m ? `<path d="M-17 -4.6 l.4 2.6 M-21.6 -4.2 l.4 2.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`}
+      <g class="nj-body"><ellipse cx="0" cy="-6" rx="13.4" ry="6.6" ${K(co.c)} ${OUT}/>${patches(co, [[-6, -3.4, 3.4, 2], [4.6, -2.6, 2.6, 1.6]])}<path d="M-10.6 -8.4 Q0 -14.4 10.6 -8.4 Q0 -5.2 -10.6 -8.4 Z" ${K(co.w)}/>${co.m ? `<path d="M-6 -1.2 q1 -2.6 0 -4.4 M-1 -.6 q1 -2.6 0 -4.6 M4 -1 q1 -2.4 0 -4.2" fill="none" ${KS(co.m)} stroke-width="1.5" stroke-linecap="round"/>` : ''}</g>
       <g class="nj-paw">${paw('M-7 -11 Q-9 -16 -6 -18.6', -6, -19)}${paw('M-3 -12.4 Q-3 -17 0 -18.4', 0, -18.8)}${paw('M5 -12.4 Q7 -17 10 -17', 10.4, -17)}${paw('M8.6 -10.6 Q12 -13 14 -11', 14.4, -10.8)}</g>
       <g transform="rotate(72 16 -6.6)"><g class="nj-head">${head(co, 16, -6.6, 6.6, { shut: 1 })}</g></g>`;
   }
   // crouched to pounce, side on: low, rump up a little, ears forward, eyes wide; the tail out behind, twitching
   function catCrouch(co) {
-    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 100%"><path d="M-9 -6 C-14 -7 -17 -10 -19 -8" fill="none" ${KS(co.c)} stroke-width="2.8" stroke-linecap="round"/></g>
-      <g class="nj-body"><path d="M-10 0 V-5 C-10 -10 -4 -11 2 -9 C6 -8 8 -6 9 -3 L9 0 H5 L3 -2 H-4 L-6 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[-4, -8, 3.4, 2], [2, -7, 2.6, 1.8]])}${stripes(co, [-6, -2], -10, 4)}</g>
+    const tc = [-9, -6, -14, -7, -17, -10, -19, -8];
+    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/>${co.bob ? pom(co, -10.2, -5.6, -1) : `<g class="nj-tail" style="transform-origin:100% 100%"><path d="M-9 -6 C-14 -7 -17 -10 -19 -8" fill="none" ${KS(co.c)} stroke-width="2.8" stroke-linecap="round"/>${hookAt(co, tc, -120, 3.4, 2.8)}${rings(co, tc, [0.4, 0.75], 2.8)}</g>`}
+      <g class="nj-body"><path d="M-10 0 V-5 C-10 -10 -4 -11 2 -9 C6 -8 8 -6 9 -3 L9 0 H5 L3 -2 H-4 L-6 0 Z" ${K(co.c)} ${OUT}/>${patches(co, [[-4, -8, 3.4, 2], [2, -7, 2.6, 1.8]])}${stripes(co, [[-6.4, -9.6], [-2.2, -10.2]], 0, 4)}</g>
       <g class="nj-head">${head(co, 9.6, -8, 6.4)}</g>`;
   }
   // a kitten on its side playing with a bit of rope (nj-paw batting at it)
   function catRoll(co) {
-    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 50%"><path d="M-9 -3 C-13 -2 -15 -5 -17 -3" fill="none" ${KS(co.c)} stroke-width="2.6" stroke-linecap="round"/></g>
-      <g class="nj-body"><ellipse cx="-1" cy="-4.6" rx="9.4" ry="4.8" ${K(co.c)} ${OUT}/>${patches(co, [[-3, -6, 3.4, 2.4], [3, -3.6, 2.4, 1.8]])}</g>
+    const tc = [-9, -3, -13, -2, -15, -5, -17, -3];
+    return `<ellipse cx="0" cy=".4" rx="12" ry="1.6" ${shade('.14')}/>${co.bob ? pom(co, -10, -4.2, -1) : `<g class="nj-tail" style="transform-origin:100% 50%"><path d="M-9 -3 C-13 -2 -15 -5 -17 -3" fill="none" ${KS(co.c)} stroke-width="2.6" stroke-linecap="round"/>${hookAt(co, tc, 115, 3.2, 2.6)}${rings(co, tc, [0.5], 2.6)}</g>`}
+      <g class="nj-body"><ellipse cx="-1" cy="-4.6" rx="9.4" ry="4.8" ${K(co.c)} ${OUT}/>${patches(co, [[-3, -6, 3.4, 2.4], [3, -3.6, 2.4, 1.8]])}${stripes(co, [[-6, -8.4], [-2, -9.2], [2, -9]], 0, 3.4)}</g>
       <g class="nj-paw"><path d="M3 -8 l2 -5 M6 -7 l4 -4" ${KS(co.c)} stroke-width="2.4" stroke-linecap="round"/><path d="M5 -13.6 Q12 -18 16 -12" fill="none" ${KS('#e6c23a')} stroke-width="1.4"/></g>
       <g class="nj-head">${head(co, 9.4, -6.6, 6, { squint: 1 })}</g>`;
   }
@@ -381,12 +420,63 @@ const NEKO = (() => {
   // diagonal pairs (nj-leg, nj-leg2: css), the far two a shade darker, behind its body
   function catWalk(co) {
     const leg = (x, far, two) => `<g class="nj-leg${two ? ' nj-leg2' : ''}"><path d="M${x} -7.4 V-1.6" fill="none" ${KS(far ? mixHex(co.c, '#2b1c12', 0.22) : co.c)} stroke-width="2.6" stroke-linecap="round"/><ellipse cx="${x + 0.6}" cy="-1" rx="1.7" ry="1" ${K(co.w)} ${OUT}/></g>`;
-    return `<ellipse cx="1" cy=".4" rx="14" ry="1.6" ${shade('.14')}/><g class="nj-tail" style="transform-origin:100% 100%"><path d="M-10.6 -11 C-16 -12.6 -18.6 -18 -16 -24" fill="none" ${KS(co.c)} stroke-width="3" stroke-linecap="round"/>${co.m ? `<path d="M-15.6 -12.5 l1.9 -1.8 M-18.2 -17.9 l2.6 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>
+    const tc = [-10.6, -11, -16, -12.6, -18.6, -18, -16, -24];
+    return `<ellipse cx="1" cy=".4" rx="14" ry="1.6" ${shade('.14')}/>${co.bob ? pom(co, -11.4, -10.6, -1) : `<g class="nj-tail" style="transform-origin:100% 100%"><path d="M-10.6 -11 C-16 -12.6 -18.6 -18 -16 -24" fill="none" ${KS(co.c)} stroke-width="3" stroke-linecap="round"/>${hookAt(co, tc, 105, 3.6, 3)}${co.m ? `<path d="M-15.6 -12.5 l1.9 -1.8 M-18.2 -17.9 l2.6 -.4" ${KS(co.m)} stroke-width="1.2"/>` : ''}</g>`}
       ${leg(-4.6, 1, 1)}${leg(8.6, 1, 0)}<g class="nj-body"><path d="M-11.4 -8.6 C-12 -13.4 -6.4 -15.4 0 -15 C6 -14.6 10.4 -13 11.4 -9.4 C11.8 -6.4 8.4 -5.4 2 -5.6 C-4 -5.4 -10.6 -5 -11.4 -8.6 Z" ${K(co.c)} ${OUT}/>${stripes(co, [-6, -2, 2], -14.6, 5)}${patches(co, [[-5, -11, 4, 2.8], [4, -12, 3, 2]])}${co.w !== co.c ? `<path d="M6 -6.2 Q10 -6.4 11.2 -9.6 Q9 -8.4 6 -8.6 Z" ${K(co.w)}/>` : ''}</g>${leg(-7.6, 0, 0)}${leg(5.6, 0, 1)}
       <g class="nj-head">${head(co, 12.4, -17.4, 6.4)}</g>`;
   }
+  // ---- 2026-12-04 (the yard's cats' day): four more, side on and facing right as the others, each in its coat (its stripes and patches on
+  // its body, its tail as its coat has it: sideTail) ----
+  // 香箱座り: a low round loaf, its paws tucked away under it (only a little white at its chest), its head up at the front facing us, eyes
+  // half shut and content; its tail along its near side round to its front, its edge traced over the body (a bob: at its rump)
+  function catLoaf(co) {
+    const tc = [-12.6, -3, -15.2, 2.2, -4, 1.4, 5, -0.2];
+    return `<ellipse cx="-1" cy=".4" rx="15" ry="2" ${shade('.14')}/>
+      <g class="nj-body"><path d="M-14.4 0 C-15.8 -7 -11.6 -13.6 -3 -14 C5 -14.4 10.2 -10.6 10.6 -5 C10.8 -2 9.6 0 8 0 Z" ${K(co.c)} ${OUT}/>${stripes(co, [[-9.6, -11.4], [-5, -13.2], [-0.4, -13.8]], 0, 5)}${patches(co, [[-2.6, -9.8, 4.4, 2.8], [-10.2, -5.4, 2.6, 2.4]])}${co.w !== co.c || co.tux ? `<path d="M6.2 -6.8 Q9.8 -7.2 10.4 -4 Q8.2 -3.4 6.2 -5 Z" ${K(white(co))}/>` : ''}</g>
+      ${sideTail(co, { c: tc, ring: [0.42, 0.68], bend: -100, bob: [-13.6, -4, -1], origin: '0% 0%', edge: 1 })}
+      <g class="nj-head">${head(co, 8.6, -12.6, 6.8, { squint: 1 })}</g>`;
+  }
+  // scratching an ear with a hind foot (後腳抓癢): sat on its haunch side on, its front legs straight down, its near hind leg up from the
+  // back of its haunch, the foot at its ear (nj-hind; clear of its back, so seen on a black cat too), its head tilted into it with its eyes
+  // shut; its tail out behind along the ground
+  function catScratch(co) {
+    const tc = [-10.4, -2, -15, -1.2, -19, -1.4, -21.4, -3.8], hx = 3.8, hy = -17.6;
+    return `<ellipse cx="-2" cy=".4" rx="13" ry="1.8" ${shade('.14')}/>${sideTail(co, { c: tc, ring: [0.42, 0.72], bend: 100, bob: [-10.8, -3.4, -1], origin: '100% 100%' })}${limb(co, 6, -8.6, 6.2, -1.6, 1)}
+      <g class="nj-body"><path d="M-10 0 C-12 -5 -9.4 -10.6 -4 -12.6 C0.4 -14.2 6.2 -13.4 7.2 -8.4 C7.8 -5 7.2 -2 6.6 0 Z" ${K(co.c)} ${OUT}/>${stripes(co, [[-5.6, -12], [-1.6, -13.4]], 0, 4)}${patches(co, [[0.4, -9.4, 3, 2.4], [-7.2, -8.4, 2, 1.6]])}
+        <ellipse cx="-5.4" cy="-4.8" rx="5.6" ry="4.6" ${K(co.c)} ${OUT}/>${co.m ? `<path d="M-8.4 -8.2 q1.6 1 1.8 3.2 M-4.6 -9.2 q1.4 1 1.4 3" fill="none" ${KS(co.m)} stroke-width="1.4" stroke-linecap="round"/>` : ''}${co.w !== co.c || co.tux ? `<path d="M4.4 -11 Q7.6 -10.6 7.2 -6.6 Q5.4 -7.6 4.4 -11 Z" ${K(white(co))}/>` : ''}</g>
+      ${limb(co, 3.4, -8.2, 3.4, -1.6, 0)}<g transform="rotate(-18 ${hx} ${hy})"><g class="nj-head">${head(co, hx, hy, 7, { shut: 1 })}</g></g>
+      <g class="nj-hind"><path d="M-9.4 -7.6 Q-9.8 -13.6 -6.8 -18.6" fill="none" ${KS(co.c)} stroke-width="2.8" stroke-linecap="round"/>${upPaw(co, white(co), 'cx="-6.2" cy="-19.6" rx="2.1" ry="1.4" transform="rotate(-50 -6.2 -19.6)"')}</g>`;
+  }
+  // drinking at the water's edge (喝水): crouched low side on, its front lower — its rump up behind, its back sloping down to its shoulders,
+  // its front legs down to the edge — its head down and forward at the front, eyes half shut, the tip of a small pink tongue at its mouth
+  // (nj-tongue); its tail low behind
+  function catDrink(co) {
+    const tc = [-10.8, -6, -15.4, -5, -18.8, -1.8, -22.8, -2.6], hx = 11.6, hy = -5.6, r = 6, k = r / 8.8, P = (x, y) => `${f(hx + x * k)} ${f(hy + y * k)}`;
+    return `<ellipse cx="0" cy=".4" rx="14" ry="1.6" ${shade('.14')}/>${sideTail(co, { c: tc, ring: [0.42, 0.72], bend: -105, bob: [-11.8, -7.2, -1], origin: '100% 50%' })}${limb(co, 5.6, -5.4, 8.6, -1.6, 1)}
+      <g class="nj-body"><path d="M-12.2 -1.4 C-14 -8.4 -10.6 -13.8 -5 -13.4 C0 -13 4.4 -10.4 7.4 -7 C8.8 -5.2 8 -2.4 6 -1.8 L-4 -1.2 Z" ${K(co.c)} ${OUT}/>${stripes(co, [[-9, -12.4], [-4.6, -13.2], [-0.4, -12.2]], 0, 4.4)}${patches(co, [[-2.8, -9.4, 3.6, 2.4], [-9, -5, 2.6, 2]])}
+        <ellipse cx="-7.4" cy="-4.8" rx="5" ry="4.4" ${K(co.c)} ${OUT}/></g>${limb(co, -6, -2.6, -4, -1.4, 0)}
+      ${limb(co, 3.4, -5.4, 6, -1.6, 0)}<g class="nj-head">${head(co, hx, hy, r, { squint: 1 })}<path d="M${P(-1, 5.4)} Q${P(-1.2, 9.2)} ${P(0, 9.4)} Q${P(1.2, 9.2)} ${P(1, 5.4)} Z" ${KX('nj-tongue', '#e87a8a')}/></g>`;
+  }
+  // clawing a tree (磨爪): up on its hind legs side on, stretched up and leaning right, its head up between its shoulders, both front legs
+  // up and right past it, the paws high on a trunk just right of it (nj-paw, each its own); its tail hanging down behind
+  function catClaw(co) {
+    const tc = [-5.8, -6.4, -11, -6.2, -12.8, -2.6, -12.2, 1];
+    // a front leg up the trunk (nj-paw): thick at its shoulder, a little thinner to its paw, the paw's white pads against the bark — the
+    // near one dragged down half a beat after the far (css nj-claw)
+    const arm = (x0, y0, x1, y1, far) => { const c = KS(far ? shadeOf(co) : co.c), mx = x0 + (x1 - x0) * 0.45, my = y0 + (y1 - y0) * 0.45;
+      return `<g class="nj-paw"${far ? '' : ' style="animation-delay:-.45s"'}><path d="M${x0} ${y0} L${f(mx)} ${f(my)}" fill="none" ${c} stroke-width="${far ? 3.6 : 4}" stroke-linecap="round"/><path d="M${x0} ${y0} L${x1} ${y1}" fill="none" ${c} stroke-width="${far ? 2.8 : 3}" stroke-linecap="round"/>`
+        + `<ellipse cx="${f(x1 + 0.5)}" cy="${f(y1 - 0.5)}" rx="2" ry="1.4" transform="rotate(-55 ${f(x1 + 0.5)} ${f(y1 - 0.5)})" ${K(white(co))} ${OUT}/></g>`; };
+    return `<ellipse cx="-1" cy=".4" rx="11" ry="1.6" ${shade('.14')}/>${sideTail(co, { c: tc, ring: [0.4, 0.7], bend: -100, bob: [-9.6, -5, -1], origin: '100% 0%' })}${arm(5.4, -26.6, 11.8, -39.4, 1)}${limb(co, -4.6, -4.6, -5, -1.4, 1)}
+      <g class="nj-body"><path d="M-8.4 -0.8 C-11.2 -7.4 -8.8 -17.6 -2.6 -22.6 C1.4 -25.8 8 -24.8 8.4 -20 C8.8 -14.6 6 -6.6 3.2 -0.8 Z" ${K(co.c)} ${OUT}/>${stripes(co, [[-7.6, -12.4], [-5, -17], [-1.6, -20.6]], 0, 4)}${patches(co, [[-1.4, -13.6, 3, 3.6], [-4.2, -16.8, 1.8, 2.2]])}
+        <ellipse cx="-3.2" cy="-5.2" rx="5" ry="5" ${K(co.c)} ${OUT}/>${co.w !== co.c || co.tux ? `<path d="M5.6 -21.6 Q8.6 -16 5.8 -9.6 Q4.4 -15.6 5.6 -21.6 Z" ${K(white(co))}/>` : ''}</g>${limb(co, -1.6, -3.4, -0.4, -1.4, 0)}
+      <g class="nj-head">${head(co, 1.6, -26.6, 7)}</g>${arm(8, -23.4, 13.8, -33.4, 0)}`;
+  }
   const POSE = { tora: catCurl, mike: catSit, kuro: catStretch, shiro: (co) => catSit(co, { groom: 1 }), chatora: catBelly, hai: catSit, hachi: catCurl, ko1: catBat, ko2: catCrouch, ko3: catRoll };
-  const PLAIN = { sit: catSit, curl: catCurl, walk: catWalk };   // away from home (spec §4): sat, curled up asleep, on its way
+  // away from home (spec §4): sat, curled up asleep (on the ground: だいきち's tail laid round it), on its way; and (2026-12-04, the yard's
+  // cats' day) the island's own poses, each cat's — washing (groom), stretching, belly up, crouched (crouch), batting a rope on its side
+  // (romp), a paw raised to swipe — and the four drawn for it: 香箱座り (loaf), a hind foot at an ear (scratch), drinking, clawing a tree
+  const PLAIN = { sit: catSit, curl: (co) => catCurl(co, { ground: 1 }), walk: catWalk, groom: (co) => catSit(co, { groom: 1 }), stretch: catStretch, belly: catBelly,
+    crouch: catCrouch, romp: catRoll, swipe: catBat, loaf: catLoaf, scratch: catScratch, drink: catDrink, claw: catClaw };
   const FX = (id) => 'nj' + id[0].toUpperCase() + id.slice(1);   // its moving part's name (PLACE_USE fx)
   // the cats on the ground before the walk's top (they stroll about); the island's nine one can stroke, each a layer of its own (drawn over
   // whoever stands behind them) — the six and the three up on a thing, who come down to the hero by their bond (2026-12-03, spec §8) — one
