@@ -536,6 +536,64 @@ def test_the_notebooks_tab_and_bar_hold_at_every_size(b):
             assert q['arrows'] == [True, True], (w, h, k, '‹ and › take a finger at their middle', q)
         assert s['first'][0] >= s['row'][0] + 19.5 and e['last'][2] <= e['row'][2] - 19.5, (w, h, 'its first and last tabs clear of the fade (20 px) at its ends', s, e)
 
+def test_the_test_sites_cat_tools(b):
+    # the test site's 町の手帳 (127.0.0.1 counts as the test site): a cat row (a select of the thirteen by name, its 「爪印 n/5」, −1 +1 設成 4
+    # 設成 5) and four more tools; a paw tool also clears that cat's "given today"; 清除今天的限制 clears every paw's day and every treat's;
+    # 道具全拿 owns the kept goods and ten treats; an adopted cat's paw tools change nothing (and say so); 認養的貓回猫島 sends the adopted
+    # home to the island (the yard drawn anew as the book shuts); 島上全部 5 個爪印 the nine (not the town's four); 320 × 568: no sideways scroll
+    js = """(async () => { """ + FRESH + NKKIT + """ clean(5000); NK.meet(); await go('outside', 10);
+      const out = {}, book = () => document.querySelector('.diary'), sec = () => book() && book().querySelector('.town-tools');
+      const btn = (k) => [...sec().querySelectorAll('[data-tool="nk"]')].find((x) => x.dataset.k === k);
+      const tap = async (k) => { btn(k).scrollIntoView({ block: 'center' }); press(btn(k)); await wait(40); return document.getElementById('toast').textContent; };
+      const shown = () => (sec().querySelector('.nk-paws') || {}).textContent;
+      const pickCat = async (id) => { const s = sec().querySelector('select.nk-pick'); s.value = id; s.dispatchEvent(new Event('change', { bubbles: true })); await wait(40); };
+      DIARY.open('town'); await wait(60);
+      out.row = Boolean(sec() && sec().querySelector('select.nk-pick')) && ['down', 'up', 'four', 'five', 'today', 'goods', 'home', 'isle5'].every((k) => Boolean(btn(k)));
+      const sel = sec().querySelector('select.nk-pick'); out.opts = [...sel.options].map((o) => o.value).join(); out.optText = sel.options[2].textContent; out.chosen = sel.value;
+      out.t0 = shown();
+      out.up = [await tap('up'), NK.paws('kuro'), NK.rec('kuro') ? NK.rec('kuro').day : null, shown()];
+      out.four = [await tap('four'), NK.paws('kuro'), shown()];
+      out.down = [await tap('down'), NK.paws('kuro'), shown()];
+      out.five = [await tap('five'), NK.paws('kuro'), shown()];
+      await pickCat('mike'); out.mikeShown = shown(); await pickCat('kuro'); out.keeps = [sec().querySelector('select.nk-pick').value, shown()];
+      NK.make('shiro'); NK.rec('shiro').paws = 2; NK.rec('shiro').day = todayStr(); state.neko.fed.shiro = todayStr(); state.neko.fed.tora = todayStr();
+      out.today = [await tap('today'), NK.pawToday('shiro'), NK.fedToday('shiro'), NK.fedToday('tora'), NK.paws('shiro')];
+      out.goods = [await tap('goods'), NK.GOODS.every((g) => NK.has(g.id)), NK.treats()];
+      NK.adopt('mike'); NK.make('mike').paws = 5; await pickCat('mike');
+      out.adoptedShown = shown();
+      for (const k of ['down', 'up', 'four']) out['ad' + k] = [await tap(k), NK.paws('mike')];
+      out.home = [await tap('home'), NK.home().length, NK.adopted('mike'), NK.paws('mike')];
+      NK.adopt('mike'); saveState(); DIARY.close(); await go('outside', 10); const drawn = () => Boolean(document.querySelector('#view .yard svg.yc-cat[data-cat="mike"]')); out.drawnBefore = drawn();
+      DIARY.open('town'); await wait(60); await tap('home'); DIARY.close(); await wait(400); out.drawnAfter = drawn();
+      ['kuro', 'mike', 'tora', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3', 'minato', 'sento'].forEach((c) => { NK.make(c).paws = 1; NK.rec(c).day = todayStr(); });
+      DIARY.open('town'); await wait(60); out.isle = [await tap('isle5')];
+      out.isle.push(['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3'].map((c) => NK.paws(c)).join(), ['minato', 'sento'].map((c) => NK.paws(c)).join(), NK.pawToday('tora'));
+      return JSON.stringify(out); })()"""
+    steps = [("nav", URL), ("wait", READY), ("eval", js), ("metrics", (320, 568, True)), ("eval", """(async () => { DIARY.open('town'); await new Promise((q) => setTimeout(q, 80)); const sec = document.querySelector('.diary .town-tools'), W = innerWidth;
+      const bad = [...sec.querySelectorAll('button, select')].filter((x) => { const q = x.getBoundingClientRect(); return q.left < -0.5 || q.right > W + 0.5; }).length;
+      const nk = [...sec.querySelectorAll('[data-tool="nk"], select.nk-pick')].length;
+      return JSON.stringify({ bad, nk, secW: sec.scrollWidth <= sec.clientWidth + 1, docW: document.documentElement.scrollWidth <= W + 1 }); })()""")]
+    r = b.run(steps, timeout=120)
+    o, f = json.loads(r[0]), json.loads(r[-1])
+    assert o['row'], ('the cat row and the eight buttons', o)
+    assert o['opts'].split(',')[:9] == ['tora', 'mike', 'kuro', 'shiro', 'chatora', 'hai', 'ko1', 'ko2', 'ko3'] and len(o['opts'].split(',')) == 13, o['opts']
+    assert o['chosen'] == 'kuro' and '（' in o['optText'], o
+    assert o['t0'] == '爪印 0/5', o
+    assert o['up'][1] == 1 and o['up'][2] != 'today' and o['up'][3] == '爪印 1/5' and o['up'][0].startswith('クロ：爪印 1/5'), o['up']
+    assert o['four'][1:] == [4, '爪印 4/5'] and o['four'][0].startswith('クロ：爪印 4/5（今天還能再拿一個）'), o['four']
+    assert o['down'][1:] == [3, '爪印 3/5'] and o['down'][0].startswith('クロ：爪印 3/5'), o['down']
+    assert o['five'][1:] == [5, '爪印 5/5'], o['five']
+    assert o['mikeShown'] == '爪印 0/5' and o['keeps'] == ['kuro', '爪印 5/5'], o
+    assert o['today'][1:] == [False, False, False, 2], o['today']
+    assert o['goods'][1:] == [True, 10] and '10' in o['goods'][0], o['goods']
+    assert o['adoptedShown'] == '家人', o
+    for k in ('addown', 'adup', 'adfour'):
+        assert o[k][1] == 5 and '回猫島' in o[k][0], (k, o[k])
+    assert o['home'][1:] == [0, False, 5], o['home']
+    assert o['drawnBefore'] is True and o['drawnAfter'] is False, ('the returned cat leaves the yard when the book shuts', o)
+    assert o['isle'][1] == '5,5,5,5,5,5,5,5,5' and o['isle'][2] == '1,1' and o['isle'][3] is False, o['isle']
+    assert f['bad'] == 0 and f['nk'] == 9 and f['docW'] and f['secW'], ('320 x 568', f)
+
 TESTS =[f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":

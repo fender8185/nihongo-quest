@@ -446,6 +446,10 @@ const DIARY = (() => {
   }
   // the test site only (the user, 2026-11-10: try every stage's people there): meet everyone and open every stop, see the town at
   // an hour of the day, start over, and play any event (no 言靈, nothing marked done)
+  // the cat tools' chosen cat (kept while the page lives), its name (Japanese, then its Chinese) and its paws as 「爪印 n/5」 (「家人」 once adopted)
+  let nkCat = 'kuro', redraw = false;   // redraw: 猫島 or the yard is drawn anew as the book shuts (cats sent home or made friends)
+  const nkName = (id) => { const [ja, zh] = NK.name(id); return zh ? `${ja}（${zh}）` : ja; };
+  const nkPaws = () => (NK.adopted(nkCat) ? '家人' : `爪印 ${NK.paws(nkCat)}/5`);
   function townTools() {
     const hrs = [['now', '現在'], [7, '7 點'], [12, '12 點'], [17, '17 點'], [20, '20 點'], [23, '23 點']], cur = TOWNEV.clock ? TOWNEV.clock.h : 'now';
     const byUnit = {}; TOWN.EVENTS.forEach((e) => { (byUnit[e.u] = byUnit[e.u] || []).push(e); });
@@ -454,6 +458,8 @@ const DIARY = (() => {
       <div class="row-wrap mt-2"><button type="button" class="btn btn-sm" data-tool="ship">郵輪：現在叫來（下一趟，不看日子、進度）</button><button type="button" class="btn btn-sm" data-tool="shipreset">郵輪：從第 1 趟重來</button><button type="button" class="btn btn-sm" data-tool="shipresult">郵輪：看結算畫面（不存）</button>${CRUISE.trips().slice(1).map((t, k) => `<button type="button" class="btn btn-sm" data-tool="shipto" data-trip="${t.id}">郵輪：跳到第 ${k + 2} 趟</button>`).join('')}</div>
       <div class="row-wrap mt-2"><button type="button" class="btn btn-sm" data-tool="yen-gift">円：+10,000</button><button type="button" class="btn btn-sm" data-tool="work-free">${WORK.free() ? '打工：恢復一天一次' : '打工：無限次數'}</button><button type="button" class="btn btn-sm" data-tool="work-eki">${WORK.ekiOn() ? '駅前打工：恢復要先有條件' : '駅前打工：不看條件'}</button><button type="button" class="btn btn-sm" data-tool="work-onsen">${WORK.onsenOn() ? '湯の花温泉打工：恢復要先有條件' : '湯の花温泉打工：不看條件'}</button><button type="button" class="btn btn-sm" data-tool="work-nums">${JOBS.till.allNums() ? '收銀：恢復要先學過' : '收銀：不看學過沒'}</button><button type="button" class="btn btn-sm" data-tool="yen-all">${YEN.allOpen() ? '菜單：恢復要先學單字' : '菜單：全部開放'}</button><button type="button" class="btn btn-sm" data-tool="yen-full">今天吃喝次數歸零</button></div>
       <div class="row-wrap mt-2">時間（只改小鎮；「現在」也清掉睡覺跳過的時間）：${hrs.map(([h, n]) => `<button type="button" class="btn btn-sm" data-tool="hour" data-h="${h}" aria-pressed="${String(h) === String(cur)}">${n}</button>`).join('')}</div>
+      <div class="row-wrap mt-2"><label>貓：<select class="nk-pick" data-nk-pick>${Object.keys(NK.CATS).map((id) => `<option value="${id}"${id === nkCat ? ' selected' : ''}>${esc(nkName(id))}</option>`).join('')}</select></label><b class="nk-paws">${nkPaws()}</b>${[['down', '−1'], ['up', '+1'], ['four', '設成 4'], ['five', '設成 5']].map(([k, n]) => `<button type="button" class="btn btn-sm" data-tool="nk" data-k="${k}">${n}</button>`).join('')}</div>
+      <div class="row-wrap mt-2">${[['today', '清除今天的限制'], ['goods', '道具全拿＋零食 10 條'], ['home', '認養的貓回猫島'], ['isle5', '島上全部 5 個爪印']].map(([k, n]) => `<button type="button" class="btn btn-sm" data-tool="nk" data-k="${k}">${n}</button>`).join('')}</div>
       ${Object.entries(byUnit).map(([u, list]) => `<div class="tt-unit"><span>${esc(u)}</span>${list.map((e) => `<button type="button" class="tb-ev" data-try="${esc(e.id)}">${esc(e.title)}<small>${esc((TOWN.CAST[e.who] || {}).name || e.who)}・${esc(TOWNEV.PLACE_NAME[e.at] || e.at)}${e.when === 'night' ? '・晚上' : ''}</small></button>`).join('')}</div>`).join('')}
     </section>`;
   }
@@ -470,6 +476,7 @@ const DIARY = (() => {
     if (t === 'work-eki') toast(WORK.ekiTool(), 3600);
     if (t === 'work-onsen') toast(WORK.onsenTool(), 3600);   // 湯の花温泉's four (2026-11-24): skips ベテラン and the units, on this device
     if (t === 'shipto') { CRUISE.skipTo(b.dataset.trip); toast('前面幾趟算走完了，郵輪在みなと漁港外的海上等你'); }
+    if (t === 'nk') { const k = b.dataset.k; toast(NK.tool(k, nkCat), 3600); if (k === 'home' || k === 'isle5') redraw = true; }   // the scene behind is drawn anew when the book shuts (close), not under it
     if (t === 'hour') { TOWNEV.clock = b.dataset.h === 'now' ? null : { h: Number(b.dataset.h), day: new Date() }; if (b.dataset.h === 'now') { try { localStorage.removeItem('nq_wake'); } catch (e) { /* none kept */ } sceneTick(); } }   // 現在: a sleep's hours gone too
     show();
   }
@@ -484,7 +491,7 @@ const DIARY = (() => {
       <div class="diary-nav"><button type="button" class="btn btn-sm" data-diary="-1"${at ? '' : ' disabled'}>‹ 上一頁</button><button type="button" class="btn btn-sm" data-diary="x">闔上</button><button type="button" class="btn btn-sm" data-diary="1"${at < PAGES.length - 1 ? '' : ' disabled'}>下一頁 ›</button></div>`)
       .replace('おばあちゃんの{日記|にっき}', 'おばあちゃんの<ruby>日記<rt>にっき</rt></ruby>');
   }
-  function close() { if (el) { el.remove(); el = null; } }
+  function close() { if (el) { el.remove(); el = null; if (redraw) { redraw = false; const yd = document.querySelector('#view .yard'); if (yd) yd.remove(); route(); } } }   // the scene drawn anew (route alone keeps a yard it finds: the cats put out or back would not show)
   function turn(d) { if (tab === 'town') tp = Math.max(0, Math.min(people().length, tp + d)); else at = Math.max(0, Math.min(PAGES.length - 1, at + d)); SND.play('page', { vol: 0.7 }); show(); }
   const said = (p) => p.ja.replace(/\n/g, '');   // a page read aloud, in her voice (2026-11-12)
   function openBook(which = 'g', who) {
@@ -493,6 +500,7 @@ const DIARY = (() => {
     let sx = null;   // a swipe turns the page
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); sx = [e.clientX, e.clientY]; });
     el.addEventListener('pointerup', (e) => { if (!sx) return; const dx = e.clientX - sx[0], dy = e.clientY - sx[1]; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && e.target.closest('.diary-book')) { el._swiped = true; turn(dx < 0 ? 1 : -1); } });
+    el.addEventListener('change', (e) => { const pk = e.target.closest('[data-nk-pick]'); if (pk) { nkCat = pk.value; const w = el.querySelector('.nk-paws'); if (w) w.textContent = nkPaws(); } });
     el.addEventListener('click', (e) => {
       if (el._swiped) { el._swiped = false; return; }   // the click after a swipe
       e.stopPropagation(); const b = e.target.closest('[data-diary]'), r = e.target.closest('[data-replay]');

@@ -323,7 +323,30 @@ const NK = (() => {
     [A.yes, A.wait, A.later, ...Object.values(A.hero || {})].forEach((l) => l && add('hero', l[0]));
     if (A.kenji) add('kenji', A.kenji[0]);
   }
-  return { GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, why, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
+  // the test site's cat tools (2026-12-04, 町の手帳's 測試用): one action, saved, its toast's text. kind: down / up / four / five (a cat's paws, its
+  // "given today" cleared — a card's mood 70 gives the next paw today; an adopted cat's change nothing), today (every paw's day and every
+  // treat's), goods (every kept good, ten treats), home (the adopted back on the island, their records kept), isle5 (the island's nine not
+  // adopted at five paws)
+  function tool(kind, cat) {
+    const nm = (id) => name(id)[0], setPaws = (id, n) => { const b = make(id); b.paws = n; b.day = ''; };
+    if (kind === 'down' || kind === 'up' || kind === 'four' || kind === 'five') {
+      if (!CATS[cat]) return '沒有這隻貓';
+      if (adopted(cat)) return `${nm(cat)}已經是家人了（爪印 5/5）。要調爪印，請先按「認養的貓回猫島」`;
+      const p = paws(cat), n = kind === 'down' ? Math.max(0, p - 1) : kind === 'up' ? Math.min(PAWS_MAX, p + 1) : kind === 'four' ? 4 : PAWS_MAX;
+      setPaws(cat, n); tell();
+      return `${nm(cat)}：爪印 ${n}/5${n < PAWS_MAX ? '（今天還能再拿一個）' : ''}`;
+    }
+    if (kind === 'today') { Object.values(S().bond).forEach((b) => { b.day = ''; }); S().fed = {}; tell(); return '清除了今天的限制：每隻貓今天都能再給爪印、再吃零食'; }
+    if (kind === 'goods') {
+      GOODS.filter((g) => g.kind === 'kept').forEach((g) => { S().goods[g.id] = todayStr(); });
+      const dev = kotoDevice(), got = S().treats.got, short = TREATS_MAX - treats(); if (short > 0) got[dev] = (Number(got[dev]) || 0) + short;
+      tell(); return `道具全拿了，零食 ${treats()} 條`;
+    }
+    if (kind === 'home') { const ids = home(); S().home = []; tell(); return ids.length ? `${ids.map(nm).join('、')}回猫島了（爪印還是 5 個，可以再認養）` : '沒有認養的貓在院子裡'; }
+    if (kind === 'isle5') { const ids = ISLAND.filter((id) => !adopted(id)); ids.forEach((id) => setPaws(id, PAWS_MAX)); tell(); return `島上 ${ids.length} 隻貓都有 5 個爪印了（今天還能再給）`; }
+    return '';
+  }
+  return { tool, name, rec, make, GOODS, CATS, met, meet, saw, has, treats, buy, fedToday, feed, paws, pawToday, earn, why, found, tried, triedAll, fluff, home, adopt, adopted, hint, orderLine, priceLine,
     stallOpen, talk, visit, shop, buyTap, book, turn, toPage, toggleZh, held, got, pic, PAW, lines,
     adoptTalk, familyCard };   // a cat come along as the hero leaves by boat; one come home, its card (2026-12-03, spec §8.2)
 })();
