@@ -3738,6 +3738,11 @@ body { --dn-out: var(--day); }
 .sky .land.yc-cat .yc-look .nj-cat .nj-head { animation: ycLook 1.6s ease-in-out; } @keyframes ycLook { 22%, 64% { translate: calc(var(--yc-dir, 1) * 1.4px) 0; rotate: calc(var(--yc-dir, 1) * 8deg); scale: .9 1; } }
 .sky .land.yc-cat .yc-ear .nj-cat .nj-ear { transform-origin: 30% 100%; animation: ycEar .14s ease-in-out .1s 4 alternate; } @keyframes ycEar { to { rotate: 22deg; } }
 .sky .land.yc-cat .yc-swish .nj-cat .nj-tail { animation: ycSwish .3s ease-in-out 4 alternate; } @keyframes ycSwish { from { rotate: -10deg; } to { rotate: 16deg; } }
+/* re-review (2026-12-05): a trot in the yard is quick (a dash, a chase, coming to greet him: 140 a second) — its legs step quick and long
+   (ycRun), so it runs rather than glides (猫島's trot, 60 a second, keeps njStep at .2s); asleep curled up its tail lies still but for a
+   stir's twitch (nj-twitch's rule is the stronger) */
+.sky .land.yc-cat .nj-walk.nj-trot .nj-leg { animation: ycRun .1s ease-in-out infinite alternate; } .sky .land.yc-cat .nj-walk.nj-trot .nj-leg2 { animation-delay: -.1s; } @keyframes ycRun { from { rotate: 34deg; } to { rotate: -34deg; } }
+.sky .yc-cat .nj-curl .nj-tail { animation: none; }
 .sky .land.yc-cat .yc-halt .nj-walk .nj-leg { animation: none; }
 .sky .land.yc-cat .yc-sniff .nj-walk .nj-head { animation: ycSniff var(--yc-ms, 2s) ease-in-out both; }
 @keyframes ycSniff { 0%, 100% { translate: 0 0; rotate: 0deg; } 16%, 84% { translate: 1.4px 7px; rotate: 16deg; } 30%, 48%, 66% { translate: 1.8px 7.9px; rotate: 19deg; } 39%, 57%, 75% { translate: 1.4px 7px; rotate: 15deg; } }

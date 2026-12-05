@@ -904,6 +904,115 @@ def test_the_test_sites_yard_tools(b):
     assert f['n'] == 4 and f['bad'] == 0 and f['docW'], f   # the row in a 320-wide screen
     assert o['errs'] == [], o['errs']
 
+def test_a_greeter_far_off_comes_back(b):
+    # 2026-12-05 re-review, I-1: home from the beach, the greeter sits by him at the far gate (326 px from the step); once he has walked on
+    # (to the door step) it is out of its range and not by him, and goes back — by night to within 150 px of the step, by day into the
+    # yard's middle (X ±120) or a spot — within a few seconds, not whenever a move of its own happens to bring it (12–30 s at 5× before)
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(0.2); const res = {};
+      for (const [h, light] of [[21, 'night'], [12, 'day']]) {
+        await go('beach', h, light); yh.arrive = { from: 'beach', to: 'yard' }; await go('outside', h, light);
+        await until(() => !walking() && !y().querySelector('.yhero:is(.out, .climb)') && TWO.some((id) => now(id).act === 'greet' && now(id).pose === 'sit' && apart(id) < 80), 15000);
+        const id = TWO.find((c) => now(c).act === 'greet'); if (!id) { res[light] = { none: TWO.map(now) }; continue; }
+        const at0 = YCATS.where(id); yh.X = 0; yh.Y = 160; const t0 = Date.now();   // he walks on, to the door step
+        const ok = await until(() => now(id).pose !== 'walk' && (light === 'night' ? door(id) <= 152 : Math.abs(now(id).X) <= 120 || Boolean(now(id).spot)), 16000);
+        res[light] = { id, at0, ok, ms: Date.now() - t0, n: now(id), door: door(id) }; }
+      YCATS.setPace(1); return JSON.stringify(Object.assign(res, { errs })); })()"""))
+    for light in ('night', 'day'):
+        o = r[light]
+        assert 'none' not in o, (light, o)
+        assert abs(o['at0'][0]) > 250, (light, o)   # it greeted him at the far gate
+        assert o['ok'], (light, o)   # and came back once he had walked on
+    assert r['errs'] == [], r['errs']
+
+def test_a_moth_by_night(b):
+    # re-review, I-2: こてつ's butterfly is drawn in the yard's light as all else is (hc: its day colours by day, dim ones by night) — by
+    # night not the one bright thing in the dark yard
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ const res = {};
+      for (const [h, light] of [[12, 'day'], [21, 'night']]) {
+        home('ko1'); YCATS.setPace(0.5); await out(h, light); await still(['ko1']); await wait(400);
+        if (now('ko1').mode === 'nap') await act('ko1', 'wake', 8000); await until(() => now('ko1').mode === 'up' && !now('ko1').act && now('ko1').pose === 'sit', 15000);
+        const ok = await doing('ko1', 'swipe', 15000); await until(() => layer('ko1').querySelector('.yc-wing path'), 5000); await wait(200);
+        const wing = layer('ko1').querySelector('.yc-wing path'), dot = layer('ko1').querySelector('.yc-wing circle');
+        res[light] = { ok, wing: wing && getComputedStyle(wing).fill, dot: dot && getComputedStyle(dot).fill }; }
+      return JSON.stringify(Object.assign(res, { errs })); })()"""))
+    def rgb(c):   # 'rgb(r, g, b)' or a color-mix's 'color(srgb r g b)' (0–1)
+        v = c[c.index('(') + 1:c.index(')')].replace(',', ' ').split()
+        return [float(x) * 255 if c.startswith('color(') else float(x) for x in (v[1:4] if c.startswith('color(') else v[:3])]
+    lum = lambda c: sum(rgb(c)) / 3
+    d, n = r['day'], r['night']
+    assert d['ok'] and n['ok'], r
+    assert all(abs(x - y) < 3 for x, y in zip(rgb(d['wing']), (255, 226, 122))), d   # by day its own yellow
+    assert lum(n['wing']) < 150 and lum(n['dot']) < 120, n   # by night dim, as the yard is
+    assert r['errs'] == [], r['errs']
+
+def test_back_from_the_pond_over_its_stones(b):
+    # re-review, M-1: its drink done, the cat eases back from the water's edge (0.45 s) still drawn over the pond's stones, and only then sits
+    # with its layer down at its own depth — never drawn behind the stones while it is still stepped toward the water
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.5); await out(12); await still(['kuro']);
+      wares({ pond: [200, 60] }); yardDraw(y()); await wait(300);
+      const ok = await doing('kuro', 'drink'); await until(() => now('kuro').pose === 'drink', 20000);
+      const pw = y().querySelector('.yware[data-ware="pond"]'), pz = +getComputedStyle(pw).zIndex, rec = []; let on = true;
+      const tick = () => { const c = layer('kuro').querySelector('.nj-cat'), tx = parseFloat(String(getComputedStyle(c).translate).split(' ')[0]) || 0;
+        rec.push([Math.round(tx * 10) / 10, +getComputedStyle(layer('kuro')).zIndex, now('kuro').pose]); if (on) requestAnimationFrame(tick); }; tick();
+      await until(() => now('kuro').pose === 'sit', 12000); await wait(700); on = false;
+      return JSON.stringify({ ok, pz, n: rec.length, reach: Math.max(...rec.map((q) => Math.abs(q[0]))), bad: rec.filter(([tx, z]) => Math.abs(tx) > 1 && z <= pz).slice(0, 6), after: now('kuro'), errs }); })()"""))
+    assert r['ok'] and r['reach'] > 3, r   # it stepped up to the water
+    assert r['bad'] == [], r   # and was never behind the stones while still stepped toward it
+    assert r['after']['pose'] == 'sit' and r['after']['spot'] == 'pond', r['after']
+    assert r['errs'] == [], r['errs']
+
+def test_a_finger_down_to_pan_leaves_it_be(b):
+    # re-review, M-2: a finger put down on a cat at rest (to pan the yard, maybe: no tap follows) leaves it at what it does; one walking
+    # stops under the finger (so a tap's click lands on it), as before
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('kuro', 'ko1'); YCATS.setPace(0.5); await out(12); await still(['kuro', 'ko1']); await wait(400);
+      for (const id of ['kuro', 'ko1']) { if (now(id).mode === 'nap') await act(id, 'wake', 8000); await until(() => now(id).mode === 'up' && !now(id).act && now(id).pose === 'sit', 15000); }
+      const down = (id) => btn(id).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' }));
+      await doing('kuro', 'loaf'); await until(() => now('kuro').pose === 'loaf', 8000); down('kuro'); await wait(500); const rest = now('kuro');
+      await doing('ko1', 'amble'); await until(() => now('ko1').pose === 'walk', 8000); await wait(300); down('ko1'); await wait(200); const walker = now('ko1');
+      return JSON.stringify({ rest, walker, card: Boolean(card()), errs }); })()"""))
+    assert r['rest']['act'] == 'loaf' and r['rest']['pose'] == 'loaf', r['rest']   # at rest: left at its 香箱座り
+    assert r['walker']['pose'] == 'sit' and r['walker']['goal'] is None, r['walker']   # on its way: stopped under the finger
+    assert not r['card'], r
+    assert r['errs'] == [], r['errs']
+
+def test_a_cat_sent_back_by_night(b):
+    # re-review, M-3: a cat sent back to 猫島 (the test site's row, a sync) while the yard is up by night: asked to nap it has no bed by the
+    # step any more — no error, it stays up till the yard is drawn anew
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko1', 'kuro'); YCATS.setPace(0.5); await out(21, 'night'); await still(TWO); await wait(400);
+      for (const id of TWO) { if (now(id).mode === 'nap') await act(id, 'wake', 8000); }
+      await until(() => TWO.every((id) => now(id).mode === 'up' && !now(id).act && now(id).pose !== 'walk'), 15000);
+      state.neko.home = state.neko.home.filter((h) => h.id !== 'kuro'); saveState();
+      let threw = null; try { YCATS.act('kuro', 'nap'); } catch (e) { threw = String(e); }
+      await wait(2500); return JSON.stringify({ threw, errs }); })()"""))
+    assert r['threw'] is None, r
+    assert r['errs'] == [], r['errs']
+
+def test_asleep_its_tail_lies_still(b):
+    # re-review, M-5: curled up asleep in the yard its tail lies still (awake it sways, njTail) — but for a stir's twitch of its tip
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('kuro'); YCATS.setPace(0.5); await out(12); await still(['kuro']); await wait(400);
+      if (now('kuro').mode === 'nap') await act('kuro', 'wake', 8000); await until(() => now('kuro').mode === 'up' && !now('kuro').act && now('kuro').pose === 'sit', 15000);
+      const anim = () => getComputedStyle(layer('kuro').querySelector('.nj-cat .nj-tail')).animationName;
+      const awake = anim(); await act('kuro', 'nap', 8000); await until(() => now('kuro').pose === 'curl', 15000); await wait(300); const asleep = anim();
+      yReplay(YCATS.el('kuro'), 'nj-twitch', 1600); await wait(100); const twitch = anim();
+      return JSON.stringify({ awake, asleep, twitch, errs }); })()"""))
+    assert r['awake'] == 'njTail', r   # awake: its tail sways
+    assert r['asleep'] == 'none', r   # asleep: still
+    assert r['twitch'] == 'njTwitch', r   # but for a stir
+    assert r['errs'] == [], r['errs']
+
+def test_a_trot_runs(b):
+    # re-review, M-6: in the yard a trot is quick (a dash, a chase, coming to greet him: 140 a second), so its legs step quick and long
+    # (ycRun .1 s, ±34°) — not 猫島's trot (njStep .2 s at 60 a second), under which it glided; a stroll keeps njStep's .32 s
+    r = json.loads(ev(b, "(async () => { " + MOTION + """ home('ko3', 'kuro'); YCATS.setPace(1); await out(15); await still(['ko3', 'kuro']); await wait(400);
+      const leg = (id) => { const l = layer(id).querySelector('.nj-walk .nj-leg'), c = l && getComputedStyle(l); return c ? [c.animationName, c.animationDuration] : null; };
+      for (const id of ['ko3', 'kuro']) { if (now(id).mode === 'nap') await act(id, 'wake', 8000); await until(() => now(id).mode === 'up' && !now(id).act && now(id).pose === 'sit', 15000); }
+      await doing('ko3', 'dash'); await until(() => now('ko3').pose === 'walk', 8000); await wait(100); const trotLeg = leg('ko3');
+      await doing('kuro', 'amble'); await until(() => now('kuro').pose === 'walk', 8000); await wait(100); const strollLeg = leg('kuro');
+      return JSON.stringify({ trotLeg, strollLeg, errs }); })()"""))
+    assert r['trotLeg'] == ['ycRun', '0.1s'], r
+    assert r['strollLeg'] == ['njStep', '0.32s'], r
+    assert r['errs'] == [], r['errs']
+
 TESTS = [f for n, f in sorted(globals().items()) if n.startswith('test_') and callable(f)]
 
 if __name__ == "__main__":

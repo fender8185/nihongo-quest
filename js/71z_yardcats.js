@@ -41,9 +41,11 @@ const YCATS = (() => {
     chatora: ['home', 'nj-roll', 2000, 'purr'], hai: ['home', 'nj-snub', 1400, 'meow'], ko1: ['home', 'nj-bat', 1800, 'meow'], ko2: ['home', 'nj-pounce', 1400, 'meow'], ko3: ['home', 'nj-tumble', 1600, 'meow'] };
   const STIR = ['nj-flick', 'nj-twitch', 'nj-settle'];
   // the butterfly a kitten bats at, sat with a paw up (こてつ's home pose, any kitten's swipe; as on the island it bats the net's float): over
-  // its raised paw, its wings beating (yc-)
-  const FLY = '<g class="yc-fly"><g class="yc-wing"><path d="M17 -27 q-7.6 -6.8 -8.8 -.6 q.8 3.6 8.8 .6 Z M17 -27 q7.6 -6.8 8.8 -.6 q-.8 3.6 -8.8 .6 Z" fill="#ffe27a" stroke="#c8962a" stroke-width=".6"/>'
-    + '<circle cx="12.6" cy="-28.4" r="1.1" fill="#e8963a"/><circle cx="21.4" cy="-28.4" r="1.1" fill="#e8963a"/></g><path d="M17 -29.6 v5" stroke="#5a4632" stroke-width="1" stroke-linecap="round"/></g>';
+  // its raised paw, its wings beating (yc-) — in the yard's light as all else (hc/hs: its own yellow by day, by night a dim moth, not the one
+  // bright thing in the dark yard: re-review, I-2)
+  const WING = 'M17 -27 q-7.6 -6.8 -8.8 -.6 q.8 3.6 8.8 .6 Z M17 -27 q7.6 -6.8 8.8 -.6 q-.8 3.6 -8.8 .6 Z';
+  const FLY = `<g class="yc-fly"><g class="yc-wing"><path d="${WING}" ${hc('#ffe27a', '#77705e')}/><path d="${WING}" ${hs('#c8962a', '#4a4238')} stroke-width=".6"/>`
+    + `<circle cx="12.6" cy="-28.4" r="1.1" ${hc('#e8963a', '#6a5448')}/><circle cx="21.4" cy="-28.4" r="1.1" ${hc('#e8963a', '#6a5448')}/></g><path d="M17 -29.6 v5" ${hs('#5a4632', '#2e2a33')} stroke-width="1"/></g>`;
   // ---- 2026-12-05 (the yard's cats' day) ----
   // awake (up) a while, then asleep (nap), by turns — seconds, its own (だいきち dozes more, a kitten plays more), each length by the hour
   // (HOURLY): early morning and evening up longer and napping less, the early afternoon the other way, the small hours napping longer
@@ -304,7 +306,7 @@ const YCATS = (() => {
   // curled up there (だいきち purring once), asleep for its nap's length
   function nap(id) {
     const a = at[id], curl = () => { a.act = null; a.mode = 'nap'; a.until = Date.now() + span(id, 'nap'); rhythm(id); a.pose = 'curl'; draw(id); if (id === 'tora') { yReplay(M.el[id].fx, 'nj-purr', T(2600)); sound('purr'); } };
-    if (night()) { const b = beds()[id];
+    if (night()) { const b = beds()[id]; if (!b) return false;   // (sent back to 猫島 meanwhile: no bed by the step; re-review, M-3)
       if (atBed(a, b)) { a.act = 'doze'; curl(); return true; }
       if (!clearOf([b.X, b.Y], id, 30)) return false;
       a.act = 'doze'; walk(id, b, SPEED, { done: curl }); return true; }
@@ -358,7 +360,7 @@ const YCATS = (() => {
 
   // ---- what it does (WANT; ACTS) ----
   // a pose held a while (its loop in css: nj-<pose>), words over it now and then as it begins, then sat again
-  function poseFor(id, p, ms, word, odds = 1) { const a = at[id]; untic(id); a.act = p; a.pose = p; draw(id); if (word) pop(id, word, odds); later('act ' + id, T(ms), () => rest(id)); return true; }
+  function poseFor(id, p, ms, word, odds = 1, end = rest) { const a = at[id]; untic(id); a.act = p; a.pose = p; draw(id); if (word) pop(id, word, odds); later('act ' + id, T(ms), () => end(id)); return true; }
   // sat, a moment of its own on its turn group (a yawn, a meow, a purr: cls), its words now and then, its sound
   function sat(id, act, c, ms, word, odds, snd) { const a = at[id]; a.act = act; if (a.pose !== 'sit') { a.pose = 'sit'; draw(id); } yReplay(M.el[id].g, c, T(ms)); pop(id, word, odds); if (snd) sound(snd); later('act ' + id, T(ms), () => rest(id)); return true; }
   const go = (id, act, to, v, o) => { at[id].act = act; walk(id, to, v, o); return true; };
@@ -381,7 +383,10 @@ const YCATS = (() => {
   // a drink at the pond put out: at its spot beside it, facing it, lapping 4–6 s (ピチャピチャ) — stepped up to its edge as it laps, its tongue at
   // the water (sip: its drawing eased forward, yc-sip, --yc-reach; its layer just over the pond's, flat on the ground), back as it sits
   const pond = (id) => { const s = spots().pond; return s && near([s.X, s.Y]) && clearOf([s.X, s.Y], id) ? s : null; };
-  const drink = (id) => { const s = pond(id); return Boolean(s) && go(id, 'drink', Object.assign({ spot: 'pond' }, s), SPEED, { done: () => { sip(id, true); poseFor(id, 'drink', rnd(4000, 6000), 'picha'); } }); };
+  const drink = (id) => { const s = pond(id); return Boolean(s) && go(id, 'drink', Object.assign({ spot: 'pond' }, s), SPEED, { done: () => { sip(id, true); poseFor(id, 'drink', rnd(4000, 6000), 'picha', 1, sipped); } }); };
+  // drunk: back from the edge — its drawing eased back (yc-sip off: the css's .45 s, the clock's) still over the pond's stones — then sat, its
+  // layer down at its own depth (re-review, M-1: before, it was drawn behind the stones for that while)
+  const sipped = (id) => { M.el[id].g.classList.remove('yc-sip'); later('act ' + id, 460, () => rest(id)); };
   function sip(id, on) {
     const a = at[id], e = M.el[id], w = on && yardPlaced().find((o) => o.id === 'pond'), s = scale(id, a);
     if (w) e.g.style.setProperty('--yc-reach', `${(Math.max(0, Math.abs(w.p.x - a.X) - 112 * yScale(w.p.y) - 11.6 * s) / s).toFixed(2)}px`);   // (the water inside its ring of stones 112 of the pond's units out; the tongue 11.6 of its own ahead)
@@ -442,19 +447,32 @@ const YCATS = (() => {
   const seat = (id, [hx, hy]) => { const a = at[id]; return SEATS.map(([dx, dy]) => [hx + dx, hy + dy]).filter((q) => onLawn(q) && clearAt(id, q[0], q[1]) && clearOf(q, id, 30))
     .sort((p, r) => Math.hypot(p[0] - a.X, p[1] - a.Y) - Math.hypot(r[0] - a.X, r[1] - a.Y))[0] || null; };
   const stood = () => Boolean(M) && performance.now() - M.still >= T(8000), byHim = () => Object.values(at).some((c) => c.act === 'sitby' || c.act === 'greet');
+  const sitSeat = (id, n = night()) => { const q = seat(id, [yh.X, yh.Y]); return q && (!n || near(q, true)) ? q : null; };   // (by night by the step only: re-review, I-1)
   function sitby(id) {
-    const q = seat(id, [yh.X, yh.Y]); if (!q) return false;
+    const q = sitSeat(id); if (!q) return false;
     const t0 = performance.now();
     return go(id, 'sitby', { X: q[0], Y: q[1], face: yh.X < q[0] ? -1 : 1, lift: 0, spot: null }, SPEED, { done: () => {
       if (M.moved > t0) { rest(id); return; }   // he walked on meanwhile
       at[id].act = 'sitby'; if (id === 'mike') { yReplay(M.el[id].g, 'yc-meow', T(1400)); pop(id, 'nya', 1 / 2); sound('meow'); }
       later('act ' + id, T(40000), () => rest(id)); } });
   }
-  // the hero watched (every 0.5 s): on his way, those sat by him go on with their day; still since when (nothing moved, no card open)
+  // ---- out of its range and not by him — by night over 150 px from the door step; by day off the yard's middle (X ±100, Y 80–210) and at no
+  // spot of the yard's: after a greeting at a gate or a sit-by far off once he has walked on, night come as it was busy far off (re-review,
+  // I-1: before, it stayed there till a move of its own happened to bring it, minutes off the screen) — idle so 3 s (watch), it goes back:
+  // to the nearest spot of the yard's in range (by day X ±120), else to open lawn in range ----
+  const astray = (id) => { const a = at[id], q = [a.X, a.Y]; return (night() ? !near(q, true) : !a.spot && !inRange(q, false)) && Math.hypot(a.X - yh.X, a.Y - yh.Y) > 90; };
+  function back(id) {
+    const a = at[id], n = night(), far = (s) => Math.hypot(s.X - a.X, s.Y - a.Y), [k, s] = places(id).filter(([, q]) => n || Math.abs(q.X) <= 120).sort(([, p], [, q]) => far(p) - far(q))[0] || [];
+    if (k) return go(id, 'spot', Object.assign({ spot: k }, s), SPEED, { done: () => there(id) });
+    const q = lawn(id, 0, 1200); return Boolean(q) && go(id, 'amble', { X: q[0], Y: q[1], lift: 0, spot: null }, SPEED);
+  }
+  // the hero watched (every 0.5 s): on his way, those sat by him go on with their day; still since when (nothing moved, no card open); one
+  // astray and idle 3 s, back
   function watch() {
     const h = M.yard.querySelector('.yhero'), p = `${yh.X.toFixed(1)} ${yh.Y.toFixed(1)}`;
     if (!h || h.matches('.walk, .run, .out, .climb') || p !== M.him) { M.him = p; M.moved = M.still = performance.now(); Object.keys(at).forEach((id) => { if (at[id].act === 'sitby' && !at[id].walk) rest(id); }); }
     else if (petting()) M.still = performance.now();
+    home().forEach((id) => { if (!at[id] || !idle(id) || !astray(id)) { M.away[id] = 0; return; } if (!M.away[id]) M.away[id] = performance.now(); else if (performance.now() - M.away[id] >= T(3000)) { M.away[id] = 0; back(id); } });
     later('hero', T(500), watch);
   }
   const ACTS = { amble: (id) => amble(id), spot: (id) => toSpot(id), dash, groom: (id) => poseFor(id, 'groom', rnd(4000, 7000), 'perope', 1 / 3), stretch: (id) => poseFor(id, 'stretch', 2000),
@@ -473,7 +491,7 @@ const YCATS = (() => {
     no('amble', () => lawn(id, 60, 150)); no('spot', () => places(id).length); no('dash', () => lawn(id, 100, 200)); no('pounce', () => hop(id));
     no('claw', () => { const p = trunk(id); return p && seen(p.X, 20) && seen(TRUNK, 6); }); no('drink', () => { const s = pond(id); return s && seen(s.X, 20); });   // (in sight: seen)
     no('nose', () => b && idle(o) && by(id, o, 24, 30)); no('chase', () => b && (kit(id) || kit(o)) && idle(o) && lawn(o, 100, 200, [b.X, b.Y], false));
-    no('cuddle', () => b && b.mode === 'nap' && !b.walk && !b.lift && o !== 'hai' && by(id, o, 26, 30)); no('sitby', () => stood() && !byHim() && seat(id, [yh.X, yh.Y]));
+    no('cuddle', () => b && b.mode === 'nap' && !b.walk && !b.lift && o !== 'hai' && by(id, o, 26, 30)); no('sitby', () => stood() && !byHim() && sitSeat(id, !(h >= 6 && h < 18)));
     return out;
   }
 
@@ -561,9 +579,11 @@ const YCATS = (() => {
     settle();
     const ids = home(), w = yard.querySelector('.yworld'); if (!ids.length || !w) return;
     w.insertAdjacentHTML('beforeend', ids.map(layer).join(''));
-    const m = M = { yard, el: {}, t: new Map(), raf: 0, held: {}, him: '', still: performance.now(), moved: performance.now() };
+    const m = M = { yard, el: {}, t: new Map(), raf: 0, held: {}, away: {}, him: '', still: performance.now(), moved: performance.now() };
     ids.forEach((id) => { const svg = w.querySelector(`svg.yc-cat[data-cat="${id}"]`), fx = svg.firstElementChild; m.el[id] = { svg, fx, g: fx.firstElementChild, cat: fx.querySelector('.nj-cat'), btn: yard.querySelector(`.use-btn[data-use="${id}"]`) }; put(id); });
-    const touch = (e) => { if (M !== m) return; const b = e.target.closest && e.target.closest('.use-btn[data-use]'), id = b && b.dataset.use; if (!id || !m.el[id]) return; if (e.type === 'click') m.held[id] = performance.now(); stop(id); afterTap(id); };
+    const touch = (e) => { if (M !== m) return; const b = e.target.closest && e.target.closest('.use-btn[data-use]'), id = b && b.dataset.use; if (!id || !m.el[id]) return;
+      if (e.type === 'click') m.held[id] = performance.now(); else if (!(at[id] && at[id].walk)) return;   // (a finger down on one at rest — a pan, maybe — leaves it at what it does till a tap: re-review, M-2)
+      stop(id); afterTap(id); };
     yard.addEventListener('pointerdown', touch, true); yard.addEventListener('click', touch, true);
     m.vis = () => { if (M !== m) return; if (document.hidden) quiet(); else wake(); }; document.addEventListener('visibilitychange', m.vis);
     m.gone = new MutationObserver(() => { if (M === m && !yard.isConnected) halt(); }); m.gone.observe(yard.parentNode, { childList: true });
