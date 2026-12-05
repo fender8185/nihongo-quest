@@ -272,17 +272,23 @@ def test_doings_where_they_rest(b):
       // caught playing done first
       const play = async (id, ms = 3000) => { hide(true); hide(false); await until(() => !YCATS.el(id).getAttribute('class'), 4000); const F = fxs(id), P = poses(id); let did = false; await until(() => did || (did = YCATS.doNow(id)), 5000); await wait(ms);
         clearTimeout(P.timer); return { did, fx: F.filter((c) => c), P, end: now(id).pose }; };
-      const up = async (id) => { if (now(id).mode === 'nap') await act(id, 'wake', 8000); await until(() => now(id).mode === 'up' && now(id).act === null && now(id).pose !== 'walk', 15000); };   // (awake and at rest: then held, it stays up)
+      const up = (id) => until(() => { const n = now(id); if (n.mode === 'nap') YCATS.act(id, 'wake'); return n.mode === 'up' && n.act === null && n.pose !== 'walk'; }, 20000);   // (awake and at rest — one on its way to sleep woken once curled up: then held, it stays up)
       await up('tora'); hold('tora', true);   // (だいきち awake, held: こてつ may sleep)
       await stroll('ko1', 'engawa'); await until(() => now('ko1').spot === 'engawa' && now('ko1').pose !== 'walk', 20000); await act('ko1', 'nap'); await until(() => now('ko1').pose === 'curl', 5000); const onE = await play('ko1');
       await up('ko1'); const sp = YCATS.spots(), t = YCATS.where('tora'), to = ['lawn', 'door', 'tree', 'mailbox'].find((k) => sp[k] && Math.hypot(sp[k].X - t[0], sp[k].Y - t[1]) >= 60);
       await stroll('ko1', to); await until(() => now('ko1').spot === to && now('ko1').pose === 'sit' && now('ko1').act === null, 20000); const lawn = await play('ko1');
       await act('ko1', 'nap'); await until(() => now('ko1').pose === 'curl' && now('ko1').goal === null, 15000); hold('ko1', true); hold('tora', false);   // (こてつ asleep, held: だいきち stays up, never both asleep)
       await stroll('tora', 'pond'); await until(() => now('tora').spot === 'pond' && now('tora').pose === 'sit' && now('tora').act === null, 20000); const pond = await play('tora', 3600);
-      await out(20, 'night'); await wait(300); await up('ko1'); await up('tora'); hold('tora', true);
-      await act('ko1', 'nap', 20000); await until(() => now('ko1').pose === 'curl' && now('ko1').goal === null, 15000); const bed = now('ko1').spot; const night = await play('ko1');
-      return JSON.stringify({ onE, lawn, pond, night, bed, errs }); })()"""))
+      // (by night: だいきち awake first, held, and put at a spot by the step 110–150 px from it — off こてつ's bed, within 78 px of the step
+      // (the door spot is its bed) — then こてつ woken and off to sleep at once; 2026-12-05, the 1.23.0 check: before, だいきち sent to the door
+      // spot as night came, or dozing off just then, kept こてつ up, by chance)
+      await out(20, 'night'); await wait(300); await up('tora'); hold('tora', true);
+      const D = YCATS.DOOR, k1 = YCATS.where('ko1'), sp2 = YCATS.spots(), toD = (s) => Math.hypot(s.X - D[0], s.Y - D[1]);
+      const parked = YCATS.setSpot('tora', Object.keys(sp2).find((k) => toD(sp2[k]) >= 110 && toD(sp2[k]) <= 150 && Math.hypot(sp2[k].X - k1[0], sp2[k].Y - k1[1]) >= 60));
+      await up('ko1'); await act('ko1', 'nap', 20000); await until(() => now('ko1').pose === 'curl' && now('ko1').goal === null, 15000); const bed = now('ko1').spot; const night = await play('ko1');
+      return JSON.stringify({ onE, lawn, pond, night, bed, parked, errs }); })()"""))
     STIR = ('nj-flick', 'nj-twitch', 'nj-settle')
+    assert r['parked'], r   # だいきち by the step, off こてつ's bed
     for k in ('onE', 'night'):
         x = r[k]
         assert x['did'] and x['fx'] and x['fx'][0].split()[0] in STIR and all(e[0] == 'curl' for e in x['P']) and x['end'] == 'curl', (k, x)   # a stir in its sleep
